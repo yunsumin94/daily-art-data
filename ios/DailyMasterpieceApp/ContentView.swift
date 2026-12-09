@@ -1,0 +1,932 @@
+//
+//  ContentView.swift
+//  하루 한 점 (Daily Masterpiece) — 감상 화면
+//
+//  Scriptable 판(WebView HTML)의 뮤지엄 페이퍼 화면을 SwiftUI 로 옮겼습니다.
+//   · 마스트헤드 · 태그라인 · 원격 실패 안내
+//   · 종이 봉투(PaperReveal) → 액자/문학 페이지 · 명판 · 라이트박스
+//   · 내 서랍 · 지난 전시실(전체/내 서랍)
+//   · 에디토리얼 · 사실 · 작품 정보 · 출처
+//
+
+import SwiftUI
+import Foundation
+
+private enum AnchorID {
+    static let top = "page-top"
+    static let past = "past-room"
+}
+
+struct ContentView: View {
+    @EnvironmentObject private var router: AppRouter
+    @EnvironmentObject private var model: DailyArtModel
+    @Environment(\.scenePhase) private var scenePhase
+
+    @State private var lightboxItem: LightboxItem?
+
+    var body: some View {
+        ZStack {
+            PaperBackground()
+                .ignoresSafeArea()
+
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        page
+                    }
+                    .padding(.horizontal, 26)
+                    .padding(.bottom, 56)
+                    .frame(maxWidth: 640)
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollIndicators(.hidden)
+                .onChange(of: router.route) { _, newValue in
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        if case .past = newValue {
+                            proxy.scrollTo(AnchorID.past, anchor: .top)
+                        } else {
+                            proxy.scrollTo(AnchorID.top, anchor: .top)
+                        }
+                    }
+                }
+            }
+        }
+        .preferredColorScheme(.light)
+        .fullScreenCover(item: $lightboxItem) { item in
+            ArtworkLightbox(item: item)
+        }
+        .task {
+            NotificationScheduler.bind(router: router)
+            await model.load()
+            await NotificationScheduler.requestAuthorizationIfNeeded()
+            await NotificationScheduler.reschedule(for: model.dataset)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task {
+                await model.refreshIfNeeded()
+                await NotificationScheduler.reschedule(for: model.dataset)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        if let resolved = model.resolved(for: router.route) {
+            MuseumPage(resolved: resolved, lightboxItem: $lightboxItem)
+        } else {
+            VStack(spacing: 14) {
+                Text("하루 한 점")
+                    .font(Typography.serif(20))
+                    .tracking(4)
+                    .foregroundStyle(Palette.ink)
+                Text("작품 데이터를 불러오는 중이에요.")
+                    .font(Typography.serif(12))
+                    .foregroundStyle(Palette.inkMuted)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 140)
+        }
+    }
+}
+
+// MARK: - 한 페이지
+
+private struct MuseumPage: View {
+    let resolved: ResolvedEntry
+    @Binding var lightboxItem: LightboxItem?
+
+    @EnvironmentObject private var model: DailyArtModel
+    @EnvironmentObject private var router: AppRouter
+
+    private var entry: ArtworkEntry { resolved.entry }
+    private var isPast: Bool { resolved.isPast }
+    private var isPending: Bool { !resolved.exact && !resolved.isPast }
+
+    private var filter: PastFilter {
+        switch router.route {
+        case .past(let value): return value
+        case .day(_, let value): return value
+        case .today: return .all
+        }
+    }
+
+    private var dateText: String {
+        if isPast, let date = KST.date(from: resolved.shownDay) {
+            return KST.fullDateLabel(date)
+        }
+        return KST.fullDateLabel(Date())
+    }
+
+    private var genreCaps: String {
+        "\(entry.genre.englishLabel.uppercased()) · \(entry.genreLabel)"
+    }
+
+    private var pastCount: Int { model.pastItems.count }
+    private var drawerFavoriteCount: Int { model.favoriteCount(in: model.drawerItems) }
+    private var hasRoom: Bool { pastCount > 0 || drawerFavoriteCount > 0 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            masthead
+
+            if model.remoteFailed {
+                Text("최신 작품을 불러오지 못해 저장된 내용을 보여드립니다.")
+                    .font(Typography.sans(9.5))
+                    .lineSpacing(6)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Palette.footnoteGray)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 40)
+                    .padding(.top, 14)
+            }
+
+            if isPending { noticeCard }
+
+            if isPast { backToToday }
+
+            plate
+
+            FavoriteRow(
+                day: resolved.shownDay,
+                isOn: model.isFavorite(resolved.shownDay)
+            ) {
+                model.toggleFavorite(resolved.shownDay)
+            }
+            .padding(.top, 18)
+
+            if !isPast && hasRoom {
+                Button {
+                    router.route = .past(filter == .favorites ? .favorites : .all)
+                } label: {
+                    Text("지난 전시실 →")
+                        .font(Typography.sans(10.5))
+                        .tracking(0.5)
+                        .foregroundStyle(Palette.bronzeDeep)
+                        .underline(true, color: Palette.bronzeDeep.opacity(0.35))
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 18)
+            }
+
+            curatorNote
+            factSheet
+            catalogue
+            sources
+            footer
+
+            PastRoomSection(currentDay: resolved.shownDay, filter: filter)
+        }
+    }
+
+    // MARK: 마스트헤드
+
+    private var masthead: some View {
+        VStack(spacing: 0) {
+            Text("하루 한 점")
+                .font(Typography.serif(15))
+                .tracking(3.9)
+                .foregroundStyle(Palette.ink)
+                .padding(.leading, 3.9)
+
+            Text("DAILY MASTERPIECE")
+                .font(Typography.serif(7.5))
+                .tracking(1.6)
+                .foregroundStyle(Palette.bronzeDeep)
+                .padding(.top, 8)
+
+            Text("매일 한 점. 회화도 사진도, 문학도.")
+                .font(Typography.serif(11.5))
+                .lineSpacing(4)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Palette.inkSoft)
+                .padding(.top, 12)
+
+            VStack(spacing: 11) {
+                Rectangle()
+                    .fill(Palette.rule)
+                    .frame(height: 1)
+                HStack(alignment: .firstTextBaseline, spacing: 16) {
+                    Text(genreCaps)
+                        .font(Typography.sans(9))
+                        .tracking(1.3)
+                        .foregroundStyle(Palette.metaGray)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text(dateText)
+                        .font(Typography.serif(10.5))
+                        .tracking(0.6)
+                        .foregroundStyle(Color(hex: 0x3F3B33))
+                        .lineLimit(1)
+                }
+            }
+            .padding(.top, 18)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 64)
+        .id(AnchorID.top)
+    }
+
+    // MARK: 준비 중 안내
+
+    private var noticeCard: some View {
+        VStack(spacing: 8) {
+            Text("오늘 작품 준비 중")
+                .font(Typography.serif(12))
+                .tracking(1.7)
+                .foregroundStyle(Palette.bronzeDeep)
+            Text(
+                resolved.status == .before
+                    ? "전시가 곧 시작됩니다. 첫 작품을 먼저 보여드릴게요."
+                    : "새 작품이 도착하면 이 자리에서 만나요. 지금은 가장 최근 전시 작품을 보여드립니다."
+            )
+            .font(Typography.serif(12))
+            .lineSpacing(6)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Palette.inkSoft)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 18)
+        .frame(maxWidth: .infinity)
+        .background(Palette.paperLight)
+        .overlay(Rectangle().stroke(Palette.rule, lineWidth: 1))
+        .padding(.top, 26)
+    }
+
+    private var backToToday: some View {
+        Button {
+            router.route = .today
+        } label: {
+            Text("← 오늘의 작품으로")
+                .font(Typography.sans(10.5))
+                .tracking(0.5)
+                .foregroundStyle(Palette.bronzeDeep)
+                .underline(true, color: Palette.bronzeDeep.opacity(0.35))
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 22)
+    }
+
+    // MARK: 액자 · 종이 봉투
+
+    private var plate: some View {
+        PaperReveal(
+            dayKey: resolved.shownDay,
+            genreLabel: entry.genreLabel,
+            dateText: dateText,
+            message: isPending ? "오늘의 작품을\n준비하고 있어요" : entry.genre.arrivalMain,
+            initiallyRevealed: isPast || model.hasOpened(resolved.shownDay),
+            onReveal: { model.markOpened(resolved.shownDay) }
+        ) {
+            if entry.isLiterature {
+                LiteraturePageView(entry: entry)
+            } else {
+                FramedPlateView(entry: entry) { image in
+                    lightboxItem = LightboxItem(title: entry.title, image: image)
+                }
+            }
+        }
+        .id(resolved.shownDay + (isPast ? "-past" : "-today"))
+        .padding(.top, 26)
+    }
+
+    // MARK: 에디토리얼
+
+    private var curatorNote: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHead(english: "Curator's Note", korean: "1분 스토리")
+
+            if let headline = entry.story.headline, !headline.isEmpty {
+                Text(headline)
+                    .font(Typography.serif(27))
+                    .lineSpacing(6)
+                    .foregroundStyle(Palette.ink)
+                    .padding(.top, 22)
+            }
+
+            Text(entry.story.body)
+                .font(Typography.serif(15.5))
+                .lineSpacing(13)
+                .foregroundStyle(Color(hex: 0x2C2822))
+                .padding(.top, 16)
+
+            Text("글 · \(entry.story.author ?? "피클")")
+                .font(Typography.serif(9.5))
+                .tracking(1)
+                .foregroundStyle(Palette.inkMuted)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.top, 16)
+        }
+        .padding(.top, 46)
+    }
+
+    @ViewBuilder
+    private var factSheet: some View {
+        if let facts = entry.story.facts, !facts.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                SectionHead(english: "Fact Sheet", korean: "사실")
+                Text(facts)
+                    .font(Typography.serif(13))
+                    .lineSpacing(10)
+                    .foregroundStyle(Palette.inkSoft)
+                    .padding(.top, 18)
+            }
+            .padding(.top, 46)
+        }
+    }
+
+    @ViewBuilder
+    private var catalogue: some View {
+        let rows = entry.catalogueRows
+        if !rows.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                SectionHead(english: "Catalogue", korean: "작품 정보")
+                VStack(spacing: 0) {
+                    ForEach(rows.indices, id: \.self) { index in
+                        let row = rows[index]
+                        HStack(alignment: .top, spacing: 16) {
+                            Text(row.label)
+                                .font(Typography.sans(9))
+                                .tracking(0.9)
+                                .foregroundStyle(Palette.inkMuted)
+                                .frame(width: 84, alignment: .leading)
+                            Text(row.value)
+                                .font(Typography.serif(11.5))
+                                .lineSpacing(4)
+                                .foregroundStyle(Color(hex: 0x3F3B33))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.vertical, 9)
+                        .overlay(alignment: .bottom) {
+                            Rectangle()
+                                .fill(Color(hex: 0x1C1B18).opacity(0.10))
+                                .frame(height: 1)
+                        }
+                    }
+                }
+                .padding(.top, 8)
+            }
+            .padding(.top, 46)
+        }
+    }
+
+    private var sources: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHead(english: "Sources", korean: "출처 · 라이선스")
+
+            if let references = entry.story.references, !references.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(references) { reference in
+                        if let url = URL(string: reference.url) {
+                            Link(destination: url) {
+                                Text(reference.label)
+                                    .font(Typography.serif(11.5))
+                                    .foregroundStyle(Palette.inkSoft)
+                                    .underline(true, color: Palette.ink.opacity(0.25))
+                                    .multilineTextAlignment(.leading)
+                            }
+                        } else {
+                            Text(reference.label)
+                                .font(Typography.serif(11.5))
+                                .foregroundStyle(Palette.inkSoft)
+                        }
+                    }
+                }
+                .padding(.top, 18)
+            }
+
+            Text(licenseText)
+                .font(Typography.sans(9.5))
+                .lineSpacing(6)
+                .foregroundStyle(Palette.inkMuted)
+                .padding(.top, 18)
+        }
+        .padding(.top, 46)
+    }
+
+    private var licenseText: String {
+        var parts: [String] = []
+        if let provider = entry.source?.provider, !provider.isEmpty { parts.append(provider) }
+        if let license = entry.source?.license, !license.isEmpty { parts.append(license) }
+        var text = parts.joined(separator: " · ")
+        if let credit = entry.image?.credit, !credit.isEmpty {
+            text += text.isEmpty ? credit : "\n" + credit
+        }
+        return text
+    }
+
+    // MARK: 푸터
+
+    private var footerNote: String {
+        if isPast { return "지난 전시 · \(KST.shortDateLabel(resolved.shownDay))" }
+        if isPending { return "새 작품이 도착하면 다시 열어 주세요" }
+        if resolved.index == resolved.total - 1 {
+            return "시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요"
+        }
+        return "내일 00:00, 새 작품이 도착해요"
+    }
+
+    private var footer: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(Palette.rule)
+                .frame(height: 1)
+
+            Text(footerNote)
+                .font(Typography.serif(11))
+                .tracking(0.9)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Palette.inkMuted)
+                .padding(.top, 18)
+
+            Text("NO. \(String(format: "%02d", resolved.index + 1)) — \(String(format: "%02d", resolved.total))")
+                .font(Typography.serif(8.5))
+                .tracking(1.8)
+                .foregroundStyle(Palette.footnoteGray)
+                .padding(.top, 12)
+
+            if isPast {
+                stepNavigation
+                    .padding(.top, 20)
+            }
+
+            bottomNavigation
+        }
+        .padding(.top, 54)
+    }
+
+    private var stepNavigation: some View {
+        let nav = model.neighbors(of: resolved.shownDay)
+        return HStack(spacing: 16) {
+            if let previous = nav.prev {
+                navLink("← \(KST.monthDayLabel(previous))") {
+                    router.route = .day(previous, filter)
+                }
+            } else {
+                Spacer(minLength: 0)
+            }
+            Spacer(minLength: 0)
+            if let next = nav.next {
+                navLink("\(KST.monthDayLabel(next)) →") {
+                    router.route = .day(next, filter)
+                }
+            } else {
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var bottomNavigation: some View {
+        if isPast {
+            navLink("지난 전시실로 돌아가기") {
+                router.route = .past(filter)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.top, 22)
+        } else if filter == .favorites && hasRoom {
+            navLink("내 서랍으로 돌아가기") {
+                router.route = .past(.favorites)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.top, 22)
+        }
+    }
+
+    private func navLink(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(Typography.sans(10.5))
+                .tracking(0.5)
+                .foregroundStyle(Palette.bronzeDeep)
+                .underline(true, color: Palette.bronzeDeep.opacity(0.35))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - 배경
+
+struct PaperBackground: View {
+    var body: some View {
+        RadialGradient(
+            colors: [Color(hex: 0xF5F2EA), Color(hex: 0xEDE8DE), Color(hex: 0xE2DDD2)],
+            center: UnitPoint(x: 0.5, y: -0.12),
+            startRadius: 0,
+            endRadius: 780
+        )
+    }
+}
+
+// MARK: - 섹션 헤더
+
+private struct SectionHead: View {
+    let english: String
+    let korean: String
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 18) {
+                Text(english.uppercased())
+                    .font(Typography.serif(9.5))
+                    .tracking(1.7)
+                    .foregroundStyle(Palette.bronzeDeep)
+                Spacer(minLength: 0)
+                Text(korean)
+                    .font(Typography.sans(9))
+                    .tracking(1.1)
+                    .foregroundStyle(Palette.inkMuted)
+                    .lineLimit(1)
+            }
+            Rectangle()
+                .fill(Palette.rule)
+                .frame(height: 1)
+        }
+    }
+}
+
+// MARK: - 액자
+
+private struct FramedPlateView: View {
+    let entry: ArtworkEntry
+    let onOpenImage: (UIImage) -> Void
+
+    private var frameGradient: LinearGradient {
+        LinearGradient(
+            colors: [Color(hex: 0x463C2E), Color(hex: 0x332A1E), Color(hex: 0x403628)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            mat
+                .padding(2)
+                .background(Color(hex: 0x221C13))
+                .overlay(Rectangle().stroke(Color(hex: 0xC4A46C).opacity(0.5), lineWidth: 1))
+                .padding(7)
+                .background(frameGradient)
+                .overlay(Rectangle().stroke(Color.white.opacity(0.06), lineWidth: 1))
+                .shadow(color: Color(hex: 0x1C1B18).opacity(0.28), radius: 22, x: 0, y: 16)
+
+            PlacardView(entry: entry)
+        }
+    }
+
+    private var mat: some View {
+        ZStack {
+            LinearGradient(
+                colors: [Color(hex: 0xFBF8F1), Color(hex: 0xF3EEE3)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            Group {
+                if let image = entry.image {
+                    ArtworkImageView(image: image, title: entry.title, onOpen: onOpenImage)
+                } else {
+                    ImageFailureView()
+                }
+            }
+            .padding(EdgeInsets(top: 20, leading: 20, bottom: 22, trailing: 20))
+        }
+        .overlay(
+            Rectangle()
+                .stroke(Color(hex: 0x1C1B18).opacity(0.16), lineWidth: 1)
+                .padding(EdgeInsets(top: 20, leading: 20, bottom: 22, trailing: 20))
+                .allowsHitTesting(false)
+        )
+        .frame(minHeight: 240)
+    }
+}
+
+// MARK: - 문학 페이지
+
+private struct LiteraturePageView: View {
+    let entry: ArtworkEntry
+
+    private var excerptLabel: String {
+        if let original = entry.extras?.originalTitle, !original.isEmpty {
+            return "원문 · \(original)"
+        }
+        return "시 전문"
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            page
+            PlacardView(entry: entry)
+        }
+    }
+
+    private var page: some View {
+        VStack(spacing: 0) {
+            if let excerpt = entry.extras?.textExcerpt, !excerpt.isEmpty {
+                Text(excerptLabel)
+                    .font(Typography.serif(9.5))
+                    .tracking(1.7)
+                    .foregroundStyle(Palette.bronzeDeep)
+
+                Rectangle()
+                    .fill(Palette.bronze.opacity(0.45))
+                    .frame(width: 40, height: 1)
+                    .padding(.top, 14)
+
+                Text(excerpt)
+                    .font(Typography.serif(16))
+                    .lineSpacing(18)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color(hex: 0x241F19))
+                    .padding(.top, 28)
+
+                if let note = entry.extras?.textNote, !note.isEmpty {
+                    Text(note)
+                        .font(Typography.sans(10))
+                        .lineSpacing(6)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Palette.inkMuted)
+                        .padding(.top, 22)
+                }
+            }
+
+            if let translation = entry.extras?.translationExcerpt, !translation.isEmpty {
+                Rectangle()
+                    .fill(Palette.ink.opacity(0.18))
+                    .frame(width: 1, height: 26)
+                    .padding(.top, 34)
+
+                Text("한국어 옮김")
+                    .font(Typography.serif(9.5))
+                    .tracking(1.7)
+                    .foregroundStyle(Palette.bronzeDeep)
+
+                Text(translation)
+                    .font(Typography.serif(16))
+                    .lineSpacing(18)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color(hex: 0x241F19))
+                    .padding(.top, 28)
+
+                if let translator = entry.extras?.translator, !translator.isEmpty {
+                    Text(translator)
+                        .font(Typography.serif(9.5))
+                        .tracking(1.4)
+                        .foregroundStyle(Color(hex: 0x7A6444))
+                        .padding(.top, 16)
+                }
+            } else if let translator = entry.extras?.translator, !translator.isEmpty {
+                Text(translator)
+                    .font(Typography.serif(9.5))
+                    .tracking(1.4)
+                    .foregroundStyle(Color(hex: 0x7A6444))
+                    .padding(.top, 16)
+            }
+        }
+        .padding(EdgeInsets(top: 50, leading: 32, bottom: 44, trailing: 32))
+        .frame(maxWidth: .infinity)
+        .background(Palette.paperLight)
+        .overlay(Rectangle().stroke(Palette.rule, lineWidth: 1))
+        .overlay(
+            Rectangle()
+                .stroke(Color(hex: 0x1C1B18).opacity(0.10), lineWidth: 1)
+                .padding(9)
+                .allowsHitTesting(false)
+        )
+        .shadow(color: Color(hex: 0x1C1B18).opacity(0.2), radius: 28, x: 0, y: 18)
+    }
+}
+
+// MARK: - 명판
+
+private struct PlacardView: View {
+    let entry: ArtworkEntry
+
+    private var rows: [String] { entry.placardMetaRows }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(entry.title)
+                .font(Typography.serif(15.5))
+                .lineSpacing(3)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Palette.ink)
+
+            Text(entry.creator)
+                .font(Typography.serif(11.5))
+                .lineSpacing(3)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Palette.inkSoft)
+                .padding(.top, 5)
+
+            ForEach(rows.indices, id: \.self) { index in
+                Text(rows[index])
+                    .font(Typography.sans(9.5))
+                    .lineSpacing(5)
+                    .tracking(0.3)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Palette.metaGray)
+                    .padding(.top, index == 0 ? 9 : 3)
+            }
+        }
+        .padding(EdgeInsets(top: 16, leading: 20, bottom: 15, trailing: 20))
+        .frame(maxWidth: 320)
+        .background(Palette.paperLight)
+        .overlay(Rectangle().stroke(Palette.rule, lineWidth: 1))
+        .shadow(color: Color(hex: 0x1C1B18).opacity(0.16), radius: 10, x: 0, y: 10)
+        .padding(.top, 22)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - 내 서랍 버튼
+
+private struct FavoriteRow: View {
+    let day: String
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Image(systemName: isOn ? "star.fill" : "star")
+                    .font(.system(size: 11, weight: .regular))
+                Text("내 서랍")
+                    .font(Typography.serif(11))
+                    .tracking(0.9)
+            }
+            .foregroundStyle(isOn ? Palette.hoyTape : Palette.bronzeDeep)
+            .padding(.horizontal, 15)
+            .padding(.vertical, 7)
+            .background(isOn ? Color(hex: 0xFAF2E8) : Palette.paperLight)
+            .overlay(
+                Rectangle()
+                    .stroke(isOn ? Palette.hoyTape.opacity(0.42) : Palette.bronze.opacity(0.32), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .accessibilityLabel(isOn ? "내 서랍에서 빼기" : "내 서랍에 담기")
+    }
+}
+
+// MARK: - 지난 전시실
+
+private struct PastRoomSection: View {
+    let currentDay: String
+    let filter: PastFilter
+
+    @EnvironmentObject private var model: DailyArtModel
+    @EnvironmentObject private var router: AppRouter
+
+    var body: some View {
+        let past = model.pastItems
+        let drawer = model.drawerItems
+        let favorites = model.favorites
+        let favoriteCount = drawer.filter { favorites.contains($0.day) }.count
+        let showAll = !past.isEmpty
+        let view: PastFilter = showAll ? filter : .favorites
+        let shown = view == .favorites ? drawer.filter { favorites.contains($0.day) } : past
+
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHead(english: "Past Room", korean: "지난 전시실")
+
+            HStack(spacing: 8) {
+                if showAll {
+                    tabButton("전체 (\(past.count))", active: view == .all) {
+                        router.route = .past(.all)
+                    }
+                }
+                tabButton("내 서랍 (\(favoriteCount))", active: view == .favorites, star: true) {
+                    router.route = .past(.favorites)
+                }
+            }
+            .padding(.top, 16)
+
+            if view == .all {
+                Text(past.count >= ArtworkStore.pastRoomLimit ? "지나간 날의 작품을 다시 꺼내 봅니다. 최근 \(ArtworkStore.pastRoomLimit)점." : "지나간 날의 작품을 다시 꺼내 봅니다. 지금까지 \(past.count)점.")
+                    .font(Typography.serif(11.5))
+                    .lineSpacing(6)
+                    .foregroundStyle(Palette.inkMuted)
+                    .padding(.top, 14)
+            } else if favoriteCount > 0 {
+                Text("내 서랍에 담아 둔 작품 \(favoriteCount)점.")
+                    .font(Typography.serif(11.5))
+                    .lineSpacing(6)
+                    .foregroundStyle(Palette.inkMuted)
+                    .padding(.top, 14)
+            }
+
+            if shown.isEmpty {
+                VStack(alignment: .center, spacing: 4) {
+                    Text("아직 내 서랍이 비어 있어요.")
+                    Text("작품 화면의 내 서랍 버튼을 눌러 이곳에 모아 보세요.")
+                }
+                .font(Typography.serif(11.5))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Palette.inkMuted)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 22)
+                .overlay(alignment: .top) { Rectangle().fill(Color(hex: 0x1C1B18).opacity(0.10)).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(Color(hex: 0x1C1B18).opacity(0.10)).frame(height: 1) }
+                .padding(.top, 14)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(shown) { item in
+                        PastRow(
+                            item: item,
+                            isCurrent: item.day == currentDay,
+                            isToday: item.day == model.todayKey,
+                            isFavorite: favorites.contains(item.day)
+                        ) {
+                            router.route = .day(item.day, view)
+                        }
+                    }
+                }
+                .padding(.top, 8)
+            }
+        }
+        .padding(.top, 64)
+        .id(AnchorID.past)
+    }
+
+    private func tabButton(_ title: String, active: Bool, star: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if star {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 9))
+                }
+                Text(title)
+                    .font(Typography.sans(10))
+                    .tracking(0.6)
+            }
+            .foregroundStyle(active ? Palette.ink : Palette.inkMuted)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(active ? Palette.paperLight : Color.clear)
+            .overlay(
+                Rectangle()
+                    .stroke(active ? Palette.bronze.opacity(0.42) : Palette.rule, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct PastRow: View {
+    let item: PastItem
+    let isCurrent: Bool
+    let isToday: Bool
+    let isFavorite: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(KST.shortDateLabel(item.day))
+                    .font(Typography.sans(9.5))
+                    .tracking(0.5)
+                    .foregroundStyle(Palette.inkMuted)
+                    .lineLimit(1)
+                    .frame(width: 74, alignment: .leading)
+
+                Text(item.entry.genreLabel)
+                    .font(Typography.sans(9))
+                    .tracking(0.9)
+                    .foregroundStyle(Palette.footnoteGray)
+                    .lineLimit(1)
+                    .frame(width: 40, alignment: .leading)
+
+                HStack(spacing: 6) {
+                    Text(item.entry.title)
+                        .font(Typography.serif(13))
+                        .lineSpacing(4)
+                        .foregroundStyle(isCurrent ? Palette.bronzeDeep : Palette.ink)
+                        .multilineTextAlignment(.leading)
+                    if isToday {
+                        Text("오늘")
+                            .font(Typography.sans(8.5))
+                            .tracking(1.2)
+                            .foregroundStyle(Palette.hoyTape)
+                    }
+                    if isFavorite {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 8))
+                            .foregroundStyle(Palette.bronze)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.vertical, 13)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Color(hex: 0x1C1B18).opacity(0.10))
+                    .frame(height: 1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

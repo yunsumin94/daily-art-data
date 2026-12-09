@@ -1,0 +1,12 @@
+# Xcode
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+
+# XcodeGen 이 project.yml 로부터 생성하는 파일 (다시 만들 수 있음)
+Config/*.plist
+Config/*.entitlements

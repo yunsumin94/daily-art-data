@@ -1,0 +1,303 @@
+//
+//  ArtworkStore.swift
+//  하루 한 점 (Daily Masterpiece) — 공용 저장소·날짜 해석
+//
+//  App Group( group.com.dailyart.masterpiece ) 한 곳에
+//   · 원격 JSON 캐시 (daily-art.cache.json, 임시 파일 → 교체)
+//   · 내 서랍 즐겨찾기 (UserDefaults, 날짜 키 배열)
+//  을 두고, 앱과 위젯이 같은 데이터를 봅니다.
+//  위젯은 네트워크를 쓰지 않고 이 캐시(없으면 번들 daily-art.json)만 읽습니다.
+//
+
+import Foundation
+
+/// resolveEntry 결과 — 오늘/지난 날짜를 한 화면에 그리는 데 필요한 값 묶음.
+struct ResolvedEntry {
+    enum Status: String {
+        case today
+        case before
+        case gap
+        case after
+        case past
+    }
+
+    var entry: ArtworkEntry
+    var index: Int
+    var total: Int
+    var exact: Bool
+    var status: Status
+    var dayKey: String
+    var shownDay: String
+    var isPast: Bool = false
+
+    var artworkNumber: Int { index + 1 }
+}
+
+/// 지난 전시실·내 서랍 목록 한 줄.
+struct PastItem: Identifiable, Hashable {
+    var entry: ArtworkEntry
+    var index: Int
+    var day: String
+
+    var id: String { day }
+}
+
+/// Foundation Bundle 에 리소스가 실려 있는지 확인할 때 쓰는 토큰.
+private final class BundleToken {}
+
+enum ArtworkStore {
+    // MARK: - 상수
+
+    static let appGroupID = "group.com.dailyart.masterpiece"
+    static let schemaVersion = "1.0"
+    static let cacheFileName = "daily-art.cache.json"
+    static let favoritesKey = "dailyart.favorites"
+    static let openedDaysKey = "dailyart.openedDays"
+    static let remoteURLString = "https://raw.githubusercontent.com/yunsumin94/daily-art-data/main/daily-art.json"
+    static let pastRoomLimit = 30
+
+    // MARK: - App Group 위치
+
+    static func containerURL() -> URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)
+    }
+
+    static func cacheURL() -> URL? {
+        guard let container = containerURL() else { return nil }
+        return container.appendingPathComponent(cacheFileName, isDirectory: false)
+    }
+
+    // MARK: - 읽기
+
+    static func decode(_ data: Data) -> Dataset? {
+        do {
+            return try JSONDecoder().decode(Dataset.self, from: data)
+        } catch {
+            return nil
+        }
+    }
+
+    static func cachedDataset() -> Dataset? {
+        guard let url = cacheURL(), let data = try? Data(contentsOf: url) else { return nil }
+        guard let dataset = decode(data), !dataset.artworks.isEmpty else { return nil }
+        return dataset
+    }
+
+    /// 번들에 들어 있는 폴백 데이터. (오프라인 첫 실행에서도 화면이 비지 않습니다)
+    static func bundledDataset() -> Dataset? {
+        let bundles = [Bundle.main, Bundle(for: BundleToken.self)]
+        for bundle in bundles {
+            guard let url = bundle.url(forResource: "daily-art", withExtension: "json"),
+                  let data = try? Data(contentsOf: url),
+                  let dataset = decode(data),
+                  !dataset.artworks.isEmpty else { continue }
+            return dataset
+        }
+        return nil
+    }
+
+    /// 캐시 → 번들 → 빈 데이터 순서.
+    static func loadDataset() -> Dataset {
+        if let cached = cachedDataset() { return cached }
+        if let bundled = bundledDataset() { return bundled }
+        return .empty
+    }
+
+    // MARK: - 쓰기 (원자적 교체)
+
+    @discardableResult
+    static func saveCache(_ dataset: Dataset) -> Bool {
+        guard let url = cacheURL() else { return false }
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.withoutEscapingSlashes, .sortedKeys]
+            let data = try encoder.encode(dataset)
+            let temporary = url.appendingPathExtension("tmp")
+            try data.write(to: temporary, options: .atomic)
+            if FileManager.default.fileExists(atPath: url.path) {
+                _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
+            } else {
+                try FileManager.default.moveItem(at: temporary, to: url)
+            }
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    // MARK: - 오늘의 작품 해석 (KST)
+
+    /// 오늘(KST) 날짜의 작품. 없으면 순환해 위장하지 않고 가장 최근 작품을 '준비 중' 상태로 돌려줍니다.
+    static func resolveEntry(in dataset: Dataset, now: Date = Date()) -> ResolvedEntry? {
+        let list = dataset.artworks
+        guard !list.isEmpty else { return nil }
+        let todayKey = KST.dayKey(from: now)
+
+        if let index = list.firstIndex(where: { $0.day == todayKey }) {
+            return ResolvedEntry(
+                entry: list[index],
+                index: index,
+                total: list.count,
+                exact: true,
+                status: .today,
+                dayKey: todayKey,
+                shownDay: todayKey
+            )
+        }
+
+        var lastIndex = -1
+        for (index, item) in list.enumerated() where KST.dayDiff(from: item.day, to: todayKey) >= 0 {
+            lastIndex = index
+        }
+
+        if lastIndex < 0 {
+            return ResolvedEntry(
+                entry: list[0],
+                index: 0,
+                total: list.count,
+                exact: false,
+                status: .before,
+                dayKey: todayKey,
+                shownDay: list[0].day
+            )
+        }
+
+        let lastDay = list[list.count - 1].day
+        let status: ResolvedEntry.Status = KST.dayDiff(from: todayKey, to: lastDay) > 0 ? .gap : .after
+        return ResolvedEntry(
+            entry: list[lastIndex],
+            index: lastIndex,
+            total: list.count,
+            exact: false,
+            status: status,
+            dayKey: todayKey,
+            shownDay: list[lastIndex].day
+        )
+    }
+
+    /// 딥링크·지난 전시실에서 특정 날짜를 열 때. 미래·없는 날짜는 nil.
+    static func resolveEntry(in dataset: Dataset, dayKey: String, now: Date = Date()) -> ResolvedEntry? {
+        guard KST.isValidDayKey(dayKey) else { return nil }
+        guard let index = dataset.artworks.firstIndex(where: { $0.day == dayKey }) else { return nil }
+        let todayKey = KST.dayKey(from: now)
+        if dayKey == todayKey {
+            return ResolvedEntry(
+                entry: dataset.artworks[index],
+                index: index,
+                total: dataset.artworks.count,
+                exact: true,
+                status: .today,
+                dayKey: todayKey,
+                shownDay: dayKey
+            )
+        }
+        // 오늘 이후(미래)는 열지 않습니다.
+        guard KST.dayDiff(from: dayKey, to: todayKey) > 0 else { return nil }
+        return ResolvedEntry(
+            entry: dataset.artworks[index],
+            index: index,
+            total: dataset.artworks.count,
+            exact: true,
+            status: .past,
+            dayKey: todayKey,
+            shownDay: dayKey,
+            isPast: true
+        )
+    }
+
+    // MARK: - 목록
+
+    /// 지난 전시실: 오늘보다 이전 날짜만, 최신순.
+    static func pastEntries(in dataset: Dataset, now: Date = Date(), limit: Int = ArtworkStore.pastRoomLimit) -> [PastItem] {
+        let todayKey = KST.dayKey(from: now)
+        let items = dataset.artworks.enumerated().compactMap { index, entry -> PastItem? in
+            guard KST.dayDiff(from: entry.day, to: todayKey) > 0 else { return nil }
+            return PastItem(entry: entry, index: index, day: entry.day)
+        }
+        return Array(items.sorted { $0.day > $1.day }.prefix(limit))
+    }
+
+    /// 내 서랍: 오늘 작품까지 포함, 미래 날짜만 제외. 최신순.
+    static func drawerEntries(in dataset: Dataset, now: Date = Date(), limit: Int = ArtworkStore.pastRoomLimit) -> [PastItem] {
+        let todayKey = KST.dayKey(from: now)
+        let items = dataset.artworks.enumerated().compactMap { index, entry -> PastItem? in
+            guard KST.dayDiff(from: entry.day, to: todayKey) >= 0 else { return nil }
+            return PastItem(entry: entry, index: index, day: entry.day)
+        }
+        return Array(items.sorted { $0.day > $1.day }.prefix(limit))
+    }
+
+    /// 지난 작품 화면의 앞뒤 날짜. 미래(오늘 이후)는 링크하지 않습니다.
+    static func neighbors(in dataset: Dataset, dayKey: String, now: Date = Date()) -> (prev: String?, next: String?) {
+        let days = dataset.artworks.map(\.day).sorted()
+        guard let at = days.firstIndex(of: dayKey) else { return (nil, nil) }
+        let previous = at > 0 ? days[at - 1] : nil
+        var next = at < days.count - 1 ? days[at + 1] : nil
+        if let candidate = next, KST.dayDiff(from: candidate, to: KST.dayKey(from: now)) > 0 {
+            next = nil
+        }
+        return (previous, next)
+    }
+
+    // MARK: - 내 서랍 (App Group UserDefaults)
+
+    static func normalizeFavoriteDays(_ raw: [String]) -> [String] {
+        var seen = Set<String>()
+        var out: [String] = []
+        for day in raw where KST.isValidDayKey(day) {
+            if seen.insert(day).inserted { out.append(day) }
+        }
+        out.sort()
+        return out
+    }
+
+    static func favorites() -> [String] {
+        guard let defaults = UserDefaults(suiteName: appGroupID) else { return [] }
+        let raw = defaults.stringArray(forKey: favoritesKey) ?? []
+        return normalizeFavoriteDays(raw)
+    }
+
+    static func isFavorite(_ day: String) -> Bool {
+        favorites().contains(day)
+    }
+
+    /// 담기/빼기. 성공하면 true.
+    @discardableResult
+    static func toggleFavorite(_ day: String) -> Bool {
+        guard KST.isValidDayKey(day) else { return false }
+        guard let defaults = UserDefaults(suiteName: appGroupID) else { return false }
+        var days = favorites()
+        if let index = days.firstIndex(of: day) {
+            days.remove(at: index)
+        } else {
+            days.append(day)
+            days.sort()
+        }
+        defaults.set(days, forKey: favoritesKey)
+        return true
+    }
+
+    // MARK: - 종이 봉투 (열어본 날짜)
+
+    /// 오늘의 작품을 종이 봉투에서 한 번이라도 열어 본 날짜들.
+    /// 두 번째 열람부터는 바로 작품이 보이고, 사용자가 '다시 접기'로 되돌릴 수 있습니다.
+    static func openedDays() -> [String] {
+        guard let defaults = UserDefaults(suiteName: appGroupID) else { return [] }
+        let raw = defaults.stringArray(forKey: openedDaysKey) ?? []
+        return normalizeFavoriteDays(raw)
+    }
+
+    static func hasOpened(_ day: String) -> Bool {
+        openedDays().contains(day)
+    }
+
+    static func markOpened(_ day: String) {
+        guard KST.isValidDayKey(day) else { return }
+        guard let defaults = UserDefaults(suiteName: appGroupID) else { return }
+        var days = openedDays()
+        guard !days.contains(day) else { return }
+        days.append(day)
+        days.sort()
+        defaults.set(days, forKey: openedDaysKey)
+    }
+}
