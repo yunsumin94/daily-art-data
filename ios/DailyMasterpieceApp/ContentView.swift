@@ -98,6 +98,7 @@ private struct MuseumPage: View {
 
     @EnvironmentObject private var model: DailyArtModel
     @EnvironmentObject private var router: AppRouter
+    @State private var showsDraw = false
 
     private var entry: ArtworkEntry { resolved.entry }
     private var isPast: Bool { resolved.isPast }
@@ -156,16 +157,35 @@ private struct MuseumPage: View {
             .padding(.top, 18)
 
             if !isPast && hasRoom {
-                Button {
-                    router.route = .past(filter == .favorites ? .favorites : .all)
-                } label: {
-                    Text("지난 전시실 →")
-                        .font(Typography.sans(10.5))
-                        .tracking(0.5)
-                        .foregroundStyle(Palette.bronzeDeep)
-                        .underline(true, color: Palette.bronzeDeep.opacity(0.35))
+                HStack(spacing: 20) {
+                    Button {
+                        router.route = .past(filter == .favorites ? .favorites : .all)
+                    } label: {
+                        Text("지난 전시실 →")
+                            .font(Typography.sans(10.5))
+                            .tracking(0.5)
+                            .foregroundStyle(Palette.bronzeDeep)
+                            .underline(true, color: Palette.bronzeDeep.opacity(0.35))
+                    }
+                    .buttonStyle(.plain)
+
+                    if pastCount > 0 {
+                        Button {
+                            showsDraw = true
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "rectangle.on.rectangle.angled")
+                                    .font(.system(size: 9.5))
+                                Text("한 장 뽑기")
+                                    .font(Typography.sans(10.5))
+                                    .tracking(0.5)
+                            }
+                            .foregroundStyle(Palette.bronzeDeep)
+                            .underline(true, color: Palette.bronzeDeep.opacity(0.35))
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
-                .buttonStyle(.plain)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 18)
             }
@@ -177,6 +197,11 @@ private struct MuseumPage: View {
             footer
 
             PastRoomSection(currentDay: resolved.shownDay, filter: filter)
+        }
+        .fullScreenCover(isPresented: $showsDraw) {
+            CardDrawSheet()
+                .environmentObject(model)
+                .environmentObject(router)
         }
     }
 
@@ -779,6 +804,7 @@ private struct PastRoomSection: View {
 
     @EnvironmentObject private var model: DailyArtModel
     @EnvironmentObject private var router: AppRouter
+    @State private var showsDraw = false
 
     var body: some View {
         let past = model.pastItems
@@ -791,6 +817,11 @@ private struct PastRoomSection: View {
 
         VStack(alignment: .leading, spacing: 0) {
             SectionHead(english: "Past Room", korean: "지난 전시실")
+
+            CardDrawEntry(count: past.count) {
+                showsDraw = true
+            }
+            .padding(.top, 16)
 
             HStack(spacing: 8) {
                 if showAll {
@@ -849,6 +880,11 @@ private struct PastRoomSection: View {
         }
         .padding(.top, 64)
         .id(AnchorID.past)
+        .fullScreenCover(isPresented: $showsDraw) {
+            CardDrawSheet()
+                .environmentObject(model)
+                .environmentObject(router)
+        }
     }
 
     private func tabButton(_ title: String, active: Bool, star: Bool = false, action: @escaping () -> Void) -> some View {

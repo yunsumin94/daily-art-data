@@ -16,11 +16,19 @@ ios/
 │   ├── DailyMasterpieceApp.swift    @main · 딥링크(dailyart://) · 07:30 알림 예약
 │   ├── DailyArtModel.swift          화면 상태(데이터·원격 실패·내 서랍·열어본 날짜)
 │   ├── ContentView.swift            마스트헤드·액자·명판·에디토리얼·지난 전시실·라이트박스
+│   ├── CardDrawView.swift           겹친 카드 스택 '한 장 뽑기' (스와이프·뒤집기)
 │   ├── PaperRevealView.swift        종이접기 리빌(4면 플랩 rotation3DEffect + spring)
-│   └── ArtworkImageView.swift       캐시 이미지·2차 폴백·확대 라이트박스
+│   ├── ArtworkImageView.swift       캐시 이미지·2차 폴백·확대 라이트박스
+│   ├── Assets.xcassets/             AppIcon (1024×1024, 알파 없는 RGB) + 카탈로그
+│   └── PrivacyInfo.xcprivacy        개인정보 수집 없음 · UserDefaults 사유 CA92.1
 ├── DailyMasterpieceWidget/
-│   └── DailyMasterpieceWidget.swift TimelineProvider + 1안 오리지널 Canvas 위젯
-├── tools/validate_project.py        Linux 정적 검증(괄호·타깃 경계·JSON·YAML·카피)
+│   ├── DailyMasterpieceWidget.swift TimelineProvider + 1안 오리지널 Canvas 위젯
+│   └── PrivacyInfo.xcprivacy        위젯용 개인정보 매니페스트
+├── tools/
+│   ├── validate_project.py          Linux 정적 검증(괄호·타깃 경계·JSON·YAML·카피·아이콘)
+│   └── make_appicon.py              AppIcon 1024 PNG 생성기 (Pillow + numpy)
+├── APP_STORE.md                     App Store Connect 등록용 메타데이터 초안
+├── PRIVACY.md                       개인정보 처리방침 (App Store URL 로 사용)
 └── README.md
 ```
 
@@ -88,6 +96,7 @@ Xcode에서:
 - **문학**: 액자 대신 시집 한 페이지(원문 · 옮김 · 저본), 고유의 여백과 세리프
 - **명판**: 제목 · 작가 · 날짜/재료 · 크기 · 소장처
 - **내 서랍**: 별 버튼으로 담기/빼기, 지난 전시실 `전체 / ★ 내 서랍` 탭
+- **한 장 뽑기**: 지난 전시실 상단의 카드 더미에서 한 장을 골라 뽑습니다. 겹친 카드가 좌우 스와이프·탭으로 날아가고, 다음 카드가 88°에서 돌아오며 작품 앞면이 드러납니다. 앞면에서 바로 내 서랍 담기·그 날짜 열기. 오늘 작품 아래 `한 장 뽑기` 링크로도 열립니다. 한 바퀴를 돌기 전에는 같은 카드가 다시 나오지 않습니다.
 - **지난 전시실**: 최근 30점, `?day=` 없이 앱 내 즉시 이동, 앞뒤 날짜(`← 12·09` / `12·11 →`), 미래 날짜 제외
 - **푸터**: `내일 00:00, 새 작품이 도착해요` / 시즌 마지막 날은 `시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요`
 
@@ -109,6 +118,13 @@ Xcode에서:
 - iOS 대기 한도(약 64건)를 고려해 다른 앱 알림 수를 뺀 예산 안에서 최대 60건
 - 알림 탭 → 그 날짜 작품으로 이동
 
+### 앱 아이콘
+
+- `Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` — 1024×1024, 알파 없는 RGB PNG
+- 크림 종이 바탕 + 다크 월넛·버건디 액자 + 골드 베벨, 액자 안은 버건디 해와 수평선(텍스트 없음)
+- `project.yml` 의 `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon`
+- 다시 그리기: `python3 tools/make_appicon.py --preview` (4× 슈퍼샘플링 → LANCZOS, 미리보기는 `.icon-preview/` 에 생성·미커밋)
+
 ### 딥링크
 
 ```
@@ -126,7 +142,7 @@ dailyart://today
 python3 ios/tools/validate_project.py   # 저장소 루트에서 (또는 ios/ 안에서 python3 tools/validate_project.py)
 ```
 
-검사 항목: Swift 10개 파일 괄호 균형(문자열 보간 인식 렉서) · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소.
+검사 항목: Swift 11개 파일 괄호 균형(문자열 보간 인식 렉서) · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(카드 뽑기 포함) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1).
 
 Mac에서 추가로:
 
@@ -139,10 +155,13 @@ xcodebuild -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
 
 ## 4. App Store 출시 전 체크리스트
 
-- [ ] **AppIcon**: 1024×1024 PNG 를 `Assets.xcassets/AppIcon.appiconset` 에 추가 (현재 카탈로그 없음 → 빌드는 되지만 출시 불가)
-- [ ] **개인정보 처리방침 URL**: 수집 항목 없음(계정·광고·추적 없음) — 앱스토어 Connect 에 기재
-- [ ] **연령 등급**: 전체 이용가(누드·폭력 작품 설명 주의, 「우골리노」 등)
-- [ ] **스크린샷**: 6.7"·6.1" — 1번은 위젯 실기(홈 화면), 2번은 종이 봉투, 3번은 액자/명판
+- [x] **AppIcon**: `Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` (1024×1024, 알파 없는 RGB) + `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon`
+- [x] **개인정보 매니페스트**: `PrivacyInfo.xcprivacy` 를 앱·위젯 두 타깃에 (수집 없음·UserDefaults CA92.1)
+- [x] **개인정보 처리방침**: `PRIVACY.md` (저장소 공개 URL 을 App Store Connect 에 등록)
+- [x] **등록용 메타데이터**: `APP_STORE.md` (이름·부제·홍보 문구·설명·키워드·연령 등급·심사 메모)
+- [ ] **Xcode 26 (iOS 26 SDK) 아카이브**: 2026-04-28 부터 App Store 업로드는 Xcode 26 이상·iOS 26 SDK 빌드가 필수. 배포 타깃은 iOS 17 그대로 둬도 됨
+- [ ] **연령 등급**: 새 체제(4+/9+/13+/16+/18+)에서 **4+**. 「우골리노」 같은 무거운 주제를 '공포 주제'로 답하면 9+
+- [ ] **스크린샷**: 6.9형(1320×2868) 5장 + 6.5형 — 위젯 홈화면 · 종이 봉투 · 액자/명판 · 한 장 뽑기 · 지난 전시실
 - [ ] **부제**: `매일 아침, 한 점짜리 작은 전시실`
 - [ ] **심사 메모**: 07:30 알림은 선택(권한), 계정 없음, 원격 JSON은 공개 데이터셋(작품은 전부 PD/CC0)
 - [ ] **데이터 갱신 실패 UX**: 네트워크를 끄고 실행해 `최신 작품을 불러오지 못해…` 한 줄 + 번들 작품 표시 확인
@@ -157,5 +176,6 @@ xcodebuild -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
 - AppleMyungjo·SnellRoundhand 는 iOS 기본 글꼴이라 번들하지 않았습니다. 없으면 시스템 세리프로 자동 폴백합니다.
 - 위젯 미리보기(`#Preview`)는 넣지 않았습니다. Xcode 캔버스에서 보려면 `DailyMasterpieceWidget.swift` 아래에 `#Preview(as:)` 를 추가하세요.
 - `project.yml` 은 XcodeGen 2.38+ 기준입니다. `xcodegen --version` 확인.
+- 아이콘 생성기(`tools/make_appicon.py`)는 Pillow·numpy 가 필요합니다. 생성 결과 PNG 만 커밋하면 되고, `.icon-preview/` 는 `.gitignore` 로 제외했습니다.
 - Linux에서는 타입 체크를 할 수 없어 문법 파싱(tree-sitter)과 정적 검사까지만 수행했습니다. Mac 첫 빌드에서 나오는 경고(주로 Swift 6 동시성)는 `SWIFT_STRICT_CONCURRENCY: minimal` 로 억제해 두었습니다.
 - 다음 이터레이션: ① 시즌 2 데이터·원격 파이프라인 ② 낭독(화면 내 TTS) ③ 위젯 탭 → 종이 봉투 열기 딥링크 세분화(`dailyart://day/...?reveal=1`) ④ iPad/가로 화면.

@@ -69,6 +69,8 @@ struct PaperReveal<Content: View>: View {
     @State private var baseOpacity: Double
     @State private var coverHidden: Bool
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     init(
         dayKey: String,
         genreLabel: String,
@@ -166,11 +168,12 @@ struct PaperReveal<Content: View>: View {
                     .stroke(stroke, lineWidth: 0.8)
             )
             .rotation3DEffect(
-                .degrees(flapsOpen ? angle : 0),
+                .degrees(reduceMotion ? 0 : (flapsOpen ? angle : 0)),
                 axis: axis(for: edge),
                 anchor: anchor(for: edge),
                 perspective: 0.55
             )
+            .opacity(reduceMotion && flapsOpen ? 0 : 1)
             .animation(.spring(response: 0.95, dampingFraction: 0.76).delay(delay), value: flapsOpen)
     }
 
@@ -310,9 +313,20 @@ struct PaperReveal<Content: View>: View {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         isOpen = true
         onReveal()
+
+        // 동작 줄이기를 켠 사용자는 3D 접힘 없이 바로 작품을 보여 줍니다.
+        if reduceMotion {
+            baseOpacity = 0
+            coverHidden = true
+            flapsOpen = true
+            return
+        }
+
         withAnimation(.easeOut(duration: 0.12)) { baseOpacity = 0 }
         withAnimation(.spring(response: 0.95, dampingFraction: 0.76)) { flapsOpen = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+            // 그 사이 사용자가 '다시 접기'를 눌렀다면 덮개를 다시 숨기지 않습니다.
+            guard isOpen else { return }
             withAnimation(.easeOut(duration: 0.16)) { coverHidden = true }
         }
     }
@@ -321,9 +335,18 @@ struct PaperReveal<Content: View>: View {
         guard isOpen else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         isOpen = false
+
+        if reduceMotion {
+            coverHidden = false
+            baseOpacity = 1
+            flapsOpen = false
+            return
+        }
+
         withAnimation(.easeIn(duration: 0.12)) { coverHidden = false }
         withAnimation(.spring(response: 0.8, dampingFraction: 0.82)) { flapsOpen = false }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            guard !isOpen else { return }
             withAnimation(.easeIn(duration: 0.16)) { baseOpacity = 1 }
         }
     }

@@ -403,9 +403,27 @@ def check_app_screens() -> None:
         "문학 페이지": "LiteraturePageView",
         "명판": "PlacardView",
         "원격 실패 안내": "최신 작품을 불러오지 못해",
+        "카드 뽑기 입구": "CardDrawEntry",
+        "카드 뽑기 시트": "CardDrawSheet",
     }.items():
         if needle not in source:
             errors.append(f"ContentView 누락 — {label}")
+
+    card = APP_DIR / "CardDrawView.swift"
+    if not card.exists():
+        errors.append("CardDrawView.swift 가 없습니다")
+    else:
+        card_source = card.read_text(encoding="utf-8")
+        for label, needle in {
+            "겹친 카드 스택": "CardBackView",
+            "카드 앞면": "CardFaceView",
+            "카드 뒤집기": "rotation3DEffect",
+            "스와이프 뽑기": "DragGesture",
+            "다시 뽑기": "한 장 더 뽑기",
+            "그 날짜로 이동": "router.route = .day",
+        }.items():
+            if needle not in card_source:
+                errors.append(f"CardDrawView 누락 — {label}")
 
     reveal = APP_DIR / "PaperRevealView.swift"
     if not reveal.exists():
@@ -418,9 +436,131 @@ def check_app_screens() -> None:
         "4면 플랩": "FlapTriangle",
         "다시 접기": "다시 접기",
         "탭 안내": "탭해서 열어 보세요",
+        "동작 줄이기": "accessibilityReduceMotion",
+        "다시 접기 경합 가드": "guard isOpen else { return }",
     }.items():
         if needle not in reveal_source:
             errors.append(f"PaperReveal 누락 — {label}")
+
+
+def check_tree_sitter() -> None:
+    """가능하면 실제 Swift 문법 트리로 파싱해 ERROR 노드가 없는지 확인합니다."""
+    try:
+        import tree_sitter
+        import tree_sitter_swift
+    except ImportError:
+        warnings.append("tree-sitter(swift) 가 없어 문법 트리 검사를 건너뜁니다")
+        return
+
+    parser = tree_sitter.Parser(tree_sitter.Language(tree_sitter_swift.language()))
+    for paths in swift_files().values():
+        for path in paths:
+            source = path.read_bytes()
+            tree = parser.parse(source)
+            found: list[str] = []
+
+            def walk(node: object) -> None:
+                node_type = node.type  # type: ignore[attr-defined]
+                if node_type == "ERROR" or node.is_missing:  # type: ignore[attr-defined]
+                    row, column = node.start_point  # type: ignore[attr-defined]
+                    found.append(f"{row + 1}:{column + 1}")
+                for child in node.children:  # type: ignore[attr-defined]
+                    walk(child)
+
+            walk(tree.root_node)
+            if found:
+                errors.append(f"{path.relative_to(ROOT)}: Swift 문법 오류 {', '.join(found[:5])}")
+
+
+def check_privacy_manifests() -> None:
+    """개인정보 수집 없음 + UserDefaults 필수 사유(CA92.1) 선언."""
+    import plistlib
+
+    for label, folder in (("앱", APP_DIR), ("위젯", WIDGET_DIR)):
+        path = folder / "PrivacyInfo.xcprivacy"
+        if not path.exists():
+            errors.append(f"{label} 타깃 PrivacyInfo.xcprivacy 가 없습니다")
+            continue
+        try:
+            data = plistlib.loads(path.read_bytes())
+        except Exception as exc:  # noqa: BLE001 - plist 형식 오류를 그대로 보고
+            errors.append(f"{label} PrivacyInfo.xcprivacy 파싱 실패: {exc}")
+            continue
+        if data.get("NSPrivacyTracking") is not False:
+            errors.append(f"{label} PrivacyInfo NSPrivacyTracking 이 false 가 아닙니다")
+        if data.get("NSPrivacyCollectedDataTypes"):
+            errors.append(f"{label} PrivacyInfo 에 수집 데이터가 선언되어 있습니다")
+        reasons = []
+        for item in data.get("NSPrivacyAccessedAPITypes") or []:
+            if item.get("NSPrivacyAccessedAPIType") == "NSPrivacyAccessedAPICategoryUserDefaults":
+                reasons = item.get("NSPrivacyAccessedAPITypeReasons") or []
+        if "CA92.1" not in reasons:
+            errors.append(f"{label} PrivacyInfo 에 UserDefaults 사유 CA92.1 이 없습니다")
+
+
+def check_app_icon() -> None:
+    """App Store 필수 아이콘 — 1024×1024, 알파 없는 RGB PNG + 카탈로그 연결."""
+    catalog = APP_DIR / "Assets.xcassets"
+    icon_set = catalog / "AppIcon.appiconset"
+    contents = icon_set / "Contents.json"
+    png = icon_set / "AppIcon-1024.png"
+
+    if not (catalog / "Contents.json").exists():
+        errors.append("Assets.xcassets/Contents.json 이 없습니다")
+    if not contents.exists():
+        errors.append("AppIcon.appiconset/Contents.json 이 없습니다")
+        return
+
+    try:
+        info = json.loads(contents.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        errors.append(f"AppIcon Contents.json 파싱 실패: {exc}")
+        return
+
+    images = info.get("images") or []
+    filenames = [entry.get("filename") for entry in images]
+    if "AppIcon-1024.png" not in filenames:
+        errors.append("AppIcon Contents.json 에 AppIcon-1024.png 가 없습니다")
+    for entry in images:
+        if entry.get("size") != "1024x1024":
+            errors.append(f"AppIcon size 가 1024x1024 가 아닙니다: {entry.get('size')!r}")
+        if entry.get("idiom") != "universal":
+            errors.append(f"AppIcon idiom 이 universal 이 아닙니다: {entry.get('idiom')!r}")
+
+    if not png.exists():
+        errors.append("AppIcon-1024.png 가 없습니다")
+        return
+
+    data = png.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        errors.append("AppIcon-1024.png 가 PNG 가 아닙니다")
+        return
+    if data[12:16] != b"IHDR":
+        errors.append("AppIcon-1024.png IHDR 를 읽을 수 없습니다")
+        return
+
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    bit_depth = data[24]
+    color_type = data[25]
+    if (width, height) != (1024, 1024):
+        errors.append(f"AppIcon-1024.png 크기가 {width}×{height} 입니다")
+    if bit_depth != 8:
+        errors.append(f"AppIcon-1024.png bit depth {bit_depth} (8 기대)")
+    if color_type == 6:
+        errors.append("AppIcon-1024.png 에 알파 채널이 있습니다 (color type 6)")
+    elif color_type not in (0, 2):
+        errors.append(f"AppIcon-1024.png 색 형식이 RGB/그레이스케일이 아닙니다 (color type {color_type})")
+
+    project = ROOT / "project.yml"
+    if project.exists():
+        text = project.read_text(encoding="utf-8")
+        if "ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon" not in text:
+            errors.append("project.yml 에 ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon 이 없습니다")
+
+    generator = ROOT / "tools" / "make_appicon.py"
+    if not generator.exists():
+        warnings.append("tools/make_appicon.py 가 없어 아이콘 재생성이 어렵습니다")
 
 
 def main() -> int:
@@ -440,6 +580,9 @@ def main() -> int:
     check_constants()
     check_widget_design()
     check_app_screens()
+    check_app_icon()
+    check_privacy_manifests()
+    check_tree_sitter()
 
     total_swift = sum(len(paths) for paths in files.values())
     print(f"Swift 파일 {total_swift}개 검사")
