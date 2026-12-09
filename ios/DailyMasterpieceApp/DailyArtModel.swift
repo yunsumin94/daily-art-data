@@ -2,7 +2,7 @@
 //  DailyArtModel.swift
 //  하루 한 점 (Daily Masterpiece) — 앱 화면 상태
 //
-//  데이터·원격 갱신 실패 여부·내 서랍·열어본 날짜를 한 곳에서 관리합니다.
+//  데이터·원격 갱신 실패 여부·내 서랍·뽑은 카드 날짜를 한 곳에서 관리합니다.
 //  (위젯은 이 모델을 쓰지 않고 ArtworkStore 만 읽습니다)
 //
 
@@ -13,7 +13,8 @@ import Combine
 final class DailyArtModel: ObservableObject {
     @Published private(set) var dataset: Dataset = .empty
     @Published private(set) var favorites: Set<String> = []
-    @Published private(set) var openedDays: Set<String> = []
+    /// 오늘의 카드를 뽑은 날짜 (App Group UserDefaults, 하루 한 장)
+    @Published private(set) var drawnDay: String?
     /// 원격 갱신이 실제로 실패했을 때만 true. (마스트헤드 아래 한 줄 안내)
     @Published private(set) var remoteFailed = false
     @Published private(set) var isLoading = true
@@ -30,7 +31,7 @@ final class DailyArtModel: ObservableObject {
         hasLoaded = true
         dataset = ArtworkStore.loadDataset()
         favorites = Set(ArtworkStore.favorites())
-        openedDays = Set(ArtworkStore.openedDays())
+        drawnDay = ArtworkStore.drawnDay()
         isLoading = false
         await refresh()
     }
@@ -57,7 +58,7 @@ final class DailyArtModel: ObservableObject {
             remoteFailed = true
         }
         favorites = Set(ArtworkStore.favorites())
-        openedDays = Set(ArtworkStore.openedDays())
+        drawnDay = ArtworkStore.drawnDay()
     }
 
     // MARK: - 화면용 해석
@@ -104,15 +105,16 @@ final class DailyArtModel: ObservableObject {
         favorites = Set(ArtworkStore.favorites())
     }
 
-    // MARK: - 종이 봉투(열어본 날짜)
+    // MARK: - 오늘의 카드 (뽑은 날짜)
 
-    func hasOpened(_ day: String) -> Bool {
-        openedDays.contains(day)
+    /// 오늘의 카드를 이미 뽑았는지 — 하루에 한 번, 카드를 뽑아 작품을 엽니다.
+    func hasDrawn(_ day: String) -> Bool {
+        drawnDay == day
     }
 
-    func markOpened(_ day: String) {
+    func markDrawn(_ day: String) {
         guard KST.isValidDayKey(day) else { return }
-        ArtworkStore.markOpened(day)
-        openedDays = Set(ArtworkStore.openedDays())
+        ArtworkStore.markDrawn(day)
+        drawnDay = ArtworkStore.drawnDay()
     }
 }

@@ -1,23 +1,22 @@
 # 하루 한 점 — iOS 앱 + WidgetKit (Track B)
 
 Scriptable 프로토타입(`DailyMasterpiece_v3.js`)을 **App Store 출시용 네이티브 앱**으로 옮기는 프로젝트입니다.
-SwiftUI 앱 + 홈 화면 WidgetKit 위젯, App Group 데이터 공유, 07:30 KST 로컬 알림, 종이접기 리빌 인터랙션까지 들어 있습니다.
+SwiftUI 앱 + 홈 화면 WidgetKit 위젯, App Group 데이터 공유, 07:30 KST 로컬 알림, 그리고 **한 장 뽑기 카드 스택(앱의 메인 인터랙션)**까지 들어 있습니다.
 
 ```
 ios/
 ├── project.yml                      XcodeGen 정의 (앱 + 위젯, iOS 17.0, App Group)
 ├── Shared/                          앱·위젯 공용 (두 타깃 모두 컴파일)
 │   ├── Models.swift                 daily-art.json schema 1.0 Codable 모델 + KST 날짜
-│   ├── ArtworkStore.swift           App Group 캐시·내 서랍·열어본 날짜·번들 폴백·resolveEntry
+│   ├── ArtworkStore.swift           App Group 캐시·내 서랍·뽑은 카드 날짜·번들 폴백·resolveEntry
 │   ├── RemoteFetcher.swift          원격 JSON fetch + 스키마 검증 + 원자적 캐시 저장
 │   ├── DailyArtTheme.swift          팔레트·글꼴·종이 난수·찢긴 테이프 모양
 │   └── daily-art.json               번들 폴백 (시즌 1 30점, 148,927 bytes)
 ├── DailyMasterpieceApp/
 │   ├── DailyMasterpieceApp.swift    @main · 딥링크(dailyart://) · 07:30 알림 예약
-│   ├── DailyArtModel.swift          화면 상태(데이터·원격 실패·내 서랍·열어본 날짜)
-│   ├── ContentView.swift            마스트헤드·액자·명판·에디토리얼·지난 전시실·라이트박스
-│   ├── CardDrawView.swift           겹친 카드 스택 '한 장 뽑기' (스와이프·뒤집기)
-│   ├── PaperRevealView.swift        종이접기 리빌(4면 플랩 rotation3DEffect + spring)
+│   ├── DailyArtModel.swift          화면 상태(데이터·원격 실패·내 서랍·뽑은 카드 날짜)
+│   ├── ContentView.swift            마스트헤드·오늘의 카드·액자·명판·에디토리얼·지난 전시실·라이트박스
+│   ├── CardDrawView.swift           한 장 뽑기 카드 스택 — 오늘의 카드(페이지 안) + 지난 작품 시트
 │   ├── ArtworkImageView.swift       캐시 이미지·2차 폴백·확대 라이트박스
 │   ├── Assets.xcassets/             AppIcon (1024×1024, 알파 없는 RGB) + 카탈로그
 │   └── PrivacyInfo.xcprivacy        개인정보 수집 없음 · UserDefaults 사유 CA92.1
@@ -91,12 +90,12 @@ Xcode에서:
 ### 화면 (Scriptable v3 대응)
 
 - **마스트헤드**: `하루 한 점` / `DAILY MASTERPIECE` / 태그라인 `매일 한 점. 회화도 사진도, 문학도.` / 장르 캡스 · 날짜
-- **종이접기 리빌**: 처음 여는 날은 뮤지엄 팔레트 4면 플랩 봉투(크림·더스티 블루·버건디·먹색) + 라벨 카드. 탭하면 `rotation3DEffect` + `spring` 으로 플랩이 바깥으로 접혀 열리며 액자/문학 페이지가 드러남. 열어본 날은 바로 열리고, 우상단 **다시 접기**로 되접기 가능. `openedDays` 는 App Group UserDefaults
+- **오늘의 카드 뽑기 (메인 인터랙션)**: 오늘 작품 자리에 겹친 카드 스택(뒤 카드 2장 + 맨 위 크림 카드 · 버건디 찢긴 테이프 · 해·수평선 미니 액자)이 놓입니다. 맨 위 카드를 탭하거나 좌우로 밀면 카드가 날아가고, 아래에 있던 액자/문학 페이지가 스프링으로 드러납니다(햅틱 · `동작 줄이기` 존중). 카드는 하루 한 번 — 뽑은 날짜를 App Group UserDefaults(`dailyart.drawnDay`)에 두어 같은 날 다시 열면 바로 작품이 보입니다.
 - **액자**: 다크 월넛 그라데이션 테 + 리프 + 매트보드, 탭하면 라이트박스(핀치 확대 5배·이동·가로 보기·원래 크기·닫기)
 - **문학**: 액자 대신 시집 한 페이지(원문 · 옮김 · 저본), 고유의 여백과 세리프
 - **명판**: 제목 · 작가 · 날짜/재료 · 크기 · 소장처
 - **내 서랍**: 별 버튼으로 담기/빼기, 지난 전시실 `전체 / ★ 내 서랍` 탭
-- **한 장 뽑기**: 지난 전시실 상단의 카드 더미에서 한 장을 골라 뽑습니다. 겹친 카드가 좌우 스와이프·탭으로 날아가고, 다음 카드가 88°에서 돌아오며 작품 앞면이 드러납니다. 앞면에서 바로 내 서랍 담기·그 날짜 열기. 오늘 작품 아래 `한 장 뽑기` 링크로도 열립니다. 한 바퀴를 돌기 전에는 같은 카드가 다시 나오지 않습니다.
+- **한 장 뽑기 (지난 작품)**: 액자 아래 `한 장 뽑기` 카드 더미 줄과 지난 전시실 상단에서 열립니다. 겹친 카드가 좌우 스와이프·탭으로 날아가고, 다음 카드가 88°에서 돌아오며 작품 앞면이 드러납니다. 앞면에서 바로 내 서랍 담기·그 날짜 열기. 한 바퀴를 돌기 전에는 같은 카드가 다시 나오지 않습니다.
 - **지난 전시실**: 최근 30점, `?day=` 없이 앱 내 즉시 이동, 앞뒤 날짜(`← 12·09` / `12·11 →`), 미래 날짜 제외
 - **푸터**: `내일 00:00, 새 작품이 도착해요` / 시즌 마지막 날은 `시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요`
 
@@ -142,7 +141,7 @@ dailyart://today
 python3 ios/tools/validate_project.py   # 저장소 루트에서 (또는 ios/ 안에서 python3 tools/validate_project.py)
 ```
 
-검사 항목: Swift 11개 파일 괄호 균형(문자열 보간 인식 렉서) · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(카드 뽑기 포함) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1).
+검사 항목: Swift 10개 파일 괄호 균형(문자열 보간 인식 렉서) · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부.
 
 Mac에서 추가로:
 
@@ -161,7 +160,7 @@ xcodebuild -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
 - [x] **등록용 메타데이터**: `APP_STORE.md` (이름·부제·홍보 문구·설명·키워드·연령 등급·심사 메모)
 - [ ] **Xcode 26 (iOS 26 SDK) 아카이브**: 2026-04-28 부터 App Store 업로드는 Xcode 26 이상·iOS 26 SDK 빌드가 필수. 배포 타깃은 iOS 17 그대로 둬도 됨
 - [ ] **연령 등급**: 새 체제(4+/9+/13+/16+/18+)에서 **4+**. 「우골리노」 같은 무거운 주제를 '공포 주제'로 답하면 9+
-- [ ] **스크린샷**: 6.9형(1320×2868) 5장 + 6.5형 — 위젯 홈화면 · 종이 봉투 · 액자/명판 · 한 장 뽑기 · 지난 전시실
+- [ ] **스크린샷**: 6.9형(1320×2868) 5장 + 6.5형 — 위젯 홈화면 · 오늘의 카드 스택 · 액자/명판 · 한 장 뽑기 · 지난 전시실
 - [ ] **부제**: `매일 아침, 한 점짜리 작은 전시실`
 - [ ] **심사 메모**: 07:30 알림은 선택(권한), 계정 없음, 원격 JSON은 공개 데이터셋(작품은 전부 PD/CC0)
 - [ ] **데이터 갱신 실패 UX**: 네트워크를 끄고 실행해 `최신 작품을 불러오지 못해…` 한 줄 + 번들 작품 표시 확인
@@ -178,4 +177,4 @@ xcodebuild -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
 - `project.yml` 은 XcodeGen 2.38+ 기준입니다. `xcodegen --version` 확인.
 - 아이콘 생성기(`tools/make_appicon.py`)는 Pillow·numpy 가 필요합니다. 생성 결과 PNG 만 커밋하면 되고, `.icon-preview/` 는 `.gitignore` 로 제외했습니다.
 - Linux에서는 타입 체크를 할 수 없어 문법 파싱(tree-sitter)과 정적 검사까지만 수행했습니다. Mac 첫 빌드에서 나오는 경고(주로 Swift 6 동시성)는 `SWIFT_STRICT_CONCURRENCY: minimal` 로 억제해 두었습니다.
-- 다음 이터레이션: ① 시즌 2 데이터·원격 파이프라인 ② 낭독(화면 내 TTS) ③ 위젯 탭 → 종이 봉투 열기 딥링크 세분화(`dailyart://day/...?reveal=1`) ④ iPad/가로 화면.
+- 다음 이터레이션: ① 시즌 2 데이터·원격 파이프라인 ② 낭독(화면 내 TTS) ③ 위젯 탭 → 오늘의 카드 딥링크 세분화(`dailyart://day/...?draw=1`) ④ iPad/가로 화면.

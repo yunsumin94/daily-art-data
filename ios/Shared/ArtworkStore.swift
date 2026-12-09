@@ -5,6 +5,7 @@
 //  App Group( group.com.dailyart.masterpiece ) 한 곳에
 //   · 원격 JSON 캐시 (daily-art.cache.json, 임시 파일 → 교체)
 //   · 내 서랍 즐겨찾기 (UserDefaults, 날짜 키 배열)
+//   · 오늘의 카드를 뽑은 날짜 (UserDefaults, 하루 한 장)
 //  을 두고, 앱과 위젯이 같은 데이터를 봅니다.
 //  위젯은 네트워크를 쓰지 않고 이 캐시(없으면 번들 daily-art.json)만 읽습니다.
 //
@@ -52,7 +53,7 @@ enum ArtworkStore {
     static let schemaVersion = "1.0"
     static let cacheFileName = "daily-art.cache.json"
     static let favoritesKey = "dailyart.favorites"
-    static let openedDaysKey = "dailyart.openedDays"
+    static let drawnDayKey = "dailyart.drawnDay"
     static let remoteURLString = "https://raw.githubusercontent.com/yunsumin94/daily-art-data/main/daily-art.json"
     static let pastRoomLimit = 30
 
@@ -277,27 +278,23 @@ enum ArtworkStore {
         return true
     }
 
-    // MARK: - 종이 봉투 (열어본 날짜)
+    // MARK: - 오늘의 카드 (뽑은 날짜)
 
-    /// 오늘의 작품을 종이 봉투에서 한 번이라도 열어 본 날짜들.
-    /// 두 번째 열람부터는 바로 작품이 보이고, 사용자가 '다시 접기'로 되돌릴 수 있습니다.
-    static func openedDays() -> [String] {
-        guard let defaults = UserDefaults(suiteName: appGroupID) else { return [] }
-        let raw = defaults.stringArray(forKey: openedDaysKey) ?? []
-        return normalizeFavoriteDays(raw)
+    /// 오늘의 카드를 뽑은 날짜 하나. 하루에 한 번 카드를 뽑아 오늘 작품을 열고,
+    /// 다음 날이 되면 다시 뽑을 수 있습니다.
+    static func drawnDay() -> String? {
+        guard let defaults = UserDefaults(suiteName: appGroupID) else { return nil }
+        guard let raw = defaults.string(forKey: drawnDayKey), KST.isValidDayKey(raw) else { return nil }
+        return raw
     }
 
-    static func hasOpened(_ day: String) -> Bool {
-        openedDays().contains(day)
+    static func hasDrawn(_ day: String) -> Bool {
+        drawnDay() == day
     }
 
-    static func markOpened(_ day: String) {
+    static func markDrawn(_ day: String) {
         guard KST.isValidDayKey(day) else { return }
         guard let defaults = UserDefaults(suiteName: appGroupID) else { return }
-        var days = openedDays()
-        guard !days.contains(day) else { return }
-        days.append(day)
-        days.sort()
-        defaults.set(days, forKey: openedDaysKey)
+        defaults.set(day, forKey: drawnDayKey)
     }
 }

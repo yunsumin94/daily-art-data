@@ -7,9 +7,13 @@
 //   뮤지엄 종이 톤으로 옮겼습니다. 카드가 뒤집혀 작품이 드러납니다.)
 //
 //   · 탭 또는 좌우로 밀어서 뽑기 (UIImpactFeedbackGenerator .soft)
-//   · 카드 뒷면은 종이 봉투(PaperReveal)와 같은 크림 카드 + 버건디 테이프
+//   · 카드 뒷면은 앱의 종이 톤 그대로 — 크림 코튼지 카드 + 버건디 찢긴 테이프
 //   · 뽑은 카드에서 바로 '내 서랍'에 담거나 그 날짜의 작품으로 이동
 //   · 무작위지만 한 바퀴 돌기 전에는 같은 카드가 다시 나오지 않습니다.
+//
+//  두 곳에서 같은 카드를 씁니다.
+//   · CardDeckReveal — 오늘 작품 자리의 겹친 카드 (앱의 메인 인터랙션)
+//   · CardDrawSheet  — 지난 전시실에서 한 장 뽑기 (전체 화면 시트)
 //
 
 import SwiftUI
@@ -326,10 +330,181 @@ struct CardDrawSheet: View {
     }
 }
 
+// MARK: - 오늘의 카드 (페이지 안 겹친 스택)
+
+/// 오늘 작품 자리에 놓이는 겹친 카드 스택 — 앱의 메인 인터랙션.
+///
+/// 탭하거나 좌우로 밀면 맨 위 카드가 날아가고, 그 아래에 있던 액자(또는 문학 페이지)가
+/// 드러납니다. 카드는 하루에 한 번 뽑습니다(`ArtworkStore.drawnDay`).
+struct CardDeckReveal<Content: View>: View {
+    let genreLabel: String
+    let dateText: String
+    let message: String
+    let stackCount: Int
+    let onDraw: () -> Void
+
+    private let content: Content
+
+    @State private var isDrawn: Bool
+    @State private var isFlying = false
+    @State private var dragOffset: CGSize = .zero
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(
+        genreLabel: String,
+        dateText: String,
+        message: String,
+        stackCount: Int,
+        initiallyDrawn: Bool,
+        onDraw: @escaping () -> Void,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.genreLabel = genreLabel
+        self.dateText = dateText
+        self.message = message
+        self.stackCount = stackCount
+        self.onDraw = onDraw
+        self.content = content()
+        _isDrawn = State(initialValue: initiallyDrawn)
+    }
+
+    private var flyDistance: CGFloat { 540 }
+
+    var body: some View {
+        content
+            .opacity(isDrawn ? 1 : 0)
+            .scaleEffect(isDrawn ? 1 : 0.975)
+            .allowsHitTesting(isDrawn)
+            .accessibilityHidden(!isDrawn)
+            .overlay {
+                if !isDrawn {
+                    deck
+                }
+            }
+    }
+
+    // MARK: 겹친 카드
+
+    private var deck: some View {
+        ZStack {
+            CardBackView(compact: true)
+                .rotationEffect(.degrees(-3.2), anchor: .bottom)
+                .offset(x: -9, y: 10)
+                .scaleEffect(0.95, anchor: .bottom)
+                .opacity(0.6)
+
+            CardBackView(compact: true)
+                .rotationEffect(.degrees(2.4), anchor: .bottom)
+                .offset(x: 8, y: 5)
+                .scaleEffect(0.976, anchor: .bottom)
+                .opacity(0.82)
+
+            topCard
+        }
+    }
+
+    private var topCard: some View {
+        CardBackView(compact: false, caption: "오늘의 카드")
+            .overlay(alignment: .top) {
+                Text("\(genreLabel) · \(dateText)")
+                    .font(Typography.sans(8.5))
+                    .tracking(1.2)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Palette.hoyInkSoft.opacity(0.85))
+                    .padding(.horizontal, 18)
+                    .padding(.top, 18)
+            }
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 7) {
+                    Text(message)
+                        .font(Typography.serif(13))
+                        .lineSpacing(4)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Palette.hoyInk)
+
+                    HStack(spacing: 6) {
+                        Text("탭하거나 좌우로 밀어 한 장 뽑기")
+                            .font(Typography.sans(9.5))
+                            .tracking(0.6)
+                        Image(systemName: "arrow.left.and.right")
+                            .font(.system(size: 9, weight: .medium))
+                    }
+                    .foregroundStyle(Palette.hoyMark)
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 20)
+            }
+            .contentShape(Rectangle())
+            .shadow(color: Color(hex: 0x2A1D16).opacity(0.22), radius: 22, x: 0, y: 16)
+            .rotationEffect(.degrees(Double(dragOffset.width / 24)))
+            .offset(x: isFlying ? -flyDistance : dragOffset.width, y: dragOffset.height * 0.4)
+            .opacity(isFlying ? 0 : 1)
+            .gesture(
+                DragGesture(minimumDistance: 6)
+                    .onChanged { value in
+                        guard !isFlying else { return }
+                        dragOffset = value.translation
+                    }
+                    .onEnded { value in
+                        guard !isFlying else { return }
+                        if abs(value.translation.width) > 64 {
+                            draw()
+                        } else {
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+                                dragOffset = .zero
+                            }
+                        }
+                    }
+            )
+            .onTapGesture { draw() }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("겹친 카드 \(max(stackCount, 1))장. 오늘의 카드")
+            .accessibilityHint("두 번 탭하면 카드를 뽑아 오늘의 작품이 나타납니다")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { draw() }
+    }
+
+    // MARK: 동작
+
+    private func draw() {
+        guard !isDrawn, !isFlying else { return }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+
+        // 동작 줄이기를 켠 사용자는 카드가 날아가지 않고 바로 작품을 봅니다.
+        if reduceMotion {
+            isDrawn = true
+            dragOffset = .zero
+            onDraw()
+            return
+        }
+
+        if dragOffset.width == 0 {
+            withAnimation(.easeOut(duration: 0.16)) {
+                dragOffset = CGSize(width: 30, height: -8)
+            }
+        }
+
+        withAnimation(.easeIn(duration: 0.3)) {
+            isFlying = true
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) {
+            dragOffset = .zero
+            isFlying = false
+            withAnimation(.spring(response: 0.62, dampingFraction: 0.84)) {
+                isDrawn = true
+            }
+            onDraw()
+        }
+    }
+}
+
 // MARK: - 카드 뒷면
 
 struct CardBackView: View {
     var compact: Bool = false
+    var caption: String = "지난 전시실"
 
     var body: some View {
         ZStack {
@@ -344,7 +519,7 @@ struct CardBackView: View {
                     .font(Typography.script(compact ? 13 : 19))
                     .foregroundStyle(Palette.hoyMark.opacity(0.85))
 
-                Text("지난 전시실")
+                Text(caption)
                     .font(Typography.sans(compact ? 7.5 : 9))
                     .tracking(1.8)
                     .foregroundStyle(Palette.hoyInkSoft.opacity(0.8))

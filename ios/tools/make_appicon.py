@@ -272,7 +272,7 @@ def draw_frame(base: Image.Image, with_tape: bool = True) -> Image.Image:
 
     base.paste(canvas, (px(kx0), px(ky0)))
 
-    # 액자 위 테이프 — 종이 봉투 리빌의 소품 (기본은 끔: 60px 실루엣을 깔끔하게)
+    # 액자 위 테이프 — 카드 뒷면의 찢긴 테이프와 같은 소품 (기본은 끔: 60px 실루엣을 깔끔하게)
     if with_tape:
         base = draw_tape(base, center=(cx, y0 + 9), width=268, height=62, angle=-4)
 

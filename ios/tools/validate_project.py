@@ -184,7 +184,9 @@ def check_target_boundaries(files: dict[str, list[pathlib.Path]]) -> None:
         "NotificationDelegate",
         "ContentView",
         "MuseumPage",
-        "PaperReveal",
+        "CardDeckReveal",
+        "CardDrawSheet",
+        "CardDrawEntry",
         "ArtworkLightbox",
         "ArtworkImageView",
         "UNUserNotificationCenter",
@@ -425,22 +427,38 @@ def check_app_screens() -> None:
             if needle not in card_source:
                 errors.append(f"CardDrawView 누락 — {label}")
 
-    reveal = APP_DIR / "PaperRevealView.swift"
-    if not reveal.exists():
-        errors.append("PaperRevealView.swift 가 없습니다")
-        return
+    reveal = APP_DIR / "CardDrawView.swift"
+    if (APP_DIR / "PaperRevealView.swift").exists():
+        errors.append("PaperRevealView.swift 가 남아 있습니다 (종이접기 리빌은 제거됨)")
     reveal_source = reveal.read_text(encoding="utf-8")
     for label, needle in {
-        "rotation3DEffect": "rotation3DEffect",
-        "spring": ".spring(",
-        "4면 플랩": "FlapTriangle",
-        "다시 접기": "다시 접기",
-        "탭 안내": "탭해서 열어 보세요",
+        "페이지 안 카드 스택": "struct CardDeckReveal",
+        "탭·스와이프 뽑기": "DragGesture",
+        "카드 날아가기": "isFlying",
+        "오늘의 카드 표기": "오늘의 카드",
+        "뽑기 안내": "한 장 뽑기",
         "동작 줄이기": "accessibilityReduceMotion",
-        "다시 접기 경합 가드": "guard isOpen else { return }",
+        "뽑기 콜백": "onDraw",
     }.items():
         if needle not in reveal_source:
-            errors.append(f"PaperReveal 누락 — {label}")
+            errors.append(f"CardDeckReveal 누락 — {label}")
+
+    for path in sorted(APP_DIR.rglob("*.swift")):
+        source = path.read_text(encoding="utf-8")
+        if "PaperReveal" in source or "FlapTriangle" in source:
+            errors.append(f"{path.relative_to(ROOT)}: 제거된 PaperReveal 흔적이 남아 있습니다")
+
+    store = SHARED_DIR / "ArtworkStore.swift"
+    store_source = store.read_text(encoding="utf-8")
+    for label, needle in {
+        "뽑은 날짜 키": "static let drawnDayKey",
+        "뽑은 날짜 읽기": "static func drawnDay()",
+        "뽑기 기록": "static func markDrawn",
+    }.items():
+        if needle not in store_source:
+            errors.append(f"ArtworkStore 누락 — {label}")
+    if "openedDays" in store_source:
+        errors.append("ArtworkStore 에 제거된 openedDays 가 남아 있습니다")
 
 
 def check_tree_sitter() -> None:

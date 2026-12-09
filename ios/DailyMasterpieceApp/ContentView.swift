@@ -4,8 +4,8 @@
 //
 //  Scriptable 판(WebView HTML)의 뮤지엄 페이퍼 화면을 SwiftUI 로 옮겼습니다.
 //   · 마스트헤드 · 태그라인 · 원격 실패 안내
-//   · 종이 봉투(PaperReveal) → 액자/문학 페이지 · 명판 · 라이트박스
-//   · 내 서랍 · 지난 전시실(전체/내 서랍)
+//   · 오늘의 카드 뽑기(CardDeckReveal) → 액자/문학 페이지 · 명판 · 라이트박스
+//   · 내 서랍 · 지난 전시실(전체/내 서랍) · 한 장 뽑기 시트
 //   · 에디토리얼 · 사실 · 작품 정보 · 출처
 //
 
@@ -168,26 +168,17 @@ private struct MuseumPage: View {
                             .underline(true, color: Palette.bronzeDeep.opacity(0.35))
                     }
                     .buttonStyle(.plain)
-
-                    if pastCount > 0 {
-                        Button {
-                            showsDraw = true
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(systemName: "rectangle.on.rectangle.angled")
-                                    .font(.system(size: 9.5))
-                                Text("한 장 뽑기")
-                                    .font(Typography.sans(10.5))
-                                    .tracking(0.5)
-                            }
-                            .foregroundStyle(Palette.bronzeDeep)
-                            .underline(true, color: Palette.bronzeDeep.opacity(0.35))
-                        }
-                        .buttonStyle(.plain)
-                    }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 18)
+            }
+
+            // 앱의 메인 인터랙션 — 뽑은 카드 아래에서도 바로 한 장 더 뽑을 수 있게.
+            if pastCount > 0 {
+                CardDrawEntry(count: pastCount) {
+                    showsDraw = true
+                }
+                .padding(.top, 20)
             }
 
             curatorNote
@@ -293,16 +284,16 @@ private struct MuseumPage: View {
         .padding(.top, 22)
     }
 
-    // MARK: 액자 · 종이 봉투
+    // MARK: 카드 뽑기 · 액자
 
     private var plate: some View {
-        PaperReveal(
-            dayKey: resolved.shownDay,
+        CardDeckReveal(
             genreLabel: entry.genreLabel,
             dateText: dateText,
             message: isPending ? "오늘의 작품을\n준비하고 있어요" : entry.genre.arrivalMain,
-            initiallyRevealed: isPast || model.hasOpened(resolved.shownDay),
-            onReveal: { model.markOpened(resolved.shownDay) }
+            stackCount: pastCount + 1,
+            initiallyDrawn: isPast || model.hasDrawn(resolved.shownDay),
+            onDraw: { model.markDrawn(resolved.shownDay) }
         ) {
             if entry.isLiterature {
                 LiteraturePageView(entry: entry)
