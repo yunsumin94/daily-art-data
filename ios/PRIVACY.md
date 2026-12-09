@@ -22,7 +22,7 @@
 아래 항목은 앱과 위젯이 함께 쓰는 App Group 저장 공간에만 남고, 외부로 전송되지 않습니다.
 
 - 내 서랍에 담은 작품 날짜
-- 종이 봉투를 열어 본 작품 날짜
+- 오늘의 카드를 뽑은 날짜
 - 오늘의 작품 캐시(JSON)와 내려받은 작품 이미지
 - 알림 예약 상태(로컬)
 
@@ -58,4 +58,4 @@ https://github.com/yunsumin94/daily-art-data/issues
 
 ## English summary
 
-The app collects no personal data. There are no accounts, ads, analytics, or tracking. Favorites, opened dates, the artwork cache, and notification schedules are stored only on the device (shared with the widget through an App Group) and are removed when the app is deleted. The app fetches a public artwork dataset from GitHub and artwork images from museum servers; those servers may receive ordinary connection information such as an IP address. Notifications are scheduled locally on the device. Contact: https://github.com/yunsumin94/daily-art-data/issues
+The app collects no personal data. There are no accounts, ads, analytics, or tracking. Favorites, the dates each day's card was drawn, the artwork cache, and notification schedules are stored only on the device (shared with the widget through an App Group) and are removed when the app is deleted. The app fetches a public artwork dataset from GitHub and artwork images from museum servers; those servers may receive ordinary connection information such as an IP address. Notifications are scheduled locally on the device. Contact: https://github.com/yunsumin94/daily-art-data/issues
