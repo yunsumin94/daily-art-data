@@ -161,7 +161,7 @@ struct CardDrawSheet: View {
 
     private func drawnCard(_ item: PastItem, width: CGFloat, height: CGFloat) -> some View {
         ZStack {
-            CardBackView(compact: true)
+            CardBackView(compact: false)
                 .frame(width: width, height: height)
                 .opacity(isFlipped ? 0 : 1)
 
