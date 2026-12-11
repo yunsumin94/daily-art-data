@@ -189,6 +189,7 @@ def check_target_boundaries(files: dict[str, list[pathlib.Path]]) -> None:
         "CardDrawEntry",
         "ArtworkLightbox",
         "ArtworkImageView",
+        "InfoSheetView",
         "UNUserNotificationCenter",
         "import UserNotifications",
     ]
@@ -461,6 +462,40 @@ def check_app_screens() -> None:
         errors.append("ArtworkStore 에 제거된 openedDays 가 남아 있습니다")
 
 
+def check_info_sheet() -> None:
+    """12/11 합의 ② — 앱 내 '정보 · 출처 원칙' 시트."""
+    path = APP_DIR / "InfoSheetView.swift"
+    if not path.exists():
+        errors.append("InfoSheetView.swift 가 없습니다 (정보 · 출처 원칙 시트)")
+        return
+
+    source = path.read_text(encoding="utf-8")
+    for label, needle in {
+        "시트 제목": "정보 · 출처 원칙",
+        "① 작품의 권리": "작품의 권리",
+        "공공누리 유형": "공공누리",
+        "② 출처·라이선스 확인": "출처 · 라이선스 확인",
+        "③ 오류·권리 문의": "오류 · 권리 문의",
+        "이슈 링크": "github.com/yunsumin94/daily-art-data/issues",
+        "개인정보 처리방침 링크": "blob/main/ios/PRIVACY.md",
+        "개인정보 처리방침 표기": "개인정보 처리방침",
+        "라이트 고정": ".preferredColorScheme(.light)",
+    }.items():
+        if needle not in source:
+            errors.append(f"InfoSheetView 누락 — {label}")
+
+    # 개인 연락처는 앱 안에 넣지 않습니다.
+    if re.search(r"\b01[016789][- ]?\d{3,4}[- ]?\d{4}\b", source):
+        errors.append("InfoSheetView 에 전화번호로 보이는 문자열이 있습니다")
+    if re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", source):
+        errors.append("InfoSheetView 에 이메일로 보이는 문자열이 있습니다")
+
+    content_path = APP_DIR / "ContentView.swift"
+    content_source = content_path.read_text(encoding="utf-8")
+    if "InfoSheetView()" not in content_source or "onOpenInfo" not in content_source:
+        errors.append("ContentView 에 정보 · 출처 원칙 시트 진입점이 없습니다")
+
+
 def check_tree_sitter() -> None:
     """가능하면 실제 Swift 문법 트리로 파싱해 ERROR 노드가 없는지 확인합니다."""
     try:
@@ -598,6 +633,7 @@ def main() -> int:
     check_constants()
     check_widget_design()
     check_app_screens()
+    check_info_sheet()
     check_app_icon()
     check_privacy_manifests()
     check_tree_sitter()

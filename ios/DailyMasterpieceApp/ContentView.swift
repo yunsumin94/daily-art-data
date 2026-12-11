@@ -7,6 +7,7 @@
 //   · 오늘의 카드 뽑기(CardDeckReveal) → 액자/문학 페이지 · 명판 · 라이트박스
 //   · 내 서랍 · 지난 전시실(전체/내 서랍) · 한 장 뽑기 시트
 //   · 에디토리얼 · 사실 · 작품 정보 · 출처
+//   · 콜로폰의 '정보 · 출처 원칙' 시트 (InfoSheetView)
 //
 
 import SwiftUI
@@ -23,6 +24,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var lightboxItem: LightboxItem?
+    @State private var showsInfo = false
 
     var body: some View {
         ZStack {
@@ -55,6 +57,11 @@ struct ContentView: View {
         .fullScreenCover(item: $lightboxItem) { item in
             ArtworkLightbox(item: item)
         }
+        .sheet(isPresented: $showsInfo) {
+            InfoSheetView()
+                .presentationDetents([.large, .medium])
+                .presentationDragIndicator(.visible)
+        }
         .task {
             NotificationScheduler.bind(router: router)
             await model.load()
@@ -73,7 +80,9 @@ struct ContentView: View {
     @ViewBuilder
     private var page: some View {
         if let resolved = model.resolved(for: router.route) {
-            MuseumPage(resolved: resolved, lightboxItem: $lightboxItem)
+            MuseumPage(resolved: resolved, lightboxItem: $lightboxItem) {
+                showsInfo = true
+            }
         } else {
             VStack(spacing: 14) {
                 Text("하루 한 점")
@@ -95,6 +104,7 @@ struct ContentView: View {
 private struct MuseumPage: View {
     let resolved: ResolvedEntry
     @Binding var lightboxItem: LightboxItem?
+    let onOpenInfo: () -> Void
 
     @EnvironmentObject private var model: DailyArtModel
     @EnvironmentObject private var router: AppRouter
@@ -461,6 +471,23 @@ private struct MuseumPage: View {
                 .tracking(1.8)
                 .foregroundStyle(Palette.footnoteGray)
                 .padding(.top, 12)
+
+            // 콜로폰 — 작품별 출처 표기는 그대로 두고, 그 원칙을 한 장으로 모아 엽니다.
+            Button(action: onOpenInfo) {
+                HStack(spacing: 5) {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 9, weight: .regular))
+                    Text("정보 · 출처 원칙")
+                        .font(Typography.sans(9.5))
+                        .tracking(0.6)
+                        .underline(true, color: Palette.inkMuted.opacity(0.3))
+                }
+                .foregroundStyle(Palette.inkMuted)
+                .padding(.vertical, 6)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 10)
+            .accessibilityLabel("정보 및 출처 원칙 열기")
 
             if isPast {
                 stepNavigation

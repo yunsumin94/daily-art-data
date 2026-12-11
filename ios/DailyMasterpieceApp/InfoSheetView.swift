@@ -1,0 +1,329 @@
+//
+//  InfoSheetView.swift
+//  하루 한 점 (Daily Masterpiece) — 정보 · 출처 원칙 시트
+//
+//  앱 하단 콜로폰의 '정보 · 출처 원칙'에서 열리는 안내 시트입니다.
+//  (12/11 합의 ② — 작품 권리 확인 원칙, 출처·라이선스 확인 방법, 오류·권리 문의)
+//
+//   · 작품별 '출처 · 라이선스' 표기(ContentView.sources)는 그대로 두고,
+//     그 원칙을 한 장으로 모아 보여 주기만 합니다.
+//   · 개인 연락처(전화·개인 메일)는 넣지 않습니다 — 문의는 공개 저장소 이슈로 받습니다.
+//   · 앱과 같은 라이트 고정 · 뮤지엄 페이퍼 톤입니다.
+//
+
+import SwiftUI
+
+// MARK: - 시트
+
+struct InfoSheetView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    private let repositoryURL = URL(string: "https://github.com/yunsumin94/daily-art-data")
+    private let issuesURL = URL(string: "https://github.com/yunsumin94/daily-art-data/issues")
+    private let privacyURL = URL(string: "https://github.com/yunsumin94/daily-art-data/blob/main/ios/PRIVACY.md")
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            PaperBackground()
+                .ignoresSafeArea()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    rights
+                    sources
+                    report
+                    colophon
+                }
+                .padding(.horizontal, 26)
+                .padding(.bottom, 48)
+                .frame(maxWidth: 640)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+
+            closeButton
+        }
+        .preferredColorScheme(.light)
+    }
+
+    // MARK: 머리말
+
+    private var header: some View {
+        VStack(spacing: 0) {
+            Text("haru han jeom")
+                .font(Typography.script(19))
+                .foregroundStyle(Palette.hoyMark.opacity(0.9))
+
+            Text("정보 · 출처 원칙")
+                .font(Typography.serif(21))
+                .tracking(2.4)
+                .foregroundStyle(Palette.ink)
+                .padding(.top, 12)
+                .padding(.leading, 2.4)
+
+            Text("ABOUT & SOURCES")
+                .font(Typography.serif(7.5))
+                .tracking(1.6)
+                .foregroundStyle(Palette.bronzeDeep)
+                .padding(.top, 8)
+
+            Text("어떤 작품을 싣고, 무엇을 확인하고,\n어디에 출처를 적는지 모아 두었습니다.")
+                .font(Typography.serif(12))
+                .lineSpacing(6)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Palette.inkSoft)
+                .padding(.top, 14)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 30)
+        .padding(.bottom, 30)
+    }
+
+    // MARK: ① 작품의 권리
+
+    private var rights: some View {
+        InfoSection(
+            english: "Rights",
+            korean: "작품의 권리",
+            lead: "하루 한 점은 저작권이 끝났거나 자유롭게 쓸 수 있는 작품만 싣습니다. 원본 작품의 권리와 이미지 파일의 권리를 따로 확인합니다."
+        ) {
+            InfoPoint(
+                label: "원본 작품",
+                text: "작가의 보호기간(대개 사후 70년, 국가와 시기에 따라 예외)과 공표 연도를 함께 확인합니다. 퍼블릭 도메인(PD)이 확인된 작품만 싣습니다."
+            )
+            InfoPoint(
+                label: "이미지 파일",
+                text: "원본이 퍼블릭 도메인이어도 촬영·스캔한 파일에는 별도 조건이 붙을 수 있습니다. 소장 기관이 공개한 파일의 라이선스를 이미지마다 따로 확인합니다."
+            )
+            InfoPoint(
+                label: "퍼블릭 도메인 · CC0",
+                text: "저작권 보호가 끝났거나 권리를 포기한 표기입니다. 조건 없이 쓸 수 있어도 출처는 같은 방식으로 적어 둡니다."
+            )
+            InfoPoint(
+                label: "공공누리(KOGL)",
+                text: "출처만 표시하면 되는 제1유형만 씁니다. 상업적 이용을 막는 제2유형·제4유형은 무료 앱이라도 쓰지 않고, 변경을 막는 제3유형은 원본을 그대로 둘 때만 씁니다."
+            )
+            InfoPoint(
+                label: "변경 금지 자료",
+                text: "자르거나 색을 보정하지 않고 원본 비율 그대로 담습니다. 액자 안에서도 작품을 덧그리지 않습니다."
+            )
+            InfoPoint(
+                label: "확인 기록",
+                text: "작가 · 작품명 · 소장처 · 출처 주소 · 라이선스 유형 · 확인 날짜를 작품마다 남겨 두고, 새 작품을 넣을 때 같은 절차를 다시 거칩니다."
+            )
+        }
+    }
+
+    // MARK: ② 출처 · 라이선스 확인 방법
+
+    private var sources: some View {
+        InfoSection(
+            english: "Sources",
+            korean: "출처 · 라이선스 확인",
+            lead: "작품마다 어디서 왔는지, 어떤 조건으로 쓰는지 앱 안에서 바로 볼 수 있습니다."
+        ) {
+            InfoPoint(
+                label: "작품 상세의 '출처 · 라이선스'",
+                text: "작품 화면 맨 아래에서 제공 기관 · 라이선스 · 이미지 크레딧을 확인할 수 있습니다. 링크를 누르면 그 기관의 원본 페이지가 열립니다."
+            )
+            InfoPoint(
+                label: "명판 정보",
+                text: "명판에 적힌 제목 · 작가 · 연도 · 재료 · 소장처는 소장 기관의 기록과 대조해 적습니다. 옮겨 적는 과정에서 생긴 차이는 발견하는 대로 고칩니다."
+            )
+            InfoPoint(
+                label: "작품 데이터",
+                text: "작품 목록은 공개 저장소의 daily-art.json 한 파일에서 받습니다. 항목마다 제공 기관과 라이선스(source), 이미지 크레딧(image)이 함께 기록되어 있습니다."
+            )
+            InfoPoint(
+                label: "출처 표기",
+                text: "무료로 공개된 자료라도 출처 표기가 조건이면 그대로 적습니다. (The Met Open Access, Art Institute of Chicago, Wikimedia Commons, Wikisource 등)"
+            )
+        }
+    }
+
+    // MARK: ③ 오류 · 권리 문의
+
+    private var report: some View {
+        InfoSection(
+            english: "Report",
+            korean: "오류 · 권리 문의",
+            lead: "작품 정보나 권리 표기가 사실과 다르거나, 권리자가 내려 달라고 요청하면 확인하는 대로 바로잡습니다."
+        ) {
+            InfoPoint(
+                label: "잘못된 점 알리기",
+                text: "공개 저장소의 이슈로 알려 주세요. 작품 이름과 화면에서 본 내용을 함께 적어 주시면 더 빨리 찾을 수 있습니다."
+            )
+            InfoPoint(
+                label: "권리 요청",
+                text: "권리자의 요청이 확인되면 해당 작품을 내리고 데이터를 고칩니다. 내려간 작품은 지난 전시실에서도 보이지 않게 됩니다."
+            )
+
+            if let issuesURL {
+                Link(destination: issuesURL) {
+                    Text("저장소 이슈 열기 →")
+                        .font(Typography.sans(10.5))
+                        .tracking(0.5)
+                        .foregroundStyle(Palette.bronzeDeep)
+                        .underline(true, color: Palette.bronzeDeep.opacity(0.35))
+                }
+                .padding(.top, 18)
+            }
+
+            if let repositoryURL {
+                Link(destination: repositoryURL) {
+                    Text("작품 데이터와 앱 소스 전체 보기")
+                        .font(Typography.sans(10.5))
+                        .tracking(0.5)
+                        .foregroundStyle(Palette.bronzeDeep)
+                        .underline(true, color: Palette.bronzeDeep.opacity(0.35))
+                }
+                .padding(.top, 10)
+            }
+        }
+    }
+
+    // MARK: 콜로폰
+
+    private var colophon: some View {
+        VStack(spacing: 12) {
+            Rectangle()
+                .fill(Palette.rule)
+                .frame(height: 1)
+
+            Text("하루 한 점은 계정도, 광고도, 추적도 없이 작품만 보여 줍니다.")
+                .font(Typography.serif(11))
+                .lineSpacing(6)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Palette.inkMuted)
+
+            if let privacyURL {
+                Link(destination: privacyURL) {
+                    Text("개인정보 처리방침")
+                        .font(Typography.sans(10))
+                        .tracking(0.5)
+                        .foregroundStyle(Palette.bronzeDeep)
+                        .underline(true, color: Palette.bronzeDeep.opacity(0.3))
+                }
+                .padding(.top, 4)
+            }
+
+            Text("INFO — \(versionText)")
+                .font(Typography.serif(8.5))
+                .tracking(1.8)
+                .foregroundStyle(Palette.footnoteGray)
+                .padding(.top, 6)
+
+            Text("이 화면은 앱이 지키는 확인 절차를 적어 둔 안내이며, 법률 자문이 아닙니다.")
+                .font(Typography.sans(9))
+                .lineSpacing(5)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Palette.footnoteGray)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 44)
+    }
+
+    private var versionText: String {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        return "v\(version)"
+    }
+
+    // MARK: 닫기
+
+    private var closeButton: some View {
+        Button {
+            dismiss()
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.inkSoft)
+                .frame(width: 34, height: 34)
+                .background(Palette.paperLight.opacity(0.9))
+                .clipShape(Circle())
+                .overlay(Circle().stroke(Palette.rule, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("정보 · 출처 원칙 닫기")
+        .padding(.trailing, 18)
+        .padding(.top, 10)
+    }
+}
+
+// MARK: - 섹션
+
+private struct InfoSection<Content: View>: View {
+    let english: String
+    let korean: String
+    let lead: String
+    let content: Content
+
+    init(english: String, korean: String, lead: String, @ViewBuilder content: () -> Content) {
+        self.english = english
+        self.korean = korean
+        self.lead = lead
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 18) {
+                    Text(english.uppercased())
+                        .font(Typography.serif(9.5))
+                        .tracking(1.7)
+                        .foregroundStyle(Palette.bronzeDeep)
+                    Spacer(minLength: 0)
+                    Text(korean)
+                        .font(Typography.sans(9))
+                        .tracking(1.1)
+                        .foregroundStyle(Palette.inkMuted)
+                        .lineLimit(1)
+                }
+                Rectangle()
+                    .fill(Palette.rule)
+                    .frame(height: 1)
+            }
+
+            Text(lead)
+                .font(Typography.serif(13))
+                .lineSpacing(10)
+                .foregroundStyle(Palette.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 18)
+
+            VStack(alignment: .leading, spacing: 16) {
+                content
+            }
+            .padding(.top, 20)
+        }
+        .padding(.top, 34)
+    }
+}
+
+// MARK: - 항목
+
+private struct InfoPoint: View {
+    let label: String
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text("—")
+                    .font(Typography.sans(9))
+                    .foregroundStyle(Palette.bronze.opacity(0.7))
+                Text(label)
+                    .font(Typography.sans(9))
+                    .tracking(1)
+                    .foregroundStyle(Palette.bronzeDeep)
+            }
+            Text(text)
+                .font(Typography.serif(12.5))
+                .lineSpacing(8)
+                .foregroundStyle(Color(hex: 0x3F3B33))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 17)
+        }
+    }
+}
