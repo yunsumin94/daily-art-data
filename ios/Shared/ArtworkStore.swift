@@ -9,6 +9,9 @@
 //  을 두고, 앱과 위젯이 같은 데이터를 봅니다.
 //  위젯은 네트워크를 쓰지 않고 이 캐시(없으면 번들 daily-art.json)만 읽습니다.
 //
+//  롤백 방지(P2): `generatedAtBaseline()` 이 캐시·번들의 가장 최근 `generated_at` 을 돌려주고,
+//  RemoteFetcher 가 그보다 과거인 원격 데이터셋을 거부합니다.
+//
 
 import Foundation
 
@@ -137,6 +140,31 @@ enum ArtworkStore {
         if let cached = cachedDataset() { return cached }
         if let bundled = bundledDataset() { return bundled }
         return .empty
+    }
+
+    // MARK: - 롤백 방지 기준선 (P2)
+
+    /// 롤백 방지 기준선 — 지금 가진 캐시·번들이 가진 가장 최근 `generated_at`.
+    struct GeneratedAtBaseline {
+        var latest: Date?
+        var hasCache: Bool
+    }
+
+    /// 원격 데이터셋의 `generated_at` 이 이 시각보다 과거이면 받지 않습니다.
+    /// 캐시가 없으면(첫 실행) 번들 기준으로만 판단합니다.
+    /// 손상되었거나 기기 시계와 크게 어긋난 값(현재 +1일 초과)은 기준선에서 제외합니다.
+    /// (그런 값이 기준선이 되면 정상 갱신이 영원히 거부됩니다)
+    static func generatedAtBaseline(now: Date = Date()) -> GeneratedAtBaseline {
+        let cache = cachedDataset()
+        let bundle = bundledDataset()
+        let ceiling = now.addingTimeInterval(86_400)
+        var dates: [Date] = []
+        for dataset in [cache, bundle].compactMap({ $0 }) {
+            guard let date = DatasetValidator.generatedAtDate(dataset.generatedAt),
+                  date <= ceiling else { continue }
+            dates.append(date)
+        }
+        return GeneratedAtBaseline(latest: dates.max(), hasCache: cache != nil)
     }
 
     // MARK: - 쓰기 (원자적 교체)

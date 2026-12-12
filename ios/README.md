@@ -9,7 +9,8 @@ ios/
 ├── Shared/                          앱·위젯 공용 (두 타깃 모두 컴파일)
 │   ├── Models.swift                 daily-art.json schema 1.0 Codable 모델 + KST 날짜
 │   ├── ArtworkStore.swift           App Group 캐시·내 서랍·뽑은 카드 날짜·번들 폴백·resolveEntry
-│   ├── RemoteFetcher.swift          원격 JSON fetch + 스키마 검증 + 원자적 캐시 저장
+│   ├── RemoteFetcher.swift          원격 JSON fetch + 서명·스키마 검증 + 롤백 방어 + 원자적 캐시 저장
+│   ├── DatasetSignature.swift       Ed25519(CryptoKit) 원격 데이터셋 서명 검증 + 내장 공개키
 │   ├── DailyArtTheme.swift          팔레트·글꼴·종이 난수·찢긴 테이프 모양
 │   └── daily-art.json               번들 폴백 (시즌 1 30점, 148,927 bytes)
 ├── DailyMasterpieceApp/
@@ -25,7 +26,8 @@ ios/
 │   ├── DailyMasterpieceWidget.swift TimelineProvider + 1안 오리지널 Canvas 위젯
 │   └── PrivacyInfo.xcprivacy        위젯용 개인정보 매니페스트
 ├── tools/
-│   ├── validate_project.py          Linux 정적 검증(괄호·타깃 경계·JSON·YAML·카피·아이콘)
+│   ├── validate_project.py          Linux 정적 검증(괄호·타깃 경계·JSON·YAML·카피·아이콘·서명)
+│   ├── sign_dataset.py              daily-art.json.sig 생성·검증 (오프라인, Ed25519)
 │   └── make_appicon.py              AppIcon 1024 PNG 생성기 (Pillow + numpy)
 ├── APP_STORE.md                     App Store Connect 등록용 메타데이터 초안
 ├── PRIVACY.md                       개인정보 처리방침 (App Store URL 로 사용)
@@ -34,6 +36,7 @@ ios/
 
 이 폴더는 [`yunsumin94/daily-art-data`](https://github.com/yunsumin94/daily-art-data) 저장소의 `ios/` 입니다.
 루트의 `daily-art.json` 은 앱이 읽어 오는 데이터셋이고, `ios/Shared/daily-art.json` 은 네트워크가 없을 때 쓰는 같은 내용의 번들 폴백입니다.
+루트의 `daily-art.json.sig` 는 그 데이터셋의 Ed25519 detached 서명입니다 — **앱은 서명이 맞는 데이터만 받습니다**(아래 「서명된 데이터셋」).
 
 저장소 루트의 `docs/` 는 App Store 필수 URL(지원 · 개인정보 처리방침)을 위한 GitHub Pages 페이지입니다. (12/12 합의 ①)
 
@@ -92,20 +95,72 @@ Xcode에서:
 | 동작 | 구현 |
 | --- | --- |
 | 원격 JSON | 앱 실행·복귀 시 `https://raw.githubusercontent.com/yunsumin94/daily-art-data/main/daily-art.json` 1회 시도 (8초 타임아웃) |
+| 무결성(서명) | 같은 경로의 `daily-art.json.sig`(base64 한 줄, Ed25519)를 같은 정책·크기 상한(512 B)으로 함께 받아 **JSON 원문 바이트**에 대한 서명을 `CryptoKit.Curve25519.Signing` 으로 검증. 서명 파일이 없거나(404) 틀리면 `.invalid` 로 거부하고 캐시·번들 유지 — **서명 필수** |
+| 롤백 방지 | 새 데이터셋의 `generated_at` 이 현재 **캐시·번들의 최대 `generated_at`**(기준선)보다 과거면 다운그레이드로 보고 거부. 같으면 쓰기 생략. 기준선이 기기 시계보다 1일 이상 미래면 손상으로 보고 제외 |
 | 수집 경계 | `RemoteFetchPolicy` — `https` 만, 호스트 `raw.githubusercontent.com` 고정(자격증명·비표준 포트 거부), Content-Length 선확인 + 스트리밍 누적 **1 MiB** 상한 |
 | 검증 | `schema_version == 1.0`, 작품 수 1~400, `day` 형식·중복, `artwork_id` 중복 금지, 제목·작가·본문(≤10,000자)·`references`(≤12개) 길이 상한, 색상 `#RRGGBB`, `focal_point` 2값·0~1, `generated_at` ISO 8601 |
 | 캐시 | App Group `Library/Caches/dailyart/daily-art.cache.json` — 임시 파일 → 교체(원자적), `.completeFileProtection…`, `isExcludedFromBackup`. 읽을 때도 같은 검증을 통과해야 쓰고, 실패하면 지우고 번들 폴백 |
 | 이미지 | `URLLinkPolicy.safeImageURL`( https + 이미지 호스트 허용목록 )만 받고, 한 장 **12 MB·40 MP** 상한 + ImageIO 다운샘플(**2048px**). 디스크 캐시 200 MB 상한·오래된 순 정리, 백업 제외 |
 | 폴백 | 캐시 → 번들 `daily-art.json` → 빈 데이터 |
+| 원격 실패 사유 | `RemoteFetchResult.detail` — `signature`(서명 불일치)·`signature_missing`·`signature_format`·`rollback`·`validation`·`too_large` 등. 화면에는 기존과 같이 안내 한 줄만 |
 | 위젯 | **네트워크 0회.** App Group 캐시(없으면 번들)만 동기로 읽음 |
 | 실패 안내 | 원격이 실제로 실패(invalid/failed)했을 때만 마스트헤드 아래 `최신 작품을 불러오지 못해 저장된 내용을 보여드립니다.` |
 | 날짜 | 기기 시간대와 무관하게 Asia/Seoul(KST) 기준 `resolveEntry` — 오늘 없으면 순환 위장 없이 `오늘 작품 준비 중` + 최근 작품 |
 
 **데이터를 넣을 때 (수집 정책 유지)**
 
+- 데이터를 **고치면 루트 `daily-art.json` 과 `ios/Shared/daily-art.json` 을 같은 바이트로** 두고, `daily-art.json.sig` 를 다시 만들어 함께 커밋합니다. `python3 ios/tools/validate_project.py` 가 둘의 일치와 서명 일치를 검사합니다.
+- `generated_at` 은 **데이터를 바꿀 때마다 올립니다**(내림 없음). 롤백 방지는 이 값의 단조 증가에 기대므로, 값이 같으면 앱은 "이미 가진 데이터"로 보고 캐시를 쓰지 않습니다.
 - 작품 이미지 호스트는 `ios/Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 에 있는 것만 받습니다. 새 소장처를 추가하면 이 목록에 호스트를 더해야 이미지가 보입니다.
 - `story.references[].url` 은 화면에서 `URLLinkPolicy.safeHTTPS` 를 통과할 때만 링크가 되고(그 밖에는 라벨만), 이미지 URL 은 데이터 검증 단계에서 `https` 가 아니면 데이터셋 전체가 거부됩니다.
-- `python3 ios/tools/validate_project.py` 가 위 상한·중복·스킴과 함께, Swift 소스의 `http://`·ATS 예외·토큰 패턴, `docs` 의 `<script>`·CSP 메타까지 검사합니다.
+- `python3 ios/tools/validate_project.py` 가 위 상한·중복·스킴과 함께, Swift 소스의 `http://`·ATS 예외·토큰 패턴, `docs` 의 `<script>`·CSP 메타, **`daily-art.json.sig` 의 실제 서명 검증·개인키 0건**까지 검사합니다.
+
+### 원격 데이터 서명 (P2)
+
+앱은 원격 `daily-art.json` 을 **서명이 맞을 때만** 받습니다. 저장소가 탈취되거나 잘못된 커밋이 올라가도 기존 캐시·번들 데이터로 계속 동작합니다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 서명 대상 | 루트 `daily-art.json` **파일의 원문 바이트 그대로** (재직렬화·정규화 없음) |
+| 서명 형식 | Ed25519 detached 64바이트 → base64 한 줄 → `daily-art.json.sig` (앞뒤 공백·개행 허용, 상한 512 B) |
+| 앱 공개키 | `ios/Shared/DatasetSignature.swift` 의 `publicKeyBase64` (32바이트 raw/base64). 공개 정보라 저장소에 있어도 안전 |
+| 개인키 | **저장소·앱·PR 에 없음.** 저장소 바깥 파일(기본 예: `~/.dailyart/keys/dailyart-ed25519.key`, mode `0600`)에만 |
+| 검증 위치 | `RemoteFetcher.fetchAndCache` — JSON·서명 다운로드 → 서명 검증 → 구조 검증 → 롤백 검사 → 원자적 캐시 교체 |
+| 실패 시 | `.invalid` + 기존 캐시·번들 유지(화면 안내 한 줄). 서명 파일 404 는 "서명 없는 데이터셋"이라 수용하지 않음 |
+
+**데이터를 갱신하는 순서** (수집·서명 파이프라인의 정본)
+
+```bash
+# 0) 한 번만 — 개인키 생성 (저장소 바깥 경로, 0600). 공개키는 Swift 파일에 넣습니다.
+python3 ios/tools/sign_dataset.py keygen --key ~/.dailyart/keys/dailyart-ed25519.key
+#    → 출력된 공개키(base64)를 ios/Shared/DatasetSignature.swift 의 publicKeyBase64 에 붙입니다.
+export DAILYART_SIGNING_KEY=~/.dailyart/keys/dailyart-ed25519.key
+
+# 1) 데이터 수정 (generated_at 을 반드시 올립니다) → 번들 사본도 같은 바이트로
+# 2) 서명 → 3) 검증 → 4) 커밋
+python3 ios/tools/sign_dataset.py sign          # daily-art.json.sig (저장소 루트)
+python3 ios/tools/sign_dataset.py verify        # 앱에 박힌 공개키로 검증
+python3 ios/tools/validate_project.py           # 루트/번들 동일성 + 서명 + 개인키 0건
+
+git add daily-art.json ios/Shared/daily-art.json daily-art.json.sig
+git commit -m "data: season 2 ... (signed)"
+```
+
+서명 대상은 파일 바이트이므로 **편집기·도구가 개행이나 공백을 바꾸면 서명이 깨집니다.** 데이터를 고친 뒤에는 항상 `sign` 을 다시 돌리고 `verify` 로 확인합니다. 서명 파일만 먼저 올리거나 데이터만 올리면 그 사이 실행에서는 갱신이 거부되고 캐시가 유지됩니다(안전한 실패).
+
+**음성 테스트** — 변조가 실제로 거부되는지:
+
+```bash
+python3 ios/tools/sign_dataset.py selftest
+#  JSON 1바이트 변조·빈 JSON·서명 1바이트 변조·잘린 서명(63B)·다른 키·
+#  31바이트 공개키·상한 초과 서명 파일 → 모두 거부되어야 통과
+```
+
+**키 보관·백업**
+
+- 개인키 파일은 저장소 바깥(`~/.dailyart/keys/…`, mode 0600)에 두고, 암호화된 백업(1Password 등)에 한 부 더 보관합니다. 잃으면 기존 서명을 갱신할 수 없어 키 교체가 필요합니다.
+- 키 교체: 새 키 생성 → `public-key` 로 공개키 확인 → `DatasetSignature.swift` 값 교체 → 새 키로 `sign` → 앱 릴리스. 이전 릴리스 앱은 예전 공개키로 검증하므로, **공개키 교체는 앱 업데이트와 데이터 서명을 같은 시점에** 맞춥니다(그 전까지는 예전 키로 계속 서명).
+- 키를 저장소에 올릴 일은 없습니다. `validate_project.py` 가 `*.key`·PEM·`private_key` 필드를 발견하면 실패합니다.
 
 ### 화면 (Scriptable v3 대응)
 
@@ -163,7 +218,7 @@ dailyart://today
 python3 ios/tools/validate_project.py   # 저장소 루트에서 (또는 ios/ 안에서 python3 tools/validate_project.py)
 ```
 
-검사 항목: Swift 11개 파일 괄호 균형(문자열 보간 인식 렉서) · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **위젯 색조 모드**(`widgetRenderingMode` 분기·1안 요소 보존) · **`docs/` GitHub Pages 2장**(지원·개인정보 페이지의 이메일·이슈·Pages URL·전화번호 0건, `APP_STORE.md`·`InfoSheetView`·`PRIVACY.md` 의 URL 일관성) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부.
+검사 항목: Swift 12개 파일 괄호 균형(문자열 보간 인식 렉서) · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · **P2 서명**(`daily-art.json.sig` 를 앱 공개키로 실제 검증, 루트/번들 바이트 일치, Swift 의 `Curve25519` 검증·롤백 방어 배선, 저장소 내 개인키·PEM·`*.key` 0건) · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **위젯 색조 모드**(`widgetRenderingMode` 분기·1안 요소 보존) · **`docs/` GitHub Pages 2장**(지원·개인정보 페이지의 이메일·이슈·Pages URL·전화번호 0건, `APP_STORE.md`·`InfoSheetView`·`PRIVACY.md` 의 URL 일관성) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부.
 
 Mac에서 추가로:
 
@@ -174,7 +229,7 @@ xcodebuild -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
 
 ---
 
-## 4. 아이폰 실기 검증 체크리스트 (9항)
+## 4. 아이폰 실기 검증 체크리스트 (10항)
 
 Mac 앞에 앉아 위에서부터 차례로 확인합니다. Linux 정적 검증(3장)은 빌드·서명·실기 동작을 보증하지 않습니다.
 통과한 항목은 `☐` → `☑` 로 바꾸고, 옆에 날짜와 기기(iOS 버전)를 적습니다. 실패한 항목은 이 저장소 이슈로 남깁니다.
@@ -190,8 +245,9 @@ Mac 앞에 앉아 위에서부터 차례로 확인합니다. Linux 정적 검증
 | 7 | 카드 뽑기 하루 1회 | 오늘의 카드를 탭 또는 스와이프로 뽑은 뒤 앱을 완전히 종료하고 다시 실행 | 다시 열면 카드가 겹쳐 있지 않고 액자/문학 페이지가 바로 보인다(`dailyart.drawnDay`). 다음 날 00:00 이후에는 다시 카드가 겹쳐 있다 | ☐ |
 | 8 | AppIcon 실기 크기 | 홈 화면·앱 전환 화면의 아이콘 | 60/120/180pt 에서 크림 종이·월넛 액자·골드 베벨이 뭉개지지 않고, 알파가 없어 검은 테두리나 모서리 아티팩트가 없다 | ☐ |
 | 9 | 홈 화면 색조 모드 위젯 | 홈 화면 길게 누르기 → 편집 → 색조(사용자 설정) 선택 후 Small/Medium/Large 확인 | 세 크기 모두 불투명한 한 덩어리로 뭉개지지 않고 `A new piece has arrived` · `오늘의 그림 한 점이 / 도착했어요.` · `NO. XX · MMM DD` 가 시스템 색 위에서 읽힌다. 화면을 기본(전체 색)으로 돌리면 1안 오리지널이 그대로 보인다 | ☐ |
+| 10 | 데이터셋 서명 검증 (P2) | (a) 정상 실행 후 `daily-art.json.sig` 가 있는 `main` 데이터로 갱신되는지 (b) 서명을 바꾸지 않고 `daily-art.json` 만 고친 가짜 파일을 `RemoteFetcher.fetchAndCache(url:)` 로 넣어 보기(디버그 빌드·테스트 코드) | (a) 새 데이터가 뜨고 캐시 파일이 바뀐다 (b) `detail == "signature"`, 기존 캐시가 그대로 남고 안내 한 줄이 뜬다 | ☐ |
 
-> 이 목록의 1~9번은 Mac 실기용입니다. 시뮬레이터로 대신 확인할 수 있는 항목은 1·2·4·5·6·7·9번이고, 3·8번은 실제 기기가 필요합니다.
+> 이 목록의 1~10번은 Mac 실기용입니다. 시뮬레이터로 대신 확인할 수 있는 항목은 1·2·4·5·6·7·9·10번이고, 3·8번은 실제 기기가 필요합니다.
 
 ---
 
