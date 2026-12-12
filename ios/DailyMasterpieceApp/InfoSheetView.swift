@@ -8,6 +8,7 @@
 //   · 작품별 '출처 · 라이선스' 표기(ContentView.sources)는 그대로 두고,
 //     그 원칙을 한 장으로 모아 보여 주기만 합니다.
 //   · 개인 연락처(전화·개인 메일)는 넣지 않습니다 — 문의는 공개 저장소 이슈로 받습니다.
+//   · App Store 필수 URL(지원 · 개인정보 처리방침)은 GitHub Pages(docs/) 주소를 씁니다. (12/12 합의 ①)
 //   · 앱과 같은 라이트 고정 · 뮤지엄 페이퍼 톤입니다.
 //
 
@@ -20,7 +21,9 @@ struct InfoSheetView: View {
 
     private let repositoryURL = URL(string: "https://github.com/yunsumin94/daily-art-data")
     private let issuesURL = URL(string: "https://github.com/yunsumin94/daily-art-data/issues")
-    private let privacyURL = URL(string: "https://github.com/yunsumin94/daily-art-data/blob/main/ios/PRIVACY.md")
+    // App Store 필수 URL — GitHub Pages(docs/)로 옮긴 주소를 앱 안에서도 그대로 씁니다.
+    private let supportURL = URL(string: "https://yunsumin94.github.io/daily-art-data/")
+    private let privacyURL = URL(string: "https://yunsumin94.github.io/daily-art-data/privacy.html")
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -197,16 +200,28 @@ struct InfoSheetView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Palette.inkMuted)
 
-            if let privacyURL {
-                Link(destination: privacyURL) {
-                    Text("개인정보 처리방침")
-                        .font(Typography.sans(10))
-                        .tracking(0.5)
-                        .foregroundStyle(Palette.bronzeDeep)
-                        .underline(true, color: Palette.bronzeDeep.opacity(0.3))
+            HStack(spacing: 18) {
+                if let supportURL {
+                    Link(destination: supportURL) {
+                        Text("지원")
+                            .font(Typography.sans(10))
+                            .tracking(0.5)
+                            .foregroundStyle(Palette.bronzeDeep)
+                            .underline(true, color: Palette.bronzeDeep.opacity(0.3))
+                    }
                 }
-                .padding(.top, 4)
+
+                if let privacyURL {
+                    Link(destination: privacyURL) {
+                        Text("개인정보 처리방침")
+                            .font(Typography.sans(10))
+                            .tracking(0.5)
+                            .foregroundStyle(Palette.bronzeDeep)
+                            .underline(true, color: Palette.bronzeDeep.opacity(0.3))
+                    }
+                }
             }
+            .padding(.top, 4)
 
             Text("INFO — \(versionText)")
                 .font(Typography.serif(8.5))

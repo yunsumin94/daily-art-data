@@ -389,6 +389,30 @@ def check_widget_design() -> None:
     for label, needle in checks.items():
         if needle not in source:
             errors.append(f"위젯 구현 누락 — {label}")
+
+    # iOS 18 색조 모드 대응 (12/12 합의 ②) — 기본 모드는 1안 그대로, 색조일 때만 단순 구성.
+    tint_checks = {
+        "색조 모드 환경값": "@Environment(\\.widgetRenderingMode)",
+        "전체색 분기": "case .fullColor:",
+        "색조 전용 구성": "HoyTintedCard",
+        "색조 표시": ".widgetAccentable()",
+        "iOS 18 가드": "if #available(iOS 18.0, *)",
+        "1안 카드 보존": "HoyWidgetCard(entry: entry)",
+        "색조 배경": "Color.clear",
+    }
+    for label, needle in tint_checks.items():
+        if needle not in source:
+            errors.append(f"위젯 색조 모드 누락 — {label}")
+
+    # 1안 오리지널의 구성 요소가 그대로 남아 있는지(색조 대응이 기본 모드를 깨지 않았는지).
+    for label, needle in {
+        "직조 캔버스": "private static func drawFabric",
+        "코튼지 카드": "private static func drawCard",
+        "찢긴 테이프": "private static func drawTape",
+        "손그림": "private static func sketch",
+    }.items():
+        if needle not in source:
+            errors.append(f"1안 오리지널 구성이 사라졌습니다 — {label}")
     # 위젯은 작품 이미지를 그리지 않습니다(봉투 톤).
     if "ArtworkImageView" in source or "entry.title" in source:
         errors.append("위젯에 작품 이미지/제목이 들어갔습니다 (봉투 톤 위반)")
@@ -477,8 +501,10 @@ def check_info_sheet() -> None:
         "② 출처·라이선스 확인": "출처 · 라이선스 확인",
         "③ 오류·권리 문의": "오류 · 권리 문의",
         "이슈 링크": "github.com/yunsumin94/daily-art-data/issues",
-        "개인정보 처리방침 링크": "blob/main/ios/PRIVACY.md",
+        "지원 페이지 링크(GitHub Pages)": "https://yunsumin94.github.io/daily-art-data/",
+        "개인정보 처리방침 링크(GitHub Pages)": "https://yunsumin94.github.io/daily-art-data/privacy.html",
         "개인정보 처리방침 표기": "개인정보 처리방침",
+        "지원 표기": "지원",
         "라이트 고정": ".preferredColorScheme(.light)",
     }.items():
         if needle not in source:
@@ -494,6 +520,89 @@ def check_info_sheet() -> None:
     content_source = content_path.read_text(encoding="utf-8")
     if "InfoSheetView()" not in content_source or "onOpenInfo" not in content_source:
         errors.append("ContentView 에 정보 · 출처 원칙 시트 진입점이 없습니다")
+
+
+def check_pages() -> None:
+    """App Store 필수 URL — docs/ GitHub Pages 두 장과 문서·앱 안 URL 일관성 (12/12 합의 ①)."""
+    docs = ROOT.parent / "docs"
+    index = docs / "index.html"
+    privacy = docs / "privacy.html"
+    style = docs / "style.css"
+
+    base = "https://yunsumin94.github.io/daily-art-data"
+    support_url = base + "/"
+    privacy_url = base + "/privacy.html"
+    email = "insz1375@naver.com"
+    issues = "https://github.com/yunsumin94/daily-art-data/issues"
+
+    for label, path in (("지원 페이지", index), ("개인정보 처리방침 페이지", privacy), ("공통 스타일", style)):
+        if not path.exists():
+            errors.append(f"docs/{path.name} 이 없습니다 ({label})")
+    if not index.exists() or not privacy.exists():
+        return
+
+    index_source = index.read_text(encoding="utf-8")
+    privacy_source = privacy.read_text(encoding="utf-8")
+
+    for label, needle in {
+        "지원 페이지 제목": "하루 한 점",
+        "GitHub 이슈 링크": issues,
+        "공개 연락처 이메일": email,
+        "mailto 링크": f"mailto:{email}",
+        "개인정보 처리방침 링크": 'href="privacy.html"',
+        "운영 주체": "개인 개발자",
+        "GitHub Pages 호스팅 표기": "GitHub Pages",
+        "언어 표기": 'lang="ko"',
+    }.items():
+        if needle not in index_source:
+            errors.append(f"docs/index.html 누락 — {label}")
+
+    for label, needle in {
+        "방침 제목": "개인정보 처리방침",
+        "수집하지 않음": "수집하지 않습니다",
+        "기기 안 저장": "기기 안에만",
+        "UserDefaults 저장 항목": "dailyart.drawnDay",
+        "캐시 파일": "daily-art.cache.json",
+        "공개 연락처 이메일": email,
+        "운영 주체": "개인 개발자 윤수민",
+        "GitHub Pages(github.io) 호스팅 주체": "github.io",
+        "정식 주소": privacy_url,
+        "이슈 링크": issues,
+        "영문 요약": "English summary",
+    }.items():
+        if needle not in privacy_source:
+            errors.append(f"docs/privacy.html 누락 — {label}")
+
+    # 두 페이지에 전화번호가 들어가면 안 됩니다(공개 연락은 이메일·이슈만).
+    for label, source in (("index.html", index_source), ("privacy.html", privacy_source)):
+        if re.search(r"\b01[016789][- ]?\d{3,4}[- ]?\d{4}\b", source):
+            errors.append(f"docs/{label} 에 전화번호로 보이는 문자열이 있습니다")
+
+    app_store = ROOT / "APP_STORE.md"
+    if not app_store.exists():
+        errors.append("APP_STORE.md 가 없습니다")
+    else:
+        store_source = app_store.read_text(encoding="utf-8")
+        for label, needle in {
+            "지원 URL": support_url,
+            "개인정보 처리방침 URL": privacy_url,
+        }.items():
+            if needle not in store_source:
+                errors.append(f"APP_STORE.md 의 {label} 이 GitHub Pages 주소가 아닙니다")
+        if "blob/main/ios/PRIVACY.md" in store_source:
+            errors.append("APP_STORE.md 에 예전 PRIVACY.md blob URL 이 남아 있습니다")
+
+    # 앱 코드 어디에도 예전 blob URL 이 남지 않도록(정보 시트 외 화면 포함).
+    for paths in swift_files().values():
+        for path in paths:
+            source = path.read_text(encoding="utf-8")
+            if "blob/main/ios/PRIVACY.md" in source:
+                errors.append(f"{path.relative_to(ROOT)}: 예전 PRIVACY.md blob URL 이 남아 있습니다")
+
+    # 방침 원본(ios/PRIVACY.md)도 같은 주소를 안내해야 합니다.
+    markdown = ROOT / "PRIVACY.md"
+    if markdown.exists() and privacy_url not in markdown.read_text(encoding="utf-8"):
+        errors.append("ios/PRIVACY.md 에 GitHub Pages 주소가 없습니다")
 
 
 def check_tree_sitter() -> None:
@@ -634,6 +743,7 @@ def main() -> int:
     check_widget_design()
     check_app_screens()
     check_info_sheet()
+    check_pages()
     check_app_icon()
     check_privacy_manifests()
     check_tree_sitter()

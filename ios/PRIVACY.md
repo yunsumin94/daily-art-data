@@ -1,9 +1,13 @@
 # 하루 한 점 — 개인정보 처리방침
 
-최종 갱신: 2026-12-09
+최종 갱신: 2026-12-12
 
 「하루 한 점」(Daily Masterpiece, 이하 "앱")은 이용자의 개인정보를 수집하지 않습니다.
 이 문서는 앱이 무엇을 하지 않고, 무엇이 기기 안에만 남는지를 설명합니다.
+
+> 이 문서는 마크다운 원본입니다. App Store Connect 에 등록하는 공개 주소는 GitHub Pages 판
+> **https://yunsumin94.github.io/daily-art-data/privacy.html** 이고, 내용은 이 문서와 같습니다.
+> (저장소의 `docs/privacy.html`)
 
 ## 1. 수집하지 않는 것
 
@@ -19,11 +23,11 @@
 
 ## 2. 기기 안에만 저장되는 것
 
-아래 항목은 앱과 위젯이 함께 쓰는 App Group 저장 공간에만 남고, 외부로 전송되지 않습니다.
+아래 항목은 앱과 위젯이 함께 쓰는 App Group 저장 공간(`group.com.dailyart.masterpiece`)에만 남고, 외부로 전송되지 않습니다.
 
-- 내 서랍에 담은 작품 날짜
-- 오늘의 카드를 뽑은 날짜
-- 오늘의 작품 캐시(JSON)와 내려받은 작품 이미지
+- 내 서랍에 담은 작품 날짜 (UserDefaults, `dailyart.favorites`)
+- 오늘의 카드를 뽑은 날짜 (UserDefaults, `dailyart.drawnDay`)
+- 오늘의 작품 캐시(`daily-art.cache.json`)와 내려받은 작품 이미지
 - 알림 예약 상태(로컬)
 
 앱을 삭제하면 위 데이터도 함께 삭제됩니다. 앱 안에서 별표를 해제하면 해당 날짜는 즉시 지워집니다.
@@ -50,12 +54,21 @@
 
 이 방침이 바뀌면 이 문서를 갱신하고 최종 갱신일을 표시합니다. 개인정보 수집이 추가되는 경우에는 앱 업데이트 전에 별도로 안내합니다.
 
-## 7. 문의
+## 7. 호스팅 주체 · 운영자
 
-https://github.com/yunsumin94/daily-art-data/issues
+- 운영 주체: 개인 개발자 윤수민
+- 연락처: insz1375@naver.com
+- 정식 주소: https://yunsumin94.github.io/daily-art-data/privacy.html
+
+이 방침 페이지는 **GitHub Pages(`github.io`)** 로 호스팅되는 정적 페이지입니다(저장소 `docs/privacy.html`). 스크립트·쿠키·분석 도구를 쓰지 않고 개인정보를 수집하지 않습니다. 다만 페이지를 열면 호스팅 사업자인 GitHub 가 접속 IP 주소·접속 시각·User-Agent 같은 일반적인 서버 기록을 처리할 수 있고, 그 처리는 GitHub 의 개인정보처리방침을 따릅니다. 앱은 이 페이지를 자동으로 열지 않으며, 이용자가 앱 안의 링크를 직접 눌렀을 때만 Safari 로 열립니다.
+
+## 8. 문의
+
+- 이메일: insz1375@naver.com
+- GitHub 이슈: https://github.com/yunsumin94/daily-art-data/issues
 
 ---
 
 ## English summary
 
-The app collects no personal data. There are no accounts, ads, analytics, or tracking. Favorites, the dates each day's card was drawn, the artwork cache, and notification schedules are stored only on the device (shared with the widget through an App Group) and are removed when the app is deleted. The app fetches a public artwork dataset from GitHub and artwork images from museum servers; those servers may receive ordinary connection information such as an IP address. Notifications are scheduled locally on the device. Contact: https://github.com/yunsumin94/daily-art-data/issues
+The app collects no personal data. There are no accounts, ads, analytics, or tracking. Favorites, the dates each day's card was drawn, the artwork cache, and notification schedules are stored only on the device (shared with the widget through an App Group) and are removed when the app is deleted. The app fetches a public artwork dataset from GitHub and artwork images from museum servers; those servers may receive ordinary connection information such as an IP address. Notifications are scheduled locally on the device. The policy page is hosted on GitHub Pages (`github.io`) by the individual developer Yun Sumin, insz1375@naver.com; the page sets no cookies and runs no scripts. Contact: insz1375@naver.com or https://github.com/yunsumin94/daily-art-data/issues

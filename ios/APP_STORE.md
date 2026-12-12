@@ -11,9 +11,9 @@ App Store Connect 에 그대로 옮겨 적을 수 있도록 정리한 초안입�
 | 가격 | 무료 |
 | 카테고리 | 기본 **라이프스타일**, 보조 **엔터테인먼트** |
 | 언어 | 한국어 (앱 UI 는 한국어 단일) |
-| 지원 URL | https://github.com/yunsumin94/daily-art-data |
-| 마케팅 URL | (선택) 같은 주소 또는 추후 소개 페이지 |
-| 개인정보 처리방침 URL | https://github.com/yunsumin94/daily-art-data/blob/main/ios/PRIVACY.md |
+| 지원 URL | https://yunsumin94.github.io/daily-art-data/ |
+| 마케팅 URL | https://yunsumin94.github.io/daily-art-data/ (같은 지원 페이지를 마케팅 URL로도 사용) |
+| 개인정보 처리방침 URL | https://yunsumin94.github.io/daily-art-data/privacy.html |
 | 저작권 | © 2026 하루 한 점 (Daily Masterpiece) — App Store Connect 에 표시할 이름 |
 
 > 배포 전 `project.yml` 의 `DEVELOPMENT_TEAM` 에 팀 ID 를 넣고, 유료 Apple Developer Program($99/년)으로 서명해야 App Store 업로드가 됩니다. 무료 프로비저닝은 7일 만료입니다.
@@ -235,7 +235,7 @@ Small · Medium · Large 세 가지 크기, 자정에 새 작품으로 바뀝니
   - 계정, 연락처, 위치, 사용 기록, 진단, 광고 식별자 모두 수집·전송하지 않습니다.
 - **추적(App Tracking Transparency)**: 해당 없음 → `NSUserTrackingUsageDescription` 불필요
 - **필수 사유 API**: `UserDefaults` — 앱과 위젯이 내 서랍·뽑은 날짜를 App Group 에 저장(사유 `CA92.1`). `PrivacyInfo.xcprivacy` 를 앱·위젯 두 타깃에 넣어 두었습니다.
-- **개인정보 처리방침**: `ios/PRIVACY.md` (저장소 공개 URL 을 그대로 등록 가능). 별도 도메인이 생기면 그쪽으로 옮기세요.
+- **개인정보 처리방침**: `docs/privacy.html` — GitHub Pages 주소 `https://yunsumin94.github.io/daily-art-data/privacy.html` 를 App Store Connect 에 등록합니다. 저장소의 `ios/PRIVACY.md` 는 같은 내용의 원본 마크다운입니다(둘을 함께 고칩니다).
 
 ## 11. 출시 전 남은 일 (코드 밖)
 
@@ -244,6 +244,8 @@ Small · Medium · Large 세 가지 크기, 자정에 새 작품으로 바뀝니
 - [ ] Xcode 26 이상(iOS 26 SDK)으로 아카이브 — 2026-04-28부터 App Store 업로드는 이 조건이 필수입니다. (배포 타깃은 iOS 17 그대로 두어도 됩니다. iOS 26 에서 시스템 컨트롤 모양이 달라 보이면 Info.plist 에 `UIDesignRequiresCompatibility = YES` 를 넣어 이전 모양을 유지할 수 있습니다.)
 - [ ] 스크린샷 5장 촬영(6.9형·6.5형)
 - [ ] App Store Connect 앱 레코드 생성, 위 메타데이터 입력
-- [ ] 개인정보 처리방침 URL 이 공개 상태인지 확인(HTTP 200)
+- [ ] 지원 URL·개인정보 처리방침 URL 이 공개 상태인지 확인(HTTP 200) — `https://yunsumin94.github.io/daily-art-data/` , `https://yunsumin94.github.io/daily-art-data/privacy.html`
+- [ ] GitHub Pages 활성화 확인 — Settings > Pages 의 Source 가 `Deploy from a branch` / `main` / `/docs` 인지. 2026-12-12 에 `docs/` 를 푸시했으므로, API 토큰에 pages 권한이 없어 자동으로 켜지지 않았다면 Settings 에서 1클릭으로 켭니다.
+- [ ] 홈 화면 색조 모드 확인(아이폰 iOS 18 이상) — 홈 화면 길게 누르기 > 편집 > 사용자 설정/색조에서 위젯이 불투명 덩어리로 뭉개지지 않고 글자와 선으로 읽히는지
 - [ ] 심사 제출 전 시즌 데이터가 2027-01-01 이후로 이어지는지 확인(시즌 2 주입 전이면 "시즌 1의 마지막 작품" 문구가 정상 노출되는지 확인)
 - [ ] 알림 권한 거부 상태, 네트워크 차단 상태에서 각각 실행해 보기

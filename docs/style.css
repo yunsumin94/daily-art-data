@@ -1,0 +1,312 @@
+/* 하루 한 점 — docs/ (GitHub Pages) 공통 스타일
+   1안 오리지널 팔레트: 크림 바탕 · 더스티 블루 스트라이프 · 버건디 테이프 · 잉크색 글자
+   외부 폰트·스크립트·이미지를 쓰지 않습니다(요청 0건). */
+
+:root {
+  --cream: #e4dbcd;
+  --paper: #ede8de;
+  --card: #f6f0e7;
+  --blue: #a2b4c3;
+  --tape: #74313b;
+  --ink: #1c1b18;
+  --soft: #4e4a42;
+  --muted: #7e7869;
+  --bronze: #6e5a3b;
+  --rule: rgba(28, 27, 24, 0.14);
+  --serif: "AppleMyungjo", "Nanum Myeongjo", "Noto Serif KR", "Batang", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI",
+    "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0 20px 72px;
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--paper) 0,
+    var(--paper) 26px,
+    rgba(162, 180, 195, 0.16) 26px,
+    rgba(162, 180, 195, 0.16) 38px
+  );
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.75;
+  word-break: keep-all;
+}
+
+.wrap {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* 머리말 */
+
+header {
+  padding: 56px 0 28px;
+  text-align: center;
+}
+
+.mark {
+  font-family: var(--serif);
+  font-size: 13px;
+  letter-spacing: 0.34em;
+  color: var(--muted);
+  margin: 0 0 14px;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  margin: 0;
+}
+
+.subtitle {
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--soft);
+  margin: 14px 0 0;
+}
+
+.tape {
+  width: 86px;
+  height: 14px;
+  margin: 24px auto 0;
+  background: var(--tape);
+  opacity: 0.9;
+  transform: rotate(-1.6deg);
+}
+
+/* 카드 */
+
+main {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  padding: 34px 30px 38px;
+  box-shadow: 0 1px 2px rgba(42, 29, 22, 0.05), 0 8px 26px rgba(42, 29, 22, 0.06);
+}
+
+section + section {
+  margin-top: 38px;
+  padding-top: 32px;
+  border-top: 1px solid var(--rule);
+}
+
+h2 {
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  margin: 0 0 6px;
+}
+
+h2 .en {
+  display: block;
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--bronze);
+  margin-bottom: 8px;
+}
+
+h3 {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 22px 0 4px;
+  color: var(--ink);
+}
+
+p {
+  margin: 10px 0 0;
+  color: var(--soft);
+}
+
+.lead {
+  font-family: var(--serif);
+  font-size: 17px;
+  color: var(--ink);
+}
+
+ul,
+ol {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: var(--soft);
+}
+
+li + li {
+  margin-top: 6px;
+}
+
+strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  background: rgba(28, 27, 24, 0.06);
+  padding: 1px 5px;
+  border-radius: 3px;
+  word-break: break-all;
+}
+
+a {
+  color: var(--bronze);
+  text-decoration: underline;
+  text-decoration-color: rgba(110, 90, 59, 0.35);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-color: var(--bronze);
+}
+
+/* 문의 버튼 */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.button {
+  display: inline-block;
+  padding: 11px 18px;
+  border: 1px solid var(--tape);
+  background: var(--tape);
+  color: var(--card);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.button.quiet {
+  background: transparent;
+  color: var(--tape);
+  border-color: rgba(116, 49, 59, 0.45);
+}
+
+.contact {
+  margin-top: 18px;
+  padding: 14px 16px;
+  background: rgba(162, 180, 195, 0.16);
+  border-left: 2px solid var(--blue);
+  font-size: 15px;
+  color: var(--soft);
+}
+
+.contact a {
+  font-weight: 600;
+}
+
+/* FAQ */
+
+dl {
+  margin: 12px 0 0;
+}
+
+dt {
+  font-weight: 600;
+  color: var(--ink);
+  margin-top: 18px;
+}
+
+dd {
+  margin: 4px 0 0;
+  color: var(--soft);
+}
+
+/* 표 */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--soft);
+}
+
+th {
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* 꼬리말 */
+
+footer {
+  margin-top: 34px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.9;
+}
+
+footer .name {
+  font-family: var(--serif);
+  font-size: 14px;
+  color: var(--soft);
+}
+
+footer nav {
+  margin-top: 10px;
+}
+
+footer nav a {
+  margin: 0 7px;
+}
+
+@media (max-width: 520px) {
+  body {
+    padding: 0 14px 56px;
+    font-size: 15px;
+  }
+
+  header {
+    padding: 40px 0 22px;
+  }
+
+  h1 {
+    font-size: 25px;
+  }
+
+  main {
+    padding: 26px 20px 30px;
+  }
+
+  table,
+  th,
+  td {
+    font-size: 13px;
+  }
+
+  th {
+    white-space: normal;
+  }
+}

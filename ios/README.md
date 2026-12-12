@@ -35,6 +35,17 @@ ios/
 이 폴더는 [`yunsumin94/daily-art-data`](https://github.com/yunsumin94/daily-art-data) 저장소의 `ios/` 입니다.
 루트의 `daily-art.json` 은 앱이 읽어 오는 데이터셋이고, `ios/Shared/daily-art.json` 은 네트워크가 없을 때 쓰는 같은 내용의 번들 폴백입니다.
 
+저장소 루트의 `docs/` 는 App Store 필수 URL(지원 · 개인정보 처리방침)을 위한 GitHub Pages 페이지입니다. (12/12 합의 ①)
+
+| 주소 | 파일 |
+| --- | --- |
+| https://yunsumin94.github.io/daily-art-data/ (지원) | `docs/index.html` |
+| https://yunsumin94.github.io/daily-art-data/privacy.html (개인정보 처리방침) | `docs/privacy.html` |
+| 공통 스타일 | `docs/style.css` |
+
+두 페이지는 외부 폰트·스크립트·이미지를 쓰지 않고(요청 0건), 지원 페이지는 GitHub 이슈와 공개 연락 이메일을 함께 적습니다.
+앱 안(`InfoSheetView`)의 링크도 같은 GitHub Pages 주소를 씁니다. `ios/PRIVACY.md` 는 같은 내용의 마크다운 원본입니다.
+
 ---
 
 ## 1. Mac 에서 30분 안에 실행
@@ -111,6 +122,7 @@ Xcode에서:
 - Small 155×155 / Medium 329×155 / Large 329×345 기준 비율을 위젯 실폭에 맞춰 스케일
 - 갱신: 오늘 + 다음 이틀 엔트리, `.after(다음 날 00:01 KST)` — 자정에 새 작품으로 교체
 - 탭 → `dailyart://day/YYYY-MM-DD`
+- **iOS 18 홈 화면 색조(Tinted) 모드** (12/12 합의 ②): `@Environment(\.widgetRenderingMode)` 로만 분기합니다. `.fullColor`(기본)는 위 1안 오리지널을 그대로 그리고(색·Canvas·테이프·글꼴 불변), `.accented` 일 때만 배경을 투명하게 두고 글자·얇은 선·찻잔 선 심볼만 남긴 단순 구성(`HoyTintedCard`, `.widgetAccentable()`)으로 바뀌어 불투명 덩어리로 뭉개지지 않습니다. iOS 26 의 `.vibrant` 등 새 모드는 `default` 로 같은 단순 구성에 들어갑니다. iOS 17 이하에는 `if #available(iOS 18.0, *)` 로 1안 코드만 남습니다.
 
 ### 알림
 
@@ -143,7 +155,7 @@ dailyart://today
 python3 ios/tools/validate_project.py   # 저장소 루트에서 (또는 ios/ 안에서 python3 tools/validate_project.py)
 ```
 
-검사 항목: Swift 11개 파일 괄호 균형(문자열 보간 인식 렉서) · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부.
+검사 항목: Swift 11개 파일 괄호 균형(문자열 보간 인식 렉서) · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **위젯 색조 모드**(`widgetRenderingMode` 분기·1안 요소 보존) · **`docs/` GitHub Pages 2장**(지원·개인정보 페이지의 이메일·이슈·Pages URL·전화번호 0건, `APP_STORE.md`·`InfoSheetView`·`PRIVACY.md` 의 URL 일관성) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부.
 
 Mac에서 추가로:
 
@@ -154,7 +166,7 @@ xcodebuild -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
 
 ---
 
-## 4. 아이폰 실기 검증 체크리스트 (8항)
+## 4. 아이폰 실기 검증 체크리스트 (9항)
 
 Mac 앞에 앉아 위에서부터 차례로 확인합니다. Linux 정적 검증(3장)은 빌드·서명·실기 동작을 보증하지 않습니다.
 통과한 항목은 `☐` → `☑` 로 바꾸고, 옆에 날짜와 기기(iOS 버전)를 적습니다. 실패한 항목은 이 저장소 이슈로 남깁니다.
@@ -169,8 +181,9 @@ Mac 앞에 앉아 위에서부터 차례로 확인합니다. Linux 정적 검증
 | 6 | 딥링크 | Safari 주소창에 `dailyart://day/2026-12-05`, `dailyart://past`, `dailyart://today` | 각각 그 날짜 작품 / 지난 전시실 / 오늘 작품이 열리고, 위젯·알림에서 들어온 경우도 같은 화면으로 이어진다 | ☐ |
 | 7 | 카드 뽑기 하루 1회 | 오늘의 카드를 탭 또는 스와이프로 뽑은 뒤 앱을 완전히 종료하고 다시 실행 | 다시 열면 카드가 겹쳐 있지 않고 액자/문학 페이지가 바로 보인다(`dailyart.drawnDay`). 다음 날 00:00 이후에는 다시 카드가 겹쳐 있다 | ☐ |
 | 8 | AppIcon 실기 크기 | 홈 화면·앱 전환 화면의 아이콘 | 60/120/180pt 에서 크림 종이·월넛 액자·골드 베벨이 뭉개지지 않고, 알파가 없어 검은 테두리나 모서리 아티팩트가 없다 | ☐ |
+| 9 | 홈 화면 색조 모드 위젯 | 홈 화면 길게 누르기 → 편집 → 색조(사용자 설정) 선택 후 Small/Medium/Large 확인 | 세 크기 모두 불투명한 한 덩어리로 뭉개지지 않고 `A new piece has arrived` · `오늘의 그림 한 점이 / 도착했어요.` · `NO. XX · MMM DD` 가 시스템 색 위에서 읽힌다. 화면을 기본(전체 색)으로 돌리면 1안 오리지널이 그대로 보인다 | ☐ |
 
-> 이 목록의 1~8번은 Mac 실기용입니다. 시뮬레이터로 대신 확인할 수 있는 항목은 1·2·4·5·6·7번이고, 3·8번은 실제 기기가 필요합니다.
+> 이 목록의 1~9번은 Mac 실기용입니다. 시뮬레이터로 대신 확인할 수 있는 항목은 1·2·4·5·6·7·9번이고, 3·8번은 실제 기기가 필요합니다.
 
 ---
 
@@ -194,7 +207,10 @@ Mac 앞에 앉아 위에서부터 차례로 확인합니다. Linux 정적 검증
 
 - [x] **AppIcon**: `Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` (1024×1024, 알파 없는 RGB) + `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon`
 - [x] **개인정보 매니페스트**: `PrivacyInfo.xcprivacy` 를 앱·위젯 두 타깃에 (수집 없음·UserDefaults CA92.1)
-- [x] **개인정보 처리방침**: `PRIVACY.md` (저장소 공개 URL 을 App Store Connect 에 등록)
+- [x] **개인정보 처리방침**: `docs/privacy.html` — GitHub Pages 주소 `https://yunsumin94.github.io/daily-art-data/privacy.html` 를 App Store Connect 에 등록. 저장소의 `PRIVACY.md` 는 같은 내용의 마크다운 원본
+- [x] **지원 URL**: `docs/index.html` — `https://yunsumin94.github.io/daily-art-data/` (GitHub 이슈 + 공개 이메일)
+- [ ] **GitHub Pages 켜기**: Settings > Pages 의 Source `main` / `/docs`. 토큰 권한으로 자동 활성화가 안 되면 한 번만 직접 켜면 됨
+- [ ] **필수 URL 200 확인**: 지원·개인정보 처리방침 두 주소가 HTTP 200 으로 열리고, 모바일에서 읽힌다
 - [x] **등록용 메타데이터**: `APP_STORE.md` (이름·부제·홍보 문구·설명·키워드·연령 등급·심사 메모)
 - [ ] **Xcode 26 (iOS 26 SDK) 아카이브**: 2026-04-28 부터 App Store 업로드는 Xcode 26 이상·iOS 26 SDK 빌드가 필수. 배포 타깃은 iOS 17 그대로 둬도 됨
 - [ ] **연령 등급**: 새 체제(4+/9+/13+/16+/18+)에서 **4+**. 「우골리노」 같은 무거운 주제를 '공포 주제'로 답하면 9+
@@ -215,4 +231,5 @@ Mac 앞에 앉아 위에서부터 차례로 확인합니다. Linux 정적 검증
 - `project.yml` 은 XcodeGen 2.38+ 기준입니다. `xcodegen --version` 확인.
 - 아이콘 생성기(`tools/make_appicon.py`)는 Pillow·numpy 가 필요합니다. 생성 결과 PNG 만 커밋하면 되고, `.icon-preview/` 는 `.gitignore` 로 제외했습니다.
 - Linux에서는 타입 체크를 할 수 없어 문법 파싱(tree-sitter)과 정적 검사까지만 수행했습니다. Mac 첫 빌드에서 나오는 경고(주로 Swift 6 동시성)는 `SWIFT_STRICT_CONCURRENCY: minimal` 로 억제해 두었습니다.
+- 색조 모드 위젯은 **실기·시뮬레이터에서만** 눈으로 확인할 수 있습니다(Linux 빌드 불가). 12/12 합의 ②의 “1안 불변”은 `.fullColor` 분기가 기존 `HoyWidgetCard` 를 그대로 호출하는 구조로 보장하고, 정적 검증이 1안 요소(직조·코튼지·테이프·손그림)의 존제를 함께 검사합니다.
 - 다음 이터레이션: ① 시즌 2 데이터·원격 파이프라인 ② 낭독(화면 내 TTS) ③ 위젯 탭 → 오늘의 카드 딥링크 세분화(`dailyart://day/...?draw=1`) ④ iPad/가로 화면.

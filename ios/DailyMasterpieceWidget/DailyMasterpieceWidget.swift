@@ -11,6 +11,10 @@
 //  위젯은 네트워크를 쓰지 않습니다. App Group 캐시(없으면 번들)만 동기로 읽고
 //  작품 이미지·제목·작가명은 보여 주지 않습니다(봉투 톤 유지).
 //
+//  iOS 18 홈 화면 색조(Tinted / .accented) 모드 — 12/12 합의 ②
+//    · .fullColor(기본)는 위 1안 오리지널을 그대로 유지합니다.
+//    · .accented 에서만 Canvas 없이 전경 글자·선 심볼만 남긴 단순 구성으로 분기합니다.
+//
 
 import WidgetKit
 import SwiftUI
@@ -110,11 +114,262 @@ struct DailyArtWidgetView: View {
     let entry: DailyArtWidgetEntry
 
     var body: some View {
-        HoyWidgetCard(entry: entry)
-            .widgetURL(URL(string: "dailyart://day/\(entry.dayKey)"))
-            .containerBackground(for: .widget) {
-                Palette.hoyCream
+        // iOS 18 이상에서만 색조(렌더링) 모드를 읽습니다. iOS 17 이하와 .fullColor 는
+        // 1안 오리지널 카드를 한 픽셀도 바꾸지 않고 그대로 그립니다.
+        if #available(iOS 18.0, *) {
+            HoyAdaptiveWidget(entry: entry)
+        } else {
+            HoyWidgetCard(entry: entry)
+                .widgetURL(URL(string: "dailyart://day/\(entry.dayKey)"))
+                .containerBackground(for: .widget) {
+                    Palette.hoyCream
+                }
+        }
+    }
+}
+
+// MARK: - iOS 18 색조 모드 분기 (12/12 합의 ②)
+
+/// iOS 18 홈 화면 색조(Tinted) 모드 대응.
+///
+///  · `.fullColor` — 기본 모드. 1안 오리지널(`HoyWidgetCard`)을 그대로 씁니다.
+///    스트라이프·코튼지 카드·버건디 테이프·손그림·AppleMyungjo 모두 불변입니다.
+///  · `.accented` — 홈 화면이 아이콘과 위젯에 한 가지 색을 입히는 모드입니다.
+///    이때 Canvas 는 시스템이 색을 걷어 내 한 장의 불투명한 덩어리처럼 보이므로,
+///    배경을 비우고 전경 글자·선 심볼만 남긴 단순 구성(`HoyTintedCard`)으로 바꿉니다.
+///  · iOS 26 의 `.vibrant` 처럼 앞으로 늘어날 모드는 `default` 로 같은 단순 구성에 들어갑니다.
+@available(iOS 18.0, *)
+struct HoyAdaptiveWidget: View {
+    let entry: DailyArtWidgetEntry
+
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
+    var body: some View {
+        Group {
+            switch renderingMode {
+            case .fullColor:
+                HoyWidgetCard(entry: entry)
+            default:
+                HoyTintedCard(entry: entry)
             }
+        }
+        .widgetURL(URL(string: "dailyart://day/\(entry.dayKey)"))
+        .containerBackground(for: .widget) { containerFill }
+    }
+
+    /// 기본 모드는 1안의 크림 바탕 그대로, 색조 모드는 시스템 색이 드러나도록 투명하게 둡니다.
+    @ViewBuilder
+    private var containerFill: some View {
+        switch renderingMode {
+        case .fullColor:
+            Palette.hoyCream
+        default:
+            Color.clear
+        }
+    }
+}
+
+// MARK: - 색조 모드 카드 (Canvas 없이 전경만)
+
+/// 색조 모드 전용 구성. 불투명 캔버스·테이프·종이 질감을 쓰지 않고,
+/// 시스템이 입히는 색 위에 글자와 얇은 선만 얹습니다.
+/// 색을 입혀야 하는 부분은 `.widgetAccentable()` 로 표시하고, 나머지는 `.primary`·`.secondary`
+/// 위계만 남겨 어떤 홈 화면 색에서도 읽히게 합니다.
+@available(iOS 18.0, *)
+struct HoyTintedCard: View {
+    let entry: DailyArtWidgetEntry
+
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        let spec = HoyTintSpec.spec(for: family)
+        let shown = Array(mainLines.prefix(2))
+
+        VStack(alignment: .leading, spacing: spec.stackSpacing) {
+            Text(scriptLine)
+                .font(Typography.script(spec.scriptSize))
+                .foregroundStyle(.primary)
+                .widgetAccentable()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+
+            VStack(alignment: .leading, spacing: spec.lineSpacing) {
+                ForEach(shown.indices, id: \.self) { index in
+                    Text(shown[index])
+                        .font(Typography.serif(spec.mainSize))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            HStack(alignment: .bottom, spacing: 10) {
+                VStack(alignment: .leading, spacing: spec.bottomSpacing) {
+                    if spec.showsRule {
+                        HoyTintRule()
+                            .stroke(style: StrokeStyle(lineWidth: spec.lineWidth, lineCap: .round))
+                            .foregroundStyle(.primary)
+                            .widgetAccentable()
+                            .frame(width: spec.ruleLength, height: spec.ruleHeight)
+                    }
+
+                    Text(noLabel)
+                        .font(Typography.sans(spec.labelSize))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+
+                Spacer(minLength: 0)
+
+                if spec.showsCup {
+                    HoyTintCup()
+                        .stroke(
+                            style: StrokeStyle(
+                                lineWidth: spec.lineWidth,
+                                lineCap: .round,
+                                lineJoin: .round
+                            )
+                        )
+                        .foregroundStyle(.primary)
+                        .widgetAccentable()
+                        .frame(width: spec.cupWidth, height: spec.cupWidth * 0.74)
+                }
+            }
+        }
+        .padding(spec.padding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    private var mainLines: [String] {
+        if entry.pending {
+            return ["오늘의 작품을", "준비하고 있어요"]
+        }
+        return entry.genre.arrivalMain
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map(String.init)
+    }
+
+    private var scriptLine: String {
+        entry.pending ? "A new piece is on its way" : "A new piece has arrived"
+    }
+
+    private var noLabel: String {
+        let month = KST.monthAbbreviation(of: entry.dayKey)
+        let parts = entry.dayKey.split(separator: "-")
+        let day = parts.count == 3 ? (Int(parts[2]) ?? 1) : 1
+        let dayText = String(format: "%02d", day)
+        if entry.pending {
+            return "\(month) \(dayText)"
+        }
+        return "NO. \(String(format: "%02d", entry.artworkNumber))  ·  \(month) \(dayText)"
+    }
+}
+
+// MARK: - 색조 모드 배치 값
+
+struct HoyTintSpec {
+    var padding: CGFloat = 14
+    var stackSpacing: CGFloat = 7
+    var lineSpacing: CGFloat = 3
+    var bottomSpacing: CGFloat = 4
+    var scriptSize: CGFloat = 12
+    var mainSize: CGFloat = 15
+    var labelSize: CGFloat = 7
+    var ruleLength: CGFloat = 34
+    var ruleHeight: CGFloat = 3
+    var lineWidth: CGFloat = 1
+    var cupWidth: CGFloat = 18
+    var showsRule: Bool = true
+    var showsCup: Bool = true
+
+    static func spec(for family: WidgetFamily) -> HoyTintSpec {
+        switch family {
+        case .systemLarge:
+            var spec = HoyTintSpec()
+            spec.padding = 20
+            spec.stackSpacing = 12
+            spec.lineSpacing = 5
+            spec.bottomSpacing = 6
+            spec.scriptSize = 17
+            spec.mainSize = 21
+            spec.labelSize = 8
+            spec.ruleLength = 46
+            spec.ruleHeight = 4
+            spec.lineWidth = 1.1
+            spec.cupWidth = 26
+            return spec
+
+        case .systemSmall:
+            var spec = HoyTintSpec()
+            spec.padding = 13
+            spec.stackSpacing = 5
+            spec.lineSpacing = 2
+            spec.scriptSize = 9
+            spec.mainSize = 13
+            spec.labelSize = 6
+            spec.showsRule = false
+            spec.showsCup = false
+            return spec
+
+        default:
+            return HoyTintSpec()
+        }
+    }
+}
+
+/// 색조 모드의 얇은 구분선 — 1안의 손그림 수평선을 아주 단순하게 옮긴 것.
+@available(iOS 18.0, *)
+struct HoyTintRule: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let mid = rect.midY
+        let steps = 8
+        path.move(to: CGPoint(x: rect.minX, y: mid))
+        for index in 1...steps {
+            let t = CGFloat(index) / CGFloat(steps)
+            path.addLine(
+                to: CGPoint(
+                    x: rect.minX + rect.width * t,
+                    y: mid + sin(t * .pi * 2) * (rect.height / 2 - 0.5)
+                )
+            )
+        }
+        return path
+    }
+}
+
+/// 색조 모드의 찻잔 선 드로잉 — 1안 위젯의 모티프만 남긴 한 획 구성.
+@available(iOS 18.0, *)
+struct HoyTintCup: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let body = CGRect(
+            x: rect.minX,
+            y: rect.minY + rect.height * 0.28,
+            width: rect.width * 0.82,
+            height: rect.height * 0.62
+        )
+
+        path.move(to: CGPoint(x: body.minX, y: body.minY))
+        path.addLine(to: CGPoint(x: body.minX + body.width * 0.14, y: body.maxY))
+        path.addLine(to: CGPoint(x: body.maxX - body.width * 0.14, y: body.maxY))
+        path.addLine(to: CGPoint(x: body.maxX, y: body.minY))
+
+        path.move(to: CGPoint(x: body.maxX, y: body.minY + body.height * 0.12))
+        path.addQuadCurve(
+            to: CGPoint(x: body.maxX - body.width * 0.04, y: body.minY + body.height * 0.62),
+            control: CGPoint(x: rect.maxX + rect.width * 0.06, y: body.minY + body.height * 0.36)
+        )
+
+        path.move(to: CGPoint(x: body.midX - body.width * 0.1, y: body.minY - rect.height * 0.1))
+        path.addQuadCurve(
+            to: CGPoint(x: body.midX - body.width * 0.04, y: rect.minY),
+            control: CGPoint(x: body.midX - body.width * 0.2, y: body.minY - rect.height * 0.06)
+        )
+        return path
     }
 }
 
