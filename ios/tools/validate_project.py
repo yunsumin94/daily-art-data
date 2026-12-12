@@ -220,6 +220,8 @@ def check_main(files: dict[str, list[pathlib.Path]]) -> None:
 
 # ---------------------------------------------------------------- 데이터
 SWIFT_TOP_KEYS = {"schema_version", "generated_at", "timezone", "range", "artworks"}
+MAX_ARTWORKS = 400
+MAX_ARTWORK_ID_LENGTH = 80
 SWIFT_ART_KEYS = {
     "schedule", "artwork_id", "genre", "title", "creator", "date_start", "date_end",
     "date_display", "media", "source", "image", "story", "extras",
@@ -230,6 +232,33 @@ SWIFT_EXTRA_KEYS = {
     "background_color", "dominant_color", "focal_point", "genre_label", "translator",
     "text_excerpt", "text_note", "translation_excerpt", "source_edition", "verification",
 }
+
+
+def is_day_key(value: object) -> bool:
+    """YYYY-MM-DD + 실제로 존재하는 날짜인지."""
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return False
+    import datetime
+
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def is_iso8601(value: object) -> bool:
+    """`2026-12-07T09:40:00+09:00` 같은 ISO 8601 시각인지."""
+    if not isinstance(value, str) or "T" not in value:
+        return False
+    import datetime
+
+    text = value.strip().replace("Z", "+00:00")
+    try:
+        datetime.datetime.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
 
 
 def check_dataset() -> None:
@@ -249,11 +278,21 @@ def check_dataset() -> None:
     if missing:
         errors.append(f"daily-art.json 최상위 키 누락: {sorted(missing)}")
 
+    if not is_iso8601(dataset.get("generated_at") or ""):
+        errors.append(f"daily-art.json generated_at 이 ISO 8601 이 아닙니다: {dataset.get('generated_at')!r}")
+    data_range = dataset.get("range") or {}
+    if not (is_day_key(data_range.get("start")) and is_day_key(data_range.get("end"))
+            and data_range["start"] <= data_range["end"]):
+        errors.append(f"daily-art.json range.start/end 가 올바르지 않습니다: {data_range!r}")
+
     artworks = dataset.get("artworks") or []
     if len(artworks) != 30:
         warnings.append(f"작품 수 {len(artworks)} (시즌 1 은 30점)")
+    if not 1 <= len(artworks) <= MAX_ARTWORKS:
+        errors.append(f"작품 수 {len(artworks)} 가 상한(1~{MAX_ARTWORKS})을 벗어났습니다")
 
     days = set()
+    artwork_ids = set()
     for index, item in enumerate(artworks):
         missing = SWIFT_ART_KEYS - set(item)
         if missing:
@@ -268,12 +307,52 @@ def check_dataset() -> None:
             errors.append(f"artworks[{index}] genre 값 오류: {item.get('genre')!r}")
         if not isinstance(item.get("date_start"), int) or not isinstance(item.get("date_end"), int):
             errors.append(f"artworks[{index}] date_start/date_end 가 정수가 아닙니다")
+
+        artwork_id = item.get("artwork_id") or ""
+        if not artwork_id.strip() or len(artwork_id) > MAX_ARTWORK_ID_LENGTH:
+            errors.append(f"artworks[{index}] artwork_id 길이 오류")
+        elif artwork_id in artwork_ids:
+            errors.append(f"artworks[{index}] artwork_id 중복: {artwork_id}")
+        artwork_ids.add(artwork_id)
+
+        for key, limit in (
+            ("title", 200), ("creator", 200), ("date_display", 200), ("media", 200),
+        ):
+            value = item.get(key)
+            if not isinstance(value, str) or len(value) > limit or (key == "title" and not value.strip()):
+                errors.append(f"artworks[{index}] {key} 길이/형식 오류")
+
         story = item.get("story") or {}
         if len(story.get("body", "")) < 20:
             errors.append(f"artworks[{index}] story.body 가 너무 짧습니다")
+        for key, limit in (("body", 10000), ("headline", 400), ("facts", 4000), ("teaser_hint", 400)):
+            value = story.get(key)
+            if value is not None and (not isinstance(value, str) or len(value) > limit):
+                errors.append(f"artworks[{index}] story.{key} 길이 오류 (상한 {limit})")
+
+        references = story.get("references") or []
+        if len(references) > 12:
+            errors.append(f"artworks[{index}] references {len(references)}개 (상한 12)")
+        for ref_index, reference in enumerate(references):
+            label = reference.get("label") or ""
+            url = reference.get("url") or ""
+            if not label.strip() or len(label) > 120:
+                errors.append(f"artworks[{index}] references[{ref_index}].label 길이 오류")
+            if len(url) > 2048:
+                errors.append(f"artworks[{index}] references[{ref_index}].url 길이 오류")
+            if url and not url.startswith("https://"):
+                errors.append(f"artworks[{index}] references[{ref_index}].url 이 https 가 아닙니다: {url!r}")
+
         image = item.get("image")
         if image is not None and not (image.get("full") or image.get("thumbnail")):
             errors.append(f"artworks[{index}] image 에 full/thumbnail 이 없습니다")
+        if image:
+            for key in ("full", "thumbnail", "fallback"):
+                value = image.get(key)
+                if value is not None and len(value) > 2048:
+                    errors.append(f"artworks[{index}] image.{key} URL 길이 오류")
+                if value and not value.startswith("https://"):
+                    errors.append(f"artworks[{index}] image.{key} 가 https 가 아닙니다: {value!r}")
         extras = item.get("extras") or {}
         unknown = set(extras) - SWIFT_EXTRA_KEYS
         if unknown:
@@ -281,8 +360,29 @@ def check_dataset() -> None:
         if extras.get("focal_point") is not None and not isinstance(extras["focal_point"], list):
             errors.append(f"artworks[{index}] extras.focal_point 타입 오류")
 
+        colors = [
+            (image or {}).get("dominant_color"),
+            extras.get("accent_color"),
+            extras.get("dominant_color"),
+            extras.get("background_color"),
+        ]
+        for color in colors:
+            if color and not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
+                errors.append(f"artworks[{index}] 색상 표기 오류: {color!r}")
+        for label, focal in (("image.focal_point", (image or {}).get("focal_point")), ("extras.focal_point", extras.get("focal_point"))):
+            if focal is None:
+                continue
+            if (not isinstance(focal, list) or len(focal) != 2
+                    or not all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in focal)):
+                errors.append(f"artworks[{index}] {label} 값 오류")
+
     if not dataset.get("range", {}).get("start") or not dataset.get("range", {}).get("end"):
         errors.append("daily-art.json range.start/end 가 비었습니다")
+
+    # 루트 배포본과 앱 번들 사본이 같은지 (원격 = 번들 드리프트 방지)
+    deployed = ROOT.parent / "daily-art.json"
+    if deployed.exists() and deployed.read_bytes() != path.read_bytes():
+        errors.append("루트 daily-art.json 과 ios/Shared/daily-art.json 이 다릅니다")
 
 
 # ---------------------------------------------------------------- project.yml
@@ -725,6 +825,102 @@ def check_app_icon() -> None:
         warnings.append("tools/make_appicon.py 가 없어 아이콘 재생성이 어렵습니다")
 
 
+def check_hardening() -> None:
+    """P0 네트워크·페이로드 경계가 코드에 그대로 남아 있는지 (2026-12-13 강화).
+
+    · Swift 소스에 평문 `http://`, ATS 예외, 토큰 패턴이 없는지
+    · 수집 경계(`RemoteFetchPolicy`·`ImageFetchPolicy`·`URLLinkPolicy`)가 실제로 쓰이는지
+    · docs 두 페이지에 스크립트·인라인 핸들러가 없고 CSP·referrer 메타가 있는지
+    """
+    token_patterns = (
+        (r"ghp_[A-Za-z0-9]{10,}", "GitHub PAT"),
+        (r"github_pat_", "GitHub fine-grained PAT"),
+        (r"\bAKIA[0-9A-Z]{16}\b", "AWS access key"),
+        (r"\bsk-[A-Za-z0-9]{16,}", "API secret key"),
+        (r"\bxox[abprs]-[A-Za-z0-9-]{10,}", "Slack token"),
+        (r"-----BEGIN [A-Z ]*PRIVATE KEY-----", "PEM 개인키"),
+    )
+
+    for paths in swift_files().values():
+        for path in paths:
+            source = path.read_text(encoding="utf-8")
+            rel = path.relative_to(ROOT)
+            if "http://" in source:
+                errors.append(f"{rel}: 평문 http:// 리터럴이 있습니다")
+            if "NSAllowsArbitraryLoads" in source or "NSExceptionDomains" in source:
+                errors.append(f"{rel}: ATS 예외 키가 있습니다")
+            for pattern, label in token_patterns:
+                if re.search(pattern, source):
+                    errors.append(f"{rel}: 토큰으로 보이는 문자열({label})")
+
+    project = ROOT / "project.yml"
+    if project.exists():
+        project_source = project.read_text(encoding="utf-8")
+        for key in ("http://", "NSAllowsArbitraryLoads", "NSExceptionDomains"):
+            if key in project_source:
+                errors.append(f"project.yml 에 {key} 가 있습니다")
+
+    # 단일 정책 함수를 거치는지 (진입점 회귀 방지)
+    required_code = {
+        SHARED_DIR / "Models.swift": [
+            "enum URLLinkPolicy",
+            "static func safeHTTPS",
+            "var candidateURLs",
+        ],
+        SHARED_DIR / "RemoteFetcher.swift": [
+            "enum RemoteFetchPolicy",
+            "allowedHosts",
+            "maxDatasetBytes",
+            "bytes(for:",
+            "expectedContentLength",
+        ],
+        SHARED_DIR / "ArtworkStore.swift": [
+            "isExcludedFromBackup",
+            "completeFileProtectionUntilFirstUserAuthentication",
+            "DatasetValidator.decodeAndValidate",
+        ],
+        APP_DIR / "ArtworkImageView.swift": [
+            "enum ImageFetchPolicy",
+            "CGImageSourceCreateThumbnailAtIndex",
+            "kCGImagePropertyPixelWidth",
+            "URLLinkPolicy.safeImageURL",
+        ],
+        APP_DIR / "ContentView.swift": [
+            "URLLinkPolicy.safeHTTPS(reference.url)",
+        ],
+    }
+    for path, needles in required_code.items():
+        if not path.exists():
+            errors.append(f"{path.relative_to(ROOT)} 가 없습니다")
+            continue
+        source = path.read_text(encoding="utf-8")
+        for needle in needles:
+            if needle not in source:
+                errors.append(f"{path.relative_to(ROOT)}: 강화 코드 누락 — {needle}")
+
+    content = APP_DIR / "ContentView.swift"
+    if content.exists() and re.search(r"URL\(string:\s*reference\.url\)", content.read_text(encoding="utf-8")):
+        errors.append("ContentView.swift: references 를 URLLinkPolicy 없이 URL 로 만들고 있습니다")
+
+    docs = ROOT.parent / "docs"
+    for name in ("index.html", "privacy.html"):
+        path = docs / name
+        if not path.exists():
+            continue
+        source = path.read_text(encoding="utf-8")
+        lowered = source.lower()
+        if "<script" in lowered:
+            errors.append(f"docs/{name} 에 <script 가 있습니다")
+        if re.search(r"\son[a-z]{3,}\s*=", lowered):
+            errors.append(f"docs/{name} 에 인라인 이벤트 핸들러가 있습니다")
+        if "http-equiv=\"content-security-policy\"" not in lowered:
+            errors.append(f"docs/{name} 에 CSP meta 가 없습니다")
+        elif "default-src 'none'" not in lowered:
+            errors.append(f"docs/{name} 의 CSP 가 default-src 'none' 이 아닙니다")
+        if 'name="referrer"' not in lowered:
+            errors.append(f"docs/{name} 에 referrer 정책 meta 가 없습니다")
+
+
 def main() -> int:
     files = swift_files()
     if not files["app"] or not files["widget"] or not files["shared"]:
@@ -738,6 +934,7 @@ def main() -> int:
     check_target_boundaries(files)
     check_main(files)
     check_dataset()
+    check_hardening()
     check_project_yml()
     check_constants()
     check_widget_design()
