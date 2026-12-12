@@ -11,6 +11,12 @@
 //   · Content-Length 선확인 + 스트리밍 수신 누적 1 MiB 상한 (넘으면 즉시 중단)
 //   · 데이터셋 구조·개수·길이·중복 상한 검사 (DatasetValidator)
 //
+//  무결성(P2):
+//   · `daily-art.json.sig` (Ed25519 detached, base64) 를 **같은 정책·상한**으로 함께 받아
+//     JSON 원문 바이트에 대한 서명을 검증합니다 (DatasetSignature, CryptoKit). 서명이 없거나
+//     틀리면 `.invalid` 로 거부하고 캐시·번들은 건드리지 않습니다 — 서명 필수.
+//   · `generated_at` 이 현재 캐시·번들보다 과거인 데이터셋은 거부합니다(다운그레이드/롤백 차단).
+//
 
 import Foundation
 
@@ -41,6 +47,12 @@ enum RemoteFetchPolicy {
 
     /// 데이터셋 응답 상한. (현재 145 KB → 7배 여유)
     static let maxDatasetBytes = 1_048_576
+
+    /// 서명 파일(`daily-art.json.sig`) 상한. base64 88자 + 개행 여유.
+    static let maxSignatureBytes = DatasetSignature.maxSignatureFileBytes
+
+    /// 서명 파일의 확장자. `daily-art.json` → `daily-art.json.sig`
+    static let signatureExtension = "sig"
 
     // 데이터셋 구조 상한 — 원격 데이터가 커져도 메모리·화면이 버티는 범위.
     static let maxArtworks = 400
@@ -77,6 +89,12 @@ enum DatasetValidator {
     struct ValidationError: Error, CustomStringConvertible {
         var reason: String
         var description: String { reason }
+    }
+
+    enum Freshness: String {
+        case accept      // 새 데이터 — 캐시를 교체합니다
+        case unchanged   // generated_at 이 캐시와 같음 — 교체 생략
+        case rollback    // generated_at 이 과거 — 다운그레이드 공격으로 보고 거부
     }
 
     static func validate(_ dataset: Dataset) throws {
@@ -206,10 +224,25 @@ enum DatasetValidator {
 
     /// `generated_at` 은 ISO 8601(예: 2026-12-07T09:40:00+09:00)이어야 합니다.
     static func isISO8601(_ raw: String) -> Bool {
+        generatedAtDate(raw) != nil
+    }
+
+    static func generatedAtDate(_ raw: String) -> Date? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return false }
-        if iso8601WithFraction.date(from: trimmed) != nil { return true }
-        return iso8601Basic.date(from: trimmed) != nil
+        guard !trimmed.isEmpty else { return nil }
+        if let date = iso8601WithFraction.date(from: trimmed) { return date }
+        return iso8601Basic.date(from: trimmed)
+    }
+
+    /// 롤백 방지 — 새 데이터셋의 `generated_at` 이 현재 캐시·번들의 기준 시각보다
+    /// 과거면 받지 않습니다. 같으면 이미 가진 데이터이므로 쓰기를 생략합니다.
+    static func freshness(candidate rawCandidate: String, baseline: Date?, hasCache: Bool = false) -> Freshness {
+        // `validate` 를 통과한 값이지만, 방어적으로 파싱 실패는 받지 않습니다.
+        guard let candidate = generatedAtDate(rawCandidate) else { return .rollback }
+        guard let baseline else { return .accept }
+        if candidate < baseline { return .rollback }
+        if candidate == baseline && hasCache { return .unchanged }
+        return .accept
     }
 
     private static let iso8601Basic: ISO8601DateFormatter = {
@@ -224,6 +257,7 @@ enum DatasetValidator {
         return formatter
     }()
 
+    /// 서명 검증을 마친 원문 바이트를 받아 구조 검증 후 데이터셋을 돌려줍니다.
     static func decodeAndValidate(_ data: Data) -> Dataset? {
         guard data.count <= RemoteFetchPolicy.maxDatasetBytes else { return nil }
         guard let dataset = try? JSONDecoder().decode(Dataset.self, from: data) else { return nil }
@@ -234,20 +268,26 @@ enum DatasetValidator {
 
 // MARK: - 원격 받아오기
 
+/// 다운로드 도중의 실패. 상태·사유 문자열로 바꾸는 일은 호출부가 합니다.
+enum RemoteFetchFailure: Error {
+    case noResponse
+    case http(Int)
+    case tooLarge
+    case transport(String)
+}
+
 enum RemoteFetcher {
     static var remoteURL: URL? { URL(string: ArtworkStore.remoteURLString) }
     static let timeout: TimeInterval = 8
 
-    /// 원격 JSON 1회 시도. 실패해도 캐시·번들 데이터는 그대로 남습니다.
+    /// 원격 JSON + 서명 1회 시도. 실패해도 캐시·번들 데이터는 그대로 남습니다.
     static func fetchAndCache(url: URL? = RemoteFetcher.remoteURL) async -> RemoteFetchResult {
         guard let url = RemoteFetchPolicy.validated(url) else {
             return RemoteFetchResult(status: .skipped, dataset: nil, detail: "url_policy")
         }
-
-        var request = URLRequest(url: url)
-        request.timeoutInterval = timeout
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        guard let signatureURL = RemoteFetchPolicy.validated(url.appendingPathExtension(RemoteFetchPolicy.signatureExtension)) else {
+            return RemoteFetchResult(status: .skipped, dataset: nil, detail: "signature_url_policy")
+        }
 
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = timeout
@@ -259,34 +299,128 @@ enum RemoteFetcher {
         defer { session.invalidateAndCancel() }
 
         do {
-            // 전체를 메모리에 올리기 전에 바이트를 세며 받습니다.
+            let payload = try await download(
+                url,
+                session: session,
+                limit: RemoteFetchPolicy.maxDatasetBytes,
+                accept: "application/json"
+            )
+
+            // 서명은 데이터셋과 같은 출처·같은 정책·같은 방식(스트리밍 상한)으로 받습니다.
+            let signatureFile: Data
+            do {
+                signatureFile = try await download(
+                    signatureURL,
+                    session: session,
+                    limit: RemoteFetchPolicy.maxSignatureBytes,
+                    accept: "text/plain"
+                )
+            } catch let failure as RemoteFetchFailure {
+                return signatureFailure(failure)
+            }
+
+            // ① 무결성: JSON 원문 바이트에 대한 Ed25519 서명. 서명이 없으면 받지 않습니다.
+            let verification = DatasetSignature.verify(payload: payload, signatureFile: signatureFile)
+            guard verification == .valid else {
+                return RemoteFetchResult(status: .invalid, dataset: nil, detail: DatasetSignature.detail(for: verification))
+            }
+
+            // ② 구조·개수·길이·중복 검사 (서명된 바이트에 대해서만).
+            guard let dataset = DatasetValidator.decodeAndValidate(payload) else {
+                return RemoteFetchResult(status: .invalid, dataset: nil, detail: "validation")
+            }
+
+            // ③ 롤백 방지: 캐시·번들의 generated_at 보다 과거면 다운그레이드로 보고 거부합니다.
+            let baseline = ArtworkStore.generatedAtBaseline()
+            switch DatasetValidator.freshness(
+                candidate: dataset.generatedAt,
+                baseline: baseline.latest,
+                hasCache: baseline.hasCache
+            ) {
+            case .rollback:
+                return RemoteFetchResult(status: .invalid, dataset: nil, detail: "rollback")
+            case .unchanged:
+                return RemoteFetchResult(status: .ok, dataset: dataset, detail: "unchanged")
+            case .accept:
+                ArtworkStore.saveCache(dataset)
+                return RemoteFetchResult(status: .ok, dataset: dataset, detail: nil)
+            }
+        } catch let failure as RemoteFetchFailure {
+            return datasetFailure(failure)
+        } catch {
+            return RemoteFetchResult(status: .failed, dataset: nil, detail: error.localizedDescription)
+        }
+    }
+
+    // MARK: - 다운로드 (전체 적재 전 누적 바이트 상한)
+
+    private static func download(
+        _ url: URL,
+        session: URLSession,
+        limit: Int,
+        accept: String
+    ) async throws -> Data {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = timeout
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue(accept, forHTTPHeaderField: "Accept")
+
+        do {
             let (bytes, response) = try await session.bytes(for: request)
             guard let http = response as? HTTPURLResponse else {
-                return RemoteFetchResult(status: .failed, dataset: nil, detail: "no_response")
+                throw RemoteFetchFailure.noResponse
             }
             guard (200...299).contains(http.statusCode) else {
-                return RemoteFetchResult(status: .failed, dataset: nil, detail: "http_\(http.statusCode)")
+                throw RemoteFetchFailure.http(http.statusCode)
             }
-            if http.expectedContentLength > Int64(RemoteFetchPolicy.maxDatasetBytes) {
-                return RemoteFetchResult(status: .invalid, dataset: nil, detail: "too_large")
+            if http.expectedContentLength > Int64(limit) {
+                throw RemoteFetchFailure.tooLarge
             }
 
             var data = Data()
-            data.reserveCapacity(256 * 1024)
+            data.reserveCapacity(min(limit, 256 * 1024))
             for try await byte in bytes {
                 data.append(byte)
-                if data.count > RemoteFetchPolicy.maxDatasetBytes {
-                    return RemoteFetchResult(status: .invalid, dataset: nil, detail: "too_large")
+                if data.count > limit {
+                    throw RemoteFetchFailure.tooLarge
                 }
             }
-
-            guard let dataset = DatasetValidator.decodeAndValidate(data) else {
-                return RemoteFetchResult(status: .invalid, dataset: nil, detail: "validation")
-            }
-            ArtworkStore.saveCache(dataset)
-            return RemoteFetchResult(status: .ok, dataset: dataset, detail: nil)
+            return data
+        } catch let failure as RemoteFetchFailure {
+            throw failure
         } catch {
-            return RemoteFetchResult(status: .failed, dataset: nil, detail: error.localizedDescription)
+            throw RemoteFetchFailure.transport(error.localizedDescription)
+        }
+    }
+
+    // MARK: - 실패 사유
+
+    private static func datasetFailure(_ failure: RemoteFetchFailure) -> RemoteFetchResult {
+        switch failure {
+        case .noResponse:
+            return RemoteFetchResult(status: .failed, dataset: nil, detail: "no_response")
+        case .http(let code):
+            return RemoteFetchResult(status: .failed, dataset: nil, detail: "http_\(code)")
+        case .tooLarge:
+            return RemoteFetchResult(status: .invalid, dataset: nil, detail: "too_large")
+        case .transport(let detail):
+            return RemoteFetchResult(status: .failed, dataset: nil, detail: detail)
+        }
+    }
+
+    /// 서명 파일이 없으면(404) 서명 없는 데이터셋이므로 **받지 않습니다**(서명 필수).
+    private static func signatureFailure(_ failure: RemoteFetchFailure) -> RemoteFetchResult {
+        switch failure {
+        case .noResponse:
+            return RemoteFetchResult(status: .failed, dataset: nil, detail: "signature_no_response")
+        case .http(404), .http(410):
+            return RemoteFetchResult(status: .invalid, dataset: nil, detail: "signature_missing")
+        case .http(let code):
+            return RemoteFetchResult(status: .failed, dataset: nil, detail: "signature_http_\(code)")
+        case .tooLarge:
+            return RemoteFetchResult(status: .invalid, dataset: nil, detail: "signature_too_large")
+        case .transport(let detail):
+            return RemoteFetchResult(status: .failed, dataset: nil, detail: "signature_\(detail)")
         }
     }
 }

@@ -36,7 +36,7 @@
 
 앱은 작품을 보여 주기 위해 다음 주소에 접속합니다.
 
-- 작품 데이터: `https://raw.githubusercontent.com/yunsumin94/daily-art-data/main/daily-art.json` (공개 데이터셋)
+- 작품 데이터: `https://raw.githubusercontent.com/yunsumin94/daily-art-data/main/daily-art.json` 와 그 서명 파일 `daily-art.json.sig` (공개 데이터셋과, 받은 데이터가 위·변조되지 않았는지 확인하는 Ed25519 서명)
 - 작품 이미지: 각 작품의 소장처(The Met, Art Institute of Chicago, Wikimedia 등) 이미지 주소
 - 작품 출처 링크: 이용자가 직접 눌렀을 때 Safari 로 열립니다
 

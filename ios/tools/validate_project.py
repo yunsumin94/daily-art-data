@@ -7,12 +7,16 @@
 4. project.yml YAML 유효성 + 타깃·App Group·딥링크 확인
 5. 확정 카피·팔레트·딥링크·알림 상수가 코드에 실제로 있는지
 6. @main 이 타깃당 하나인지
+7. P2 서명: `daily-art.json.sig` 가 앱에 박힌 공개키로 실제 검증되는지, Swift 가
+   `Curve25519` 서명·롤백 방어를 쓰는지, 저장소에 개인키가 없는지
 
 실행: 저장소 루트에서 python3 ios/tools/validate_project.py (또는 ios/ 안에서 python3 tools/validate_project.py)
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import pathlib
 import re
@@ -921,6 +925,160 @@ def check_hardening() -> None:
             errors.append(f"docs/{name} 에 referrer 정책 meta 가 없습니다")
 
 
+def check_signing() -> None:
+    """P2 무결성 — 데이터셋 서명이 앱 공개키로 실제 검증되는지 + 개인키 0건.
+
+    · `Shared/DatasetSignature.swift` 에 Ed25519(CryptoKit) 검증과 공개키가 있는지
+    · 저장소 루트 `daily-art.json.sig` 가 그 공개키로 `daily-art.json` 원문을 검증하는지
+      (cryptography 가 있을 때 실제 서명 검증, 없으면 경고 후 형식만)
+    · RemoteFetcher 가 서명을 함께 받아 검증·롤백 방어를 하고, ArtworkStore 가 기준선을 주는지
+    · 저장소 어디에도 개인키(PEM·`*.key`·`private_key` 필드)가 없는지
+    """
+    SIG_BYTES = 64
+    MAX_SIG_FILE_BYTES = 512
+
+    swift_path = SHARED_DIR / "DatasetSignature.swift"
+    if not swift_path.exists():
+        errors.append("Shared/DatasetSignature.swift 가 없습니다 (P2 서명 검증)")
+        return
+    swift_source = swift_path.read_text(encoding="utf-8")
+    for label, needle in {
+        "Ed25519 공개키": "Curve25519.Signing.PublicKey",
+        "서명 검증": "isValidSignature",
+        "내장 공개키": "static let publicKeyBase64",
+        "서명 길이": "signatureByteCount",
+        "서명 파일 상한": "maxSignatureFileBytes",
+    }.items():
+        if needle not in swift_source:
+            errors.append(f"DatasetSignature.swift 누락 — {label}")
+
+    match = re.search(r'publicKeyBase64\s*=\s*"([A-Za-z0-9+/=]+)"', swift_source)
+    public_raw: bytes | None = None
+    if not match:
+        errors.append("DatasetSignature.swift 에 publicKeyBase64 값이 없습니다")
+    else:
+        try:
+            public_raw = base64.b64decode(match.group(1), validate=True)
+        except binascii.Error:
+            errors.append("DatasetSignature.swift 의 publicKeyBase64 가 base64 가 아닙니다")
+        else:
+            if len(public_raw) != 32:
+                errors.append(f"DatasetSignature.swift 공개키 길이 {len(public_raw)} bytes (32 기대)")
+                public_raw = None
+
+    data_path = ROOT.parent / "daily-art.json"
+    sig_path = ROOT.parent / "daily-art.json.sig"
+    if not sig_path.exists():
+        errors.append("daily-art.json.sig 가 없습니다 (서명 없는 데이터셋은 앱이 받지 않습니다)")
+    elif not data_path.exists():
+        errors.append("루트 daily-art.json 이 없습니다")
+    else:
+        raw_sig_file = sig_path.read_bytes()
+        if len(raw_sig_file) > MAX_SIG_FILE_BYTES:
+            errors.append(f"daily-art.json.sig 가 상한({MAX_SIG_FILE_BYTES} bytes)을 넘습니다")
+        try:
+            signature = base64.b64decode(b"".join(raw_sig_file.split()).decode("ascii"), validate=True)
+        except (binascii.Error, UnicodeDecodeError):
+            errors.append("daily-art.json.sig 가 base64 한 줄이 아닙니다")
+            signature = b""
+        if signature and len(signature) != SIG_BYTES:
+            errors.append(f"daily-art.json.sig 의 서명 길이 {len(signature)} bytes ({SIG_BYTES} 기대)")
+
+        payload = data_path.read_bytes()
+        if signature and len(signature) == SIG_BYTES and public_raw:
+            try:
+                from cryptography.exceptions import InvalidSignature
+                from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+            except ImportError:
+                warnings.append("cryptography 가 없어 daily-art.json.sig 실제 검증을 건너뜁니다")
+            else:
+                try:
+                    Ed25519PublicKey.from_public_bytes(public_raw).verify(signature, payload)
+                except InvalidSignature:
+                    errors.append(
+                        "daily-art.json.sig 가 앱 공개키로 검증되지 않습니다 "
+                        "(데이터를 고쳤다면 `python3 ios/tools/sign_dataset.py sign` 으로 다시 서명하세요)"
+                    )
+
+        bundle = SHARED_DIR / "daily-art.json"
+        if bundle.exists() and bundle.read_bytes() != payload:
+            errors.append("ios/Shared/daily-art.json 이 서명된 루트 daily-art.json 과 다릅니다")
+
+    fetcher = SHARED_DIR / "RemoteFetcher.swift"
+    if fetcher.exists():
+        source = fetcher.read_text(encoding="utf-8")
+        for label, needle in {
+            "서명 확장자": "signatureExtension",
+            "서명 상한": "maxSignatureBytes",
+            "서명 함께 받기": "appendingPathExtension(RemoteFetchPolicy.signatureExtension)",
+            "서명 검증": "DatasetSignature.verify(payload: payload, signatureFile: signatureFile)",
+            "서명 필수(404 거부)": "signature_missing",
+            "롤백 거부": "case .rollback:",
+            "롤백 사유": '"rollback"',
+        }.items():
+            if needle not in source:
+                errors.append(f"RemoteFetcher.swift: P2 서명/롤백 코드 누락 — {label}")
+
+    store = SHARED_DIR / "ArtworkStore.swift"
+    if store.exists():
+        source = store.read_text(encoding="utf-8")
+        for label, needle in {
+            "기준선 형": "struct GeneratedAtBaseline",
+            "기준선 함수": "static func generatedAtBaseline",
+        }.items():
+            if needle not in source:
+                errors.append(f"ArtworkStore.swift: 롤백 기준선 누락 — {label}")
+
+    # 로컬 검증(rollback 판정)이 RemoteFetcher 로 들어가는지
+    if fetcher.exists() and "DatasetValidator.freshness(" not in fetcher.read_text(encoding="utf-8"):
+        errors.append("RemoteFetcher.swift 가 DatasetValidator.freshness 를 쓰지 않습니다 (롤백 방지)")
+
+    check_no_private_keys()
+
+
+def repo_files() -> list[pathlib.Path]:
+    """저장소 안 파일 목록 (.git·생성물 제외)."""
+    repo = ROOT.parent
+    skip_dirs = {".git", "DerivedData", "build", ".icon-preview", "node_modules"}
+    out: list[pathlib.Path] = []
+    for path in repo.rglob("*"):
+        if not path.is_file():
+            continue
+        if any(part in skip_dirs for part in path.relative_to(repo).parts):
+            continue
+        out.append(path)
+    return out
+
+
+def check_no_private_keys() -> None:
+    """공개 저장소 — 개인키·PEM·키 파일이 하나도 없어야 합니다 (P2 절대 규칙)."""
+    private_suffixes = {".key", ".pem", ".p8", ".p12", ".pfx", ".jks", ".keystore"}
+    pem_pattern = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
+    for path in repo_files():
+        rel = path.relative_to(ROOT.parent)
+        if path.suffix.lower() in private_suffixes:
+            errors.append(f"{rel}: 개인키로 보이는 파일 확장자({path.suffix})")
+            continue
+        if path.name in {".env", ".env.local"}:
+            errors.append(f"{rel}: 비밀값 파일이 저장소에 있습니다")
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        if pem_pattern.search(text):
+            errors.append(f"{rel}: PEM 개인키 블록이 있습니다")
+        if re.search(r'"private_key"\s*:', text) or re.search(r"private_key\s*=", text):
+            errors.append(f"{rel}: private_key 값이 있습니다")
+
+    # 키 파일·키 디렉터리는 gitignore 로도 막아 둡니다.
+    ignore_files = [ROOT.parent / ".gitignore", ROOT / ".gitignore"]
+    ignore_text = "\n".join(path.read_text(encoding="utf-8") for path in ignore_files if path.exists())
+    for pattern in ("*.key", "*.pem", ".keys/"):
+        if pattern not in ignore_text:
+            warnings.append(f".gitignore 에 {pattern} 가 없습니다 (개인키 사고 예방)")
+
+
 def main() -> int:
     files = swift_files()
     if not files["app"] or not files["widget"] or not files["shared"]:
@@ -935,6 +1093,7 @@ def main() -> int:
     check_main(files)
     check_dataset()
     check_hardening()
+    check_signing()
     check_project_yml()
     check_constants()
     check_widget_design()
