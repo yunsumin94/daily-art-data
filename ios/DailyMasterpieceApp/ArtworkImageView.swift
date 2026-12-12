@@ -4,12 +4,33 @@
 //
 //  · 캐시(메모리 NSCache + App Group 디스크)에서 먼저 찾고, 없으면 받아옵니다.
 //  · full → thumbnail → fallback 순서로 2차 폴백까지 시도합니다.
+//  · 주소는 `URLLinkPolicy.safeImageURL` 통과분만( https + 이미지 호스트 ),
+//    받은 바이트는 12 MB·40 MP 상한 안에서만, 디코드는 ImageIO 다운샘플(2048px)로 합니다.
 //  · 실패해도 이야기 본문은 그대로 읽을 수 있도록 자리만 안내로 바꿉니다.
 //
 
 import SwiftUI
 import UIKit
+import ImageIO
 import CryptoKit
+
+// MARK: - 수집 정책 (이미지)
+
+enum ImageFetchPolicy {
+    /// 한 장의 응답 바이트 상한.
+    static let maxBytes = 12 * 1024 * 1024
+    /// 디코드 전에 거르는 픽셀 수 상한 (40 MP).
+    static let maxPixels = 40_000_000
+    /// 다운샘플 최대 변 (2048px) — 화면·라이트박스에 충분하고 메모리는 고정.
+    static let maxPixelSize: CGFloat = 2_048
+
+    static let requestTimeout: TimeInterval = 15
+    static let resourceTimeout: TimeInterval = 20
+
+    static let memoryCountLimit = 24
+    static let memoryCostLimit = 64 * 1024 * 1024
+    static let diskLimitBytes = 200 * 1024 * 1024
+}
 
 // MARK: - 이미지 로더 (캐시)
 
@@ -19,36 +40,85 @@ final class ArtworkImageLoader {
 
     private let memory = NSCache<NSString, UIImage>()
     private let session: URLSession
+    private var didPrepareDirectory = false
 
     private init() {
-        let configuration = URLSessionConfiguration.default
-        configuration.timeoutIntervalForRequest = 25
-        configuration.requestCachePolicy = .returnCacheDataElseLoad
+        // 쿠키·URLCache 를 두지 않습니다. 디스크 캐시는 아래 자체 구현 하나만 씁니다.
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = ImageFetchPolicy.requestTimeout
+        configuration.timeoutIntervalForResource = ImageFetchPolicy.resourceTimeout
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.urlCache = nil
+        configuration.httpMaximumConnectionsPerHost = 2
         session = URLSession(configuration: configuration)
-        memory.countLimit = 24
+        memory.countLimit = ImageFetchPolicy.memoryCountLimit
+        memory.totalCostLimit = ImageFetchPolicy.memoryCostLimit
     }
 
     func image(for url: URL) async -> UIImage? {
+        guard URLLinkPolicy.safeImageURL(url.absoluteString) != nil else { return nil }
         let key = url.absoluteString as NSString
         if let cached = memory.object(forKey: key) { return cached }
 
         if let disk = loadFromDisk(url) {
-            memory.setObject(disk, forKey: key)
+            memory.setObject(disk, forKey: key, cost: Self.cost(of: disk))
             return disk
         }
 
+        guard let downloaded = await download(url) else { return nil }
+        memory.setObject(downloaded.image, forKey: key, cost: downloaded.cost)
+        saveToDisk(downloaded.data, url)
+        return downloaded.image
+    }
+
+    // MARK: 받아오기
+
+    private func download(_ url: URL) async -> (image: UIImage, data: Data, cost: Int)? {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = ImageFetchPolicy.requestTimeout
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("image/*", forHTTPHeaderField: "Accept")
+
         do {
-            let (data, response) = try await session.data(from: url)
-            if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                return nil
+            let (data, response) = try await session.data(for: request)
+            if let http = response as? HTTPURLResponse {
+                guard (200...299).contains(http.statusCode) else { return nil }
+                if http.expectedContentLength > Int64(ImageFetchPolicy.maxBytes) { return nil }
             }
-            guard let image = UIImage(data: data) else { return nil }
-            memory.setObject(image, forKey: key)
-            saveToDisk(data, url)
-            return image
+            guard data.count <= ImageFetchPolicy.maxBytes else { return nil }
+            guard let image = Self.downsampled(from: data) else { return nil }
+            return (image, data, Self.cost(of: image))
         } catch {
             return nil
         }
+    }
+
+    /// 헤더만 읽어 픽셀 수를 확인한 뒤 줄여서 디코드합니다 (원본 전체 디코드 회피).
+    private static func downsampled(from data: Data) -> UIImage? {
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? NSDictionary,
+              let width = properties.object(forKey: kCGImagePropertyPixelWidth) as? Int,
+              let height = properties.object(forKey: kCGImagePropertyPixelHeight) as? Int,
+              width > 0, height > 0,
+              width <= ImageFetchPolicy.maxPixels / height
+        else { return nil }
+
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: ImageFetchPolicy.maxPixelSize,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            return nil
+        }
+        return UIImage(cgImage: thumbnail)
+    }
+
+    private static func cost(of image: UIImage) -> Int {
+        guard let cgImage = image.cgImage else { return 0 }
+        return max(0, cgImage.bytesPerRow * cgImage.height)
     }
 
     // MARK: 디스크 캐시
@@ -65,6 +135,13 @@ final class ArtworkImageLoader {
         }
         guard let url = base else { return nil }
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        if !didPrepareDirectory {
+            didPrepareDirectory = true
+            var mutable = url
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? mutable.setResourceValues(values)
+        }
         return url
     }
 
@@ -77,13 +154,51 @@ final class ArtworkImageLoader {
     }
 
     private func loadFromDisk(_ url: URL) -> UIImage? {
-        guard let fileURL = fileURL(for: url), let data = try? Data(contentsOf: fileURL) else { return nil }
-        return UIImage(data: data)
+        guard let fileURL = fileURL(for: url) else { return nil }
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: fileURL.path),
+              let size = attributes[.size] as? NSNumber,
+              size.intValue > 0,
+              size.intValue <= ImageFetchPolicy.maxBytes,
+              let data = try? Data(contentsOf: fileURL, options: .mappedIfSafe) else { return nil }
+        return Self.downsampled(from: data)
     }
 
     private func saveToDisk(_ data: Data, _ url: URL) {
-        guard let fileURL = fileURL(for: url) else { return }
-        try? data.write(to: fileURL, options: .atomic)
+        guard data.count <= ImageFetchPolicy.maxBytes, let fileURL = fileURL(for: url) else { return }
+        try? data.write(
+            to: fileURL,
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
+        trimDiskCacheIfNeeded()
+    }
+
+    /// 200 MB 를 넘으면 수정일이 오래된 파일부터 지웁니다.
+    private func trimDiskCacheIfNeeded() {
+        guard let directory = directory() else { return }
+        let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey, .isRegularFileKey]
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: Array(keys),
+            options: [.skipsHiddenFiles]
+        ) else { return }
+
+        var total = 0
+        var files: [(url: URL, size: Int, modified: Date)] = []
+        for entry in entries {
+            guard let values = try? entry.resourceValues(forKeys: keys),
+                  values.isRegularFile == true,
+                  let size = values.fileSize,
+                  let modified = values.contentModificationDate else { continue }
+            total += size
+            files.append((entry, size, modified))
+        }
+        guard total > ImageFetchPolicy.diskLimitBytes else { return }
+
+        for file in files.sorted(by: { $0.modified < $1.modified }) {
+            guard total > ImageFetchPolicy.diskLimitBytes else { break }
+            try? FileManager.default.removeItem(at: file.url)
+            total -= file.size
+        }
     }
 }
 
@@ -96,17 +211,6 @@ struct ArtworkImageView: View {
 
     @State private var uiImage: UIImage?
     @State private var didFail = false
-
-    private var candidateURLs: [URL] {
-        var seen = Set<String>()
-        var urls: [URL] = []
-        for raw in [image.full, image.thumbnail, image.fallback] {
-            guard let raw, let url = URL(string: raw), !seen.contains(url.absoluteString) else { continue }
-            seen.insert(url.absoluteString)
-            urls.append(url)
-        }
-        return urls
-    }
 
     var body: some View {
         Group {
@@ -134,7 +238,7 @@ struct ArtworkImageView: View {
     private func load() async {
         uiImage = nil
         didFail = false
-        for url in candidateURLs {
+        for url in image.candidateURLs {
             if let loaded = await ArtworkImageLoader.shared.image(for: url) {
                 uiImage = loaded
                 return

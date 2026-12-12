@@ -63,9 +63,33 @@ enum ArtworkStore {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)
     }
 
-    static func cacheURL() -> URL? {
+    /// 캐시는 `Library/Caches/dailyart/` — 백업에서 빼고(iCloud·iTunes),
+    /// iOS 가 필요하면 스스로 비울 수 있는 위치에 둡니다.
+    static func cacheDirectoryURL() -> URL? {
         guard let container = containerURL() else { return nil }
-        return container.appendingPathComponent(cacheFileName, isDirectory: false)
+        let directory = container.appendingPathComponent("Library/Caches/dailyart", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        } catch {
+            return nil
+        }
+        var mutable = directory
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? mutable.setResourceValues(values)
+        return directory
+    }
+
+    static func cacheURL() -> URL? {
+        cacheDirectoryURL()?.appendingPathComponent(cacheFileName, isDirectory: false)
+    }
+
+    /// 예전 버전이 App Group 루트에 두던 캐시 파일. 남아 있으면 지웁니다.
+    private static func removeLegacyCache() {
+        guard let container = containerURL() else { return }
+        let legacy = container.appendingPathComponent(cacheFileName, isDirectory: false)
+        guard FileManager.default.fileExists(atPath: legacy.path) else { return }
+        try? FileManager.default.removeItem(at: legacy)
     }
 
     // MARK: - 읽기
@@ -78,9 +102,20 @@ enum ArtworkStore {
         }
     }
 
+    /// 캐시도 원격 데이터와 같은 검증을 통과해야 씁니다.
+    /// (크기 상한 → 읽기 → 구조·개수·길이·중복 검증, 실패하면 지우고 번들 폴백)
     static func cachedDataset() -> Dataset? {
-        guard let url = cacheURL(), let data = try? Data(contentsOf: url) else { return nil }
-        guard let dataset = decode(data), !dataset.artworks.isEmpty else { return nil }
+        removeLegacyCache()
+        guard let url = cacheURL() else { return nil }
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let size = (attributes[.size] as? NSNumber)?.intValue,
+              size > 0,
+              size <= RemoteFetchPolicy.maxDatasetBytes,
+              let data = try? Data(contentsOf: url, options: .mappedIfSafe),
+              let dataset = DatasetValidator.decodeAndValidate(data) else {
+            try? FileManager.default.removeItem(at: url)
+            return nil
+        }
         return dataset
     }
 
@@ -113,13 +148,21 @@ enum ArtworkStore {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.withoutEscapingSlashes, .sortedKeys]
             let data = try encoder.encode(dataset)
+            guard data.count <= RemoteFetchPolicy.maxDatasetBytes else { return false }
             let temporary = url.appendingPathExtension("tmp")
-            try data.write(to: temporary, options: .atomic)
+            try data.write(
+                to: temporary,
+                options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+            )
             if FileManager.default.fileExists(atPath: url.path) {
                 _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
             } else {
                 try FileManager.default.moveItem(at: temporary, to: url)
             }
+            var mutable = url
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? mutable.setResourceValues(values)
             return true
         } catch {
             return false

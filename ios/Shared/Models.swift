@@ -133,6 +133,56 @@ struct ArtworkSource: Codable, Hashable {
     }
 }
 
+// MARK: - 외부 링크 정책
+
+/// 원격 `daily-art.json` 이 들고 오는 주소를 여는 유일한 통로입니다.
+/// 앱·위젯이 함께 컴파일되므로 SwiftUI·UIKit 없이 Foundation 만 씁니다.
+///
+/// · `https` 만 허용 — `http:`, `file:`, `tel:`, `javascript:`, 커스텀 스킴은 모두 거부
+/// · 사용자 이름·비밀번호가 붙은 주소 거부, 길이 상한
+/// · `hosts` 를 넘기면 그 호스트만 (이미지처럼 출처를 좁혀야 하는 경우)
+enum URLLinkPolicy {
+    /// 주소 문자열 상한. (데이터 검증과 화면 링크가 같은 값을 씁니다)
+    static let maxURLLength = 2_048
+
+    /// 작품 이미지를 받아올 수 있는 호스트. 새 소장처를 추가할 때는 이 목록과
+    /// `ios/README.md` 의 수집 정책 표를 함께 갱신합니다.
+    static let imageHosts: Set<String> = [
+        "images.metmuseum.org",
+        "www.artic.edu",
+        "commons.wikimedia.org",
+        "upload.wikimedia.org",
+    ]
+
+    /// `story.references[].url` 처럼 이용자가 직접 여는 링크는 소장처·백과·신문 등
+    /// 여러 곳이라 호스트를 고정하지 않고 `https` 스킴만 요구합니다.
+    static func safeHTTPS(_ raw: String?, hosts: Set<String>? = nil) -> URL? {
+        guard let raw else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= maxURLLength else { return nil }
+        guard let url = URL(string: trimmed),
+              url.scheme?.lowercased() == "https",
+              let host = url.host?.lowercased(),
+              !host.isEmpty,
+              url.user == nil,
+              url.password == nil,
+              url.port == nil || url.port == 443 else { return nil }
+        if let hosts, !hosts.contains(host) { return nil }
+        return url
+    }
+
+    /// 작품 이미지 전용 — `https` + 이미지 호스트 허용목록.
+    static func safeImageURL(_ raw: String?) -> URL? {
+        safeHTTPS(raw, hosts: imageHosts)
+    }
+
+    /// `#RRGGBB` 색상 표기인지. (원격 색상 문자열을 그대로 UI 에 넘기지 않기 위함)
+    static func isHexColor(_ raw: String) -> Bool {
+        guard raw.count == 7, raw.hasPrefix("#") else { return false }
+        return raw.dropFirst().allSatisfy { $0.isHexDigit }
+    }
+}
+
 struct ArtworkImage: Codable, Hashable {
     var full: String?
     var thumbnail: String?
@@ -150,18 +200,26 @@ struct ArtworkImage: Codable, Hashable {
         case focalPoint = "focal_point"
     }
 
-    /// 표시용 1차 주소. (full → thumbnail)
-    var displayURL: URL? { Self.url(full) ?? Self.url(thumbnail) }
+    /// 표시용 1차 주소. (full → thumbnail) — `https` + 이미지 호스트만 통과합니다.
+    var displayURL: URL? { URLLinkPolicy.safeImageURL(full) ?? URLLinkPolicy.safeImageURL(thumbnail) }
 
     /// 라이트박스·확대용. (full → thumbnail)
-    var zoomURL: URL? { Self.url(full) ?? Self.url(thumbnail) }
+    var zoomURL: URL? { displayURL }
 
     /// 2차 폴백 주소.
-    var fallbackURL: URL? { Self.url(fallback) }
+    var fallbackURL: URL? { URLLinkPolicy.safeImageURL(fallback) }
 
-    private static func url(_ raw: String?) -> URL? {
-        guard let raw, !raw.isEmpty else { return nil }
-        return URL(string: raw)
+    /// 화면이 시도할 후보 목록 — full → thumbnail → fallback, 중복 제거.
+    /// (정책을 통과하지 못한 주소는 여기서 이미 빠집니다)
+    var candidateURLs: [URL] {
+        var seen = Set<String>()
+        var urls: [URL] = []
+        for raw in [full, thumbnail, fallback] {
+            guard let url = URLLinkPolicy.safeImageURL(raw),
+                  seen.insert(url.absoluteString).inserted else { continue }
+            urls.append(url)
+        }
+        return urls
     }
 }
 

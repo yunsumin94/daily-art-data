@@ -404,7 +404,9 @@ private struct MuseumPage: View {
             if let references = entry.story.references, !references.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(references) { reference in
-                        if let url = URL(string: reference.url) {
+                        // 원격 데이터의 링크는 https 정책을 통과할 때만 엽니다.
+                        // (file:·tel:·커스텀 스킴은 링크 없이 라벨만 보여 줍니다)
+                        if let url = URLLinkPolicy.safeHTTPS(reference.url) {
                             Link(destination: url) {
                                 Text(reference.label)
                                     .font(Typography.serif(11.5))

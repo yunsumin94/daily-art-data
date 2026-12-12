@@ -92,12 +92,20 @@ Xcode에서:
 | 동작 | 구현 |
 | --- | --- |
 | 원격 JSON | 앱 실행·복귀 시 `https://raw.githubusercontent.com/yunsumin94/daily-art-data/main/daily-art.json` 1회 시도 (8초 타임아웃) |
-| 검증 | `schema_version == 1.0`, 작품 배열, 날짜 형식·중복, id/title, story.body ≥ 20자, image.full/thumbnail |
-| 캐시 | App Group 컨테이너 `daily-art.cache.json` — 임시 파일 → 검증 → 교체(원자적). 실패 시 기존 캐시 유지 |
+| 수집 경계 | `RemoteFetchPolicy` — `https` 만, 호스트 `raw.githubusercontent.com` 고정(자격증명·비표준 포트 거부), Content-Length 선확인 + 스트리밍 누적 **1 MiB** 상한 |
+| 검증 | `schema_version == 1.0`, 작품 수 1~400, `day` 형식·중복, `artwork_id` 중복 금지, 제목·작가·본문(≤10,000자)·`references`(≤12개) 길이 상한, 색상 `#RRGGBB`, `focal_point` 2값·0~1, `generated_at` ISO 8601 |
+| 캐시 | App Group `Library/Caches/dailyart/daily-art.cache.json` — 임시 파일 → 교체(원자적), `.completeFileProtection…`, `isExcludedFromBackup`. 읽을 때도 같은 검증을 통과해야 쓰고, 실패하면 지우고 번들 폴백 |
+| 이미지 | `URLLinkPolicy.safeImageURL`( https + 이미지 호스트 허용목록 )만 받고, 한 장 **12 MB·40 MP** 상한 + ImageIO 다운샘플(**2048px**). 디스크 캐시 200 MB 상한·오래된 순 정리, 백업 제외 |
 | 폴백 | 캐시 → 번들 `daily-art.json` → 빈 데이터 |
 | 위젯 | **네트워크 0회.** App Group 캐시(없으면 번들)만 동기로 읽음 |
 | 실패 안내 | 원격이 실제로 실패(invalid/failed)했을 때만 마스트헤드 아래 `최신 작품을 불러오지 못해 저장된 내용을 보여드립니다.` |
 | 날짜 | 기기 시간대와 무관하게 Asia/Seoul(KST) 기준 `resolveEntry` — 오늘 없으면 순환 위장 없이 `오늘 작품 준비 중` + 최근 작품 |
+
+**데이터를 넣을 때 (수집 정책 유지)**
+
+- 작품 이미지 호스트는 `ios/Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 에 있는 것만 받습니다. 새 소장처를 추가하면 이 목록에 호스트를 더해야 이미지가 보입니다.
+- `story.references[].url` 은 화면에서 `URLLinkPolicy.safeHTTPS` 를 통과할 때만 링크가 되고(그 밖에는 라벨만), 이미지 URL 은 데이터 검증 단계에서 `https` 가 아니면 데이터셋 전체가 거부됩니다.
+- `python3 ios/tools/validate_project.py` 가 위 상한·중복·스킴과 함께, Swift 소스의 `http://`·ATS 예외·토큰 패턴, `docs` 의 `<script>`·CSP 메타까지 검사합니다.
 
 ### 화면 (Scriptable v3 대응)
 
