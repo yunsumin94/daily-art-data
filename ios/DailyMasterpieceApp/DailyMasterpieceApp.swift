@@ -7,6 +7,8 @@
 //             dailyart://today
 //   · 07:30 KST 로컬 알림 — 남은 작품 날짜를 한 번에 예약하고,
 //     지난 날짜·계획 밖 알림은 지웁니다. (Scriptable 판의 규칙을 그대로)
+//     권한은 앱 시작과 동시에 묻지 않고, 첫 카드를 뽑은 직후 화면에서 제안합니다.
+//     (12/13 합의 ① ⓑ — NotificationPermission · NotificationPromptCard)
 //
 
 import SwiftUI
@@ -16,12 +18,14 @@ import UserNotifications
 struct DailyMasterpieceApp: App {
     @StateObject private var router = AppRouter()
     @StateObject private var model = DailyArtModel()
+    @StateObject private var notifications = NotificationPermission()
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environmentObject(router)
                 .environmentObject(model)
+                .environmentObject(notifications)
                 .onOpenURL { url in
                     router.open(url)
                 }
@@ -79,7 +83,6 @@ enum NotificationScheduler {
     /// iOS 는 앱당 예약 알림을 64건까지만 보관합니다. 여유를 두고 60건.
     static let maxPending = 60
     static let title = "오늘의 작품이 도착했어요"
-    private static let authRequestedKey = "dailyart.didRequestNotificationAuthorization"
 
     struct Planned {
         var identifier: String
@@ -88,21 +91,14 @@ enum NotificationScheduler {
         var body: String
     }
 
-    /// 첫 실행에 한 번만 권한을 묻습니다. (거부해도 앱 사용에는 영향 없음)
-    static func requestAuthorizationIfNeeded() async {
-        let defaults = UserDefaults.standard
-        guard !defaults.bool(forKey: authRequestedKey) else { return }
-        defaults.set(true, forKey: authRequestedKey)
-        let center = UNUserNotificationCenter.current()
-        _ = try? await center.requestAuthorization(options: [.alert, .sound])
-    }
-
     static func bind(router: AppRouter) {
         NotificationDelegate.shared.router = router
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
     }
 
     /// 오늘 이후 남은 작품의 07:30 알림을 맞춥니다.
+    /// 권한이 없는 상태(미결정·거부)면 조용히 돌아갑니다 — 앱 화면에서는
+    /// `NotificationPermission` 이 상태를 읽어 맥락에 맞게 안내합니다.
     static func reschedule(for dataset: Dataset) async {
         let center = UNUserNotificationCenter.current()
         let settings = await center.notificationSettings()

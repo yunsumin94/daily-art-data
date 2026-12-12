@@ -18,6 +18,8 @@ import SwiftUI
 
 struct InfoSheetView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var notifications: NotificationPermission
+    @EnvironmentObject private var model: DailyArtModel
 
     private let repositoryURL = URL(string: "https://github.com/yunsumin94/daily-art-data")
     private let issuesURL = URL(string: "https://github.com/yunsumin94/daily-art-data/issues")
@@ -36,6 +38,7 @@ struct InfoSheetView: View {
                     rights
                     sources
                     report
+                    notificationSection
                     colophon
                 }
                 .padding(.horizontal, 26)
@@ -48,6 +51,7 @@ struct InfoSheetView: View {
             closeButton
         }
         .preferredColorScheme(.light)
+        .task { await notifications.refresh() }
     }
 
     // MARK: 머리말
@@ -183,6 +187,95 @@ struct InfoSheetView: View {
                 }
                 .padding(.top, 10)
             }
+        }
+    }
+
+    // MARK: ④ 알림 (12/13 합의 ① ⓑ — 언제든 켜는 자리)
+
+    @MainActor
+    private var notificationSection: some View {
+        InfoSection(
+            english: "Notifications",
+            korean: "알림",
+            lead: "매일 아침 7시 30분 알림은 선택입니다. 꺼 두어도 앱의 모든 기능을 그대로 쓸 수 있습니다."
+        ) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text("지금 상태")
+                        .font(Typography.sans(9))
+                        .tracking(1)
+                        .foregroundStyle(Palette.bronzeDeep)
+                    Text(notifications.statusLabel)
+                        .font(Typography.serif(12.5))
+                        .foregroundStyle(Palette.inkSoft)
+                    Spacer(minLength: 0)
+                    notificationAction
+                }
+
+                Text(notificationStatusLine)
+                    .font(Typography.serif(11.5))
+                    .lineSpacing(6)
+                    .foregroundStyle(Palette.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 10)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Color(hex: 0x1C1B18).opacity(0.10))
+                    .frame(height: 1)
+            }
+        }
+    }
+
+    @MainActor
+    @ViewBuilder
+    private var notificationAction: some View {
+        switch notifications.status {
+        case .notDetermined:
+            notificationLink("알림 켜기") { enableNotifications() }
+        case .denied:
+            notificationLink("설정에서 알림 켜기") { notifications.openSettings() }
+        case .authorized, .provisional, .ephemeral:
+            notificationLink("설정에서 관리") { notifications.openSettings() }
+        case .unknown:
+            notificationLink("상태 다시 확인") { Task { await notifications.refresh() } }
+        }
+    }
+
+    @MainActor
+    private var notificationStatusLine: String {
+        switch notifications.status {
+        case .authorized, .ephemeral:
+            return "매일 아침 7시 30분, 새 작품과 이야기를 알려드립니다."
+        case .provisional:
+            return "조용한 알림으로 도착합니다. 알림 센터에서 바로 확인할 수 있습니다."
+        case .denied:
+            return "iPhone 설정 › 하루 한 점 › 알림에서 직접 켤 수 있습니다."
+        case .notDetermined:
+            return "아직 켜지 않았습니다. 여기서 바로 켜거나, 카드를 뽑은 뒤 제안에서 켤 수 있습니다."
+        case .unknown:
+            return "권한 상태를 확인하고 있습니다."
+        }
+    }
+
+    @MainActor
+    private func notificationLink(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(Typography.sans(10.5))
+                .tracking(0.5)
+                .foregroundStyle(Palette.bronzeDeep)
+                .underline(true, color: Palette.bronzeDeep.opacity(0.35))
+        }
+        .buttonStyle(.plain)
+    }
+
+    @MainActor
+    private func enableNotifications() {
+        Task {
+            let granted = await notifications.request()
+            guard granted else { return }
+            await NotificationScheduler.reschedule(for: model.dataset)
         }
     }
 
