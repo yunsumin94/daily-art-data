@@ -96,10 +96,12 @@ final class ArtworkImageLoader {
     /// 헤더만 읽어 픽셀 수를 확인한 뒤 줄여서 디코드합니다 (원본 전체 디코드 회피).
     private static func downsampled(from data: Data) -> UIImage? {
         let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        // CFDictionary 는 NSDictionary 와 toll-free 브리징이라 `as? NSDictionary` 는
+        // "항상 성공하는 조건부 다운캐스트" 경고를 냅니다. Swift 사전으로 바로 브리징합니다.
         guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions),
-              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? NSDictionary,
-              let width = properties.object(forKey: kCGImagePropertyPixelWidth) as? Int,
-              let height = properties.object(forKey: kCGImagePropertyPixelHeight) as? Int,
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int,
               width > 0, height > 0,
               width <= ImageFetchPolicy.maxPixels / height
         else { return nil }
