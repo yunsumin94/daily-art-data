@@ -250,6 +250,7 @@ td {
   padding: 9px 10px;
   border-bottom: 1px solid var(--rule);
   color: var(--soft);
+  overflow-wrap: anywhere;
 }
 
 th {
