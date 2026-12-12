@@ -21,6 +21,7 @@ private enum AnchorID {
 struct ContentView: View {
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var model: DailyArtModel
+    @EnvironmentObject private var notifications: NotificationPermission
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var lightboxItem: LightboxItem?
@@ -59,19 +60,26 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showsInfo) {
             InfoSheetView()
+                .environmentObject(notifications)
+                .environmentObject(model)
                 .presentationDetents([.large, .medium])
                 .presentationDragIndicator(.visible)
         }
         .task {
             NotificationScheduler.bind(router: router)
             await model.load()
-            await NotificationScheduler.requestAuthorizationIfNeeded()
+            // 12/13 합의 ① ⓑ — 앱을 켜자마자 권한을 묻지 않습니다.
+            // 첫 카드를 뽑은 직후(오늘의 작품 아래)에서만 맥락에 맞춰 제안하고,
+            // 이미 허용된 경우에만 조용히 07:30 예약을 맞춰 둡니다.
+            await notifications.refresh()
             await NotificationScheduler.reschedule(for: model.dataset)
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task {
                 await model.refreshIfNeeded()
+                // 설정 앱에서 알림을 켜고 돌아온 경우에도 상태를 다시 읽습니다.
+                await notifications.refresh()
                 await NotificationScheduler.reschedule(for: model.dataset)
             }
         }
@@ -108,7 +116,14 @@ private struct MuseumPage: View {
 
     @EnvironmentObject private var model: DailyArtModel
     @EnvironmentObject private var router: AppRouter
+    @EnvironmentObject private var notifications: NotificationPermission
     @State private var showsDraw = false
+
+    /// 첫 카드가 공개된 뒤 알림을 제안하는 카드 (12/13 합의 ① ⓑ)
+    @State private var promptRevealed = false
+    @State private var promptDismissed = false
+    @State private var promptConfirmed = false
+    @State private var promptBusy = false
 
     private var entry: ArtworkEntry { resolved.entry }
     private var isPast: Bool { resolved.isPast }
@@ -137,6 +152,19 @@ private struct MuseumPage: View {
     private var drawerFavoriteCount: Int { model.favoriteCount(in: model.drawerItems) }
     private var hasRoom: Bool { pastCount > 0 || drawerFavoriteCount > 0 }
 
+    /// 지금 이 자리에 알림 제안을 보여 줄지 — 카드를 뽑은 뒤에만, 오늘 작품에서만.
+    @MainActor
+    private var notificationPromptMode: NotificationPromptCard.Mode? {
+        if promptConfirmed { return .scheduled }
+        guard !isPast, !isPending, promptRevealed, !promptDismissed else { return nil }
+        guard model.hasDrawn(resolved.shownDay) else { return nil }
+        switch notifications.status {
+        case .notDetermined: return .ask
+        case .denied: return .denied
+        default: return nil
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             masthead
@@ -157,6 +185,18 @@ private struct MuseumPage: View {
             if isPast { backToToday }
 
             plate
+
+            if let mode = notificationPromptMode {
+                NotificationPromptCard(
+                    mode: mode,
+                    isBusy: promptBusy,
+                    onAllow: { enableNotifications() },
+                    onOpenSettings: { notifications.openSettings() },
+                    onLater: { dismissNotificationPrompt() }
+                )
+                .padding(.top, 20)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
 
             FavoriteRow(
                 day: resolved.shownDay,
@@ -203,6 +243,62 @@ private struct MuseumPage: View {
             CardDrawSheet()
                 .environmentObject(model)
                 .environmentObject(router)
+        }
+        .onAppear { revealNotificationPrompt(afterMilliseconds: 380) }
+        .onChange(of: model.hasDrawn(resolved.shownDay)) { _, drawn in
+            if drawn {
+                // 카드가 날아가 작품이 드러난 뒤에 한 박자 쉬고 제안합니다.
+                revealNotificationPrompt(afterMilliseconds: 640)
+            } else {
+                promptRevealed = false
+            }
+        }
+    }
+
+    // MARK: - 알림 제안 (12/13 합의 ① ⓑ)
+
+    @MainActor
+    private func revealNotificationPrompt(afterMilliseconds delay: Int) {
+        guard model.hasDrawn(resolved.shownDay), !promptRevealed else { return }
+        Task {
+            if delay > 0 {
+                try? await Task.sleep(for: .milliseconds(delay))
+            }
+            guard model.hasDrawn(resolved.shownDay), !promptRevealed, !promptDismissed else { return }
+            withAnimation(.easeOut(duration: 0.32)) {
+                promptRevealed = true
+            }
+        }
+    }
+
+    /// '알림 받기' — 이용자가 직접 누른 이 순간에만 시스템 다이얼로그가 뜸니다.
+    /// 허용되면 07:30 예약을 맞추고 짧게 확인한 뒤 닫히고,
+    /// 거부되면 상태가 .denied 로 바뀌어 같은 자리가 '설정에서 알림 켜기'로 바뀝니다.
+    @MainActor
+    private func enableNotifications() {
+        guard !promptBusy else { return }
+        promptBusy = true
+        Task {
+            let granted = await notifications.request()
+            promptBusy = false
+            guard granted else { return }
+            withAnimation(.easeOut(duration: 0.25)) {
+                promptConfirmed = true
+            }
+            await NotificationScheduler.reschedule(for: model.dataset)
+            try? await Task.sleep(for: .seconds(2.6))
+            withAnimation(.easeOut(duration: 0.35)) {
+                promptConfirmed = false
+                promptDismissed = true
+            }
+        }
+    }
+
+    /// '나중에' — 이번 세션(오늘 안내)은 접어 둡니다. 다시 열어도 조용합니다.
+    @MainActor
+    private func dismissNotificationPrompt() {
+        withAnimation(.easeOut(duration: 0.28)) {
+            promptDismissed = true
         }
     }
 
