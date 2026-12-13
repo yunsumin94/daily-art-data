@@ -1,0 +1,109 @@
+# 라이선스 / License
+
+Copyright (c) 2026 Yunsumin. All rights reserved.
+
+이 저장소(`yunsumin94/daily-art-data`)는 성격이 다른 두 종류의 자료를 함께 담고 있고, 적용되는 조건도
+서로 다릅니다. 아래 1~4절이 전체 내용입니다. **이 저장소는 오픈소스 저장소가 아니며, 소스가 공개되어 있다는
+사실은 이용 허락을 뜻하지 않습니다.**
+
+This repository contains two kinds of material under two different sets of terms. Sections 1–4 are the
+complete license statement. This is **not** an open-source license, and public availability of the source
+code is not a grant of rights.
+
+---
+
+## 1. 소프트웨어 소스코드와 직접 작성한 해설 — 모든 권리 유보
+
+**Copyright (c) 2026 Yunsumin. All rights reserved.**
+
+대상:
+
+- `ios/` 디렉터리의 모든 소스와 설정 — SwiftUI 앱, WidgetKit 위젯, 공용 코드, `project.yml`,
+  검증·서명·아이콘 도구 스크립트
+- `daily-art.json` 의 `story` 가운데 이 프로젝트가 직접 쓴 한국어 해설 — `headline`, `body`, `facts`,
+  `teaser_hint`
+- 이 저장소가 직접 작성한 문서(`README.md`, `CHANGELOG.md`, `SECURITY.md`, `LICENSE`,
+  `ios/README.md`, `ios/docs/`, `ios/APP_STORE.md`, `ios/PRIVACY.md`, `docs/`)와 앱 아이콘·화면 구성·
+  위젯 일러스트 등 디자인 요소
+
+조건:
+
+- 허가 없이 **상업적으로** 복제·재배포·수정·2차적 저작물 작성·판매·앱 스토어 배포하는 행위를 금지합니다.
+- 이 앱 또는 실질적으로 같은 앱(같은 화면 구성·위젯 디자인·스토리 텍스트를 재사용한 앱)을 제3자가
+  App Store 등에 배포하는 행위는 별도의 서면 허가가 필요합니다.
+- 개인적 학습·열람, 비상업적 참고, 인용(출처 표기)은 허용합니다.
+- 이 앱의 버그를 고쳐 저장소에 기여하는 경우, 기여분은 이 조항과 같은 조건으로 이 프로젝트에
+  이용을 허락한 것으로 봅니다.
+
+The source code in `ios/`, the Korean commentary written for this project, its documentation, and its
+design assets are Copyright (c) 2026 Yunsumin, all rights reserved. Commercial copying, redistribution,
+modification, derivative works, and distribution of this app (or a substantially similar app) without
+written permission are prohibited. Personal, non-commercial study and quotation with attribution are
+permitted.
+
+---
+
+## 2. 작품 이미지·원문·출처 메타데이터 — 각 소장처의 라이선스를 따름
+
+대상:
+
+- `daily-art.json` 의 `artworks[]` 에 실린 작품 이미지, 문학 원문, 작품 정보와 출처 메타데이터
+  (`source`, `image`, `extras` 의 인용 정보)
+- 각 소장 기관이 공개한 이미지 파일 자체
+
+이 프로젝트는 **그 자료들의 권리자가 아닙니다.** 저장소에 실린 작품은 모두 퍼블릭 도메인이거나 각 기관이
+무조건부 이용을 허락한 자료이며, 재사용 시에는 **각 소장처의 원 라이선스와 퍼블릭 도메인 규정**을 따릅니다.
+
+| 출처 | 적용 조건 |
+| --- | --- |
+| The Metropolitan Museum of Art | Open Access — CC0 1.0 (퍼블릭 도메인) |
+| Art Institute of Chicago | Public domain 이미지 (CC0) |
+| Wikimedia Commons · Wikisource | 파일·문서별 라이선스 (퍼블릭 도메인, CC0, CC BY-SA 등 — 항목마다 다름) |
+| Library of Congress | 미국 연방정부 저작물, "No known restrictions on publication" |
+| 한국저작권위원회 공유마당 | 공공누리(KOGL) 유형별 조건 |
+| 국립중앙박물관 등 공공 컬렉션 | 해당 기관이 정한 조건 |
+
+작품별 정확한 라이선스와 근거는 데이터 안에 있습니다. 재사용 전에 그 항목의
+`source.license`, `source.rights_url`, `source.image_license`, `source.image_rights_url`,
+`source.verified_at`, `image.credit` 을 먼저 확인하세요.
+
+- **원본 작품의 권리**와 **이미지 파일(촬영·스캔 복제물)의 권리**는 별개입니다. 원본이 퍼블릭 도메인이어도
+  소장처가 만든 이미지 파일에는 별도 조건이 붙을 수 있습니다.
+- 출처 표시 의무가 없는 CC0·퍼블릭 도메인 자료도 이 저장소는 소장처와 라이선스를 함께 적습니다.
+  재사용 시에도 같은 표기를 유지해 주세요.
+- 변경 금지(ND) 조건이 붙은 자료는 원본 비율·색 그대로 씁니다.
+
+Artwork images, literary texts, and source metadata are **not** owned by this project. They follow each
+holding institution's original license or public-domain status, recorded per entry in `source.*`. Check
+those fields before reusing any item.
+
+---
+
+## 3. 제3자 상표와 글꼴
+
+- Apple, iPhone, App Store, Xcode, SwiftUI, WidgetKit 은 Apple Inc. 의 상표입니다. 이 프로젝트는 Apple 과
+  무관하며 Apple 의 보증이나 후원을 받지 않습니다.
+- `AppleMyungjo`, `SnellRoundhand` 등은 iOS 기본 글꼴을 이름으로 참조할 뿐, 글꼴 파일을 저장소에
+  포함하지 않습니다.
+- 각 작품·소장처의 명칭과 상표는 해당 권리자에게 있습니다.
+
+---
+
+## 4. 보증 없음
+
+이 저장소의 소프트웨어와 데이터는 **있는 그대로("AS IS")** 제공되며, 상품성·특정 목적 적합성·권리
+비침해를 포함해 명시적이든 묵시적이든 어떤 보증도 하지 않습니다. 사용으로 발생하는 손해에 대해 저작자는
+책임지지 않습니다.
+
+THE SOFTWARE AND DATA ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY
+ARISING FROM THE USE OF THIS SOFTWARE OR DATA.
+
+---
+
+## 문의
+
+- 허가·라이선스 문의: 공개 저장소 이슈 또는 지원 페이지의 공개 이메일
+  (<https://yunsumin94.github.io/daily-art-data/>)
+- 작품 권리 관련 정정 요청: [`ios/docs/POLICIES_AND_SECURITY.md`](ios/docs/POLICIES_AND_SECURITY.md) §4.4
