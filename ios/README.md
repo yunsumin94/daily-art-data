@@ -35,7 +35,8 @@ ios/
 │   ├── ARCHITECTURE.md              타깃 구조·데이터 흐름·이미지·딥링크·알림 경로
 │   ├── BUSINESS_LOGIC.md            날짜 해석·카드 뽑기·내 서랍·알림 온보딩·폴백 규칙
 │   ├── DESIGN_SYSTEM.md             팔레트·타이포·컴포넌트·위젯 Canvas 사양
-│   └── POLICIES_AND_SECURITY.md     보안 경계·서명 절차·저작권·개인정보·출시
+│   ├── POLICIES_AND_SECURITY.md     보안 경계·서명 절차·저작권·개인정보·출시
+│   └── CURATION_GUIDE.md            작품 선정·저작권 검증·스토리 톤·데이터 주입 절차
 ├── APP_STORE.md                     App Store Connect 등록용 메타데이터 초안
 ├── PRIVACY.md                       개인정보 처리방침 (App Store URL 로 사용)
 └── README.md
@@ -68,6 +69,7 @@ ios/
 | [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md) | KST 날짜 해석(`resolveEntry` 의 exact/before/gap/after), 한 장 뽑기 하루 1회 전이, 내 서랍·지난 전시실, 알림 온보딩(PR #3), 오프라인 폴백 사다리, App Group 저장 키 |
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | `Palette`·`Typography` 실제 값, 액자·명판·찢긴 테이프·카드 스택, 위젯 1안 Canvas 좌표, iOS 18 색조 모드, 접근성 |
 | [docs/POLICIES_AND_SECURITY.md](docs/POLICIES_AND_SECURITY.md) | P0~P2 보안 경계, 데이터셋 서명·시즌 업데이트·키 교체 절차, 저작권·공공누리 표기, 개인정보, 로컬 빌드 vs 출시, 사고 대응 |
+| [docs/CURATION_GUIDE.md](docs/CURATION_GUIDE.md) | 작품 선정과 권리 확인(1962-12-31 기준 · 소장처별 창구), 스토리 톤·사실 검증, 이미지·JSON 규칙(`day` 오름차순, `generated_at` 상향), 서명·배포 절차, 배포 전 체크리스트 |
 
 `docs/`(저장소 루트)는 GitHub Pages 가 서빙하는 지원·개인정보 HTML 이고, 이 폴더의 `ios/docs/` 는 개발자용
 마크다운입니다. 서로 다른 문서이며, Pages 쪽은 건드리지 않습니다.

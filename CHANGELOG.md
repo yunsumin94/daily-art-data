@@ -1,0 +1,110 @@
+# 변경 기록
+
+`하루 한 점`(Daily Masterpiece) — 퍼블릭 도메인 작품 데이터셋과 iOS 앱(SwiftUI + WidgetKit)의 변경 기록입니다.
+형식은 [Keep a Changelog 1.1.0](https://keepachangelog.com/ko/1.1.0/)을 따르고, 날짜는 모두 **Asia/Seoul(KST)** 기준입니다.
+
+- **앱 버전** — `ios/project.yml` 의 `MARKETING_VERSION`(현재 `1.0.0`). 아직 App Store 에 올린 빌드는 없습니다.
+- **데이터셋 버전** — `daily-art.json` 의 `generated_at`. 데이터만 바뀌면 앱 업데이트 없이 모든 기기에 반영됩니다.
+- 아직 git 태그가 없어서, 출시 전 개발 단계는 `0.x` 로 표시하고 날짜를 함께 적었습니다. 첫 출시 빌드가 올라가면 태그와 이 문서를 함께 맞춥니다.
+- 변경의 상세 근거는 커밋 메시지와 PR 본문에, 보안 설계는 [`SECURITY.md`](SECURITY.md)·[`ios/docs/POLICIES_AND_SECURITY.md`](ios/docs/POLICIES_AND_SECURITY.md)에 있습니다.
+
+## [Unreleased] — 다음
+
+### 예정
+
+- 시즌 2 데이터 큐레이션·주입(2027-01-02 이후). 절차는 [`ios/docs/CURATION_GUIDE.md`](ios/docs/CURATION_GUIDE.md).
+- 낭독(화면 내 TTS), 위젯 → 오늘의 카드 딥링크 세분화(`dailyart://day/...?draw=1`), iPad·가로 화면.
+- Mac 빌드·아이폰 실기 확인: `ios/README.md` §4(실기 10항)·§5(심사 대비 4항)·§6(출시 전 목록).
+
+## [1.0.0] — 2026-12-13 (미출시 · `main`)
+
+출시 준비 단계(`main`). 이날 `main` 에는 보안 하드닝 2건, 알림 온보딩 1건, 개발자 문서 4종이 차례로 들어왔습니다.
+
+### 보안 — P0·P1 원격 데이터 경계 (PR [#1](https://github.com/yunsumin94/daily-art-data/pull/1), 08:22 KST 머지)
+
+앱이 원격 `daily-art.json` 을 그대로 믿던 구조에 수집·검증 경계를 넣었습니다. 사용자에게 보이는 화면·위젯 디자인은 바꾸지 않았습니다.
+
+- **수집** — `RemoteFetchPolicy`: `https` 만, 호스트 `raw.githubusercontent.com` 고정, 자격증명·비표준 포트·프래그먼트 거부. `bytes(for:)` 스트리밍에 `Content-Length` 선확인 + 누적 **1 MiB** 상한, `ephemeral` 세션(`urlCache = nil`), 타임아웃 8초
+- **외부 링크** — `URLLinkPolicy`: `safeHTTPS`(https·길이 2,048자·자격증명 거부·443 포트만), `safeImageURL`(이미지 호스트 4곳 허용목록), `isHexColor`. `ArtworkImage` 의 이중 URL 구현을 한 곳으로 통합
+- **이미지** — `ImageFetchPolicy`: **12 MiB·40 MP** 상한을 디코드 전 헤더로 확인하고 ImageIO 로 **2,048 px** 다운샘플. 메모리 캐시 64 MiB, 디스크 캐시 200 MiB·오래된 순 정리·백업 제외
+- **본문 링크** — `story.references[].url` 은 `URLLinkPolicy.safeHTTPS` 를 통과할 때만 `Link`, 실패하면 라벨만(`file:`·`tel:`·커스텀 스킴 차단)
+- **데이터 검증 확장** — 작품 수 1~400, `artwork_id` 중복 금지, 제목·작가·재료 200자, `story.body` 10,000자, `references` 12개, 색상 `#RRGGBB`, `focal_point` 0~1 두 값, `generated_at` ISO 8601, 이미지 URL `https` 강제
+- **캐시** — App Group `Library/Caches/dailyart/` 로 이동, 디렉터리·파일 백업 제외, `.atomic` + `.completeFileProtectionUntilFirstUserAuthentication`, 읽을 때도 같은 검증을 통과해야 채택(실패 시 삭제 후 번들 폴백)
+- **GitHub Pages** — `docs/index.html`·`docs/privacy.html` 에 CSP(`default-src 'none'`)·`no-referrer` 추가
+- **정적 검증** — `validate_project.py` 에 데이터 상한·`https` URL·루트/번들 일치, Swift 평문 `http://`·ATS 예외·토큰 패턴, Pages `<script>`·CSP 검사 추가 (659줄 추가 / 56줄 삭제)
+
+### 보안 — P2 데이터셋 서명·롤백 방지 (PR [#2](https://github.com/yunsumin94/daily-art-data/pull/2), 08:27 KST 머지)
+
+- **Ed25519 서명 필수** — `daily-art.json.sig`(detached 64바이트 → base64 한 줄, 512 B 상한)를 JSON **원문 바이트**에 대해 `CryptoKit.Curve25519.Signing` 으로 검증. 서명이 없거나(404·410) 틀리면 `.invalid` 로 거부하고 기존 캐시·번들 유지
+- **롤백 차단** — 새 `generated_at` 이 캐시·번들의 최댓값보다 과거면 `rollback` 으로 거부, 같으면 쓰기 생략, 기준선이 기기 시계보다 1일 이상 미래면 손상으로 보고 제외. 검증 순서는 서명 → 스키마 → 롤백 → 원자적 캐시 교체
+- **서명 도구** — `ios/tools/sign_dataset.py`(`keygen`·`public-key`·`sign`·`verify`·`selftest`). 개인키는 저장소 바깥에만 두고, `keygen` 은 저장소 안 경로를 거부하며 mode `0600` 을 강제
+- **검증 강화** — `validate_project.py` 가 `.sig` 를 앱 공개키로 실제 검증하고, 루트/번들 바이트 일치와 개인키·PEM·`*.key` 0건을 확인 (833줄 추가 / 33줄 삭제)
+- **문서** — `ios/README.md` 에 「원격 데이터 서명 (P2)」 절과 실기 체크리스트 10번, `PRIVACY.md`·`docs/privacy.html` 에 `.sig` 요청 1건 반영
+
+### 변경 — 알림 권한 온보딩 (PR [#3](https://github.com/yunsumin94/daily-art-data/pull/3), 08:43 KST 머지)
+
+- 앱을 켜자마자 시스템 권한 다이얼로그를 띄우던 흐름을 없애고, **오늘의 카드를 뽑아 작품이 드러난 자리**에서 한 줄로 제안합니다 — `내일 아침 7시 30분, 새 작품이 도착하면 알려드릴까요?` · `알림 받기` / `나중에`
+- `didRequest` 불리언을 없애고 `NotificationPermission` 이 매번 `notificationSettings().authorizationStatus` 를 읽습니다. 시스템 다이얼로그는 `알림 받기`를 누른 순간에만
+- 거부(`.denied`)면 같은 자리가 `설정에서 알림 켜기`로 바뀌고, `정보 · 출처 원칙` 시트에 `Notifications · 알림` 섹션(현재 상태·상태별 안내·설정 링크) 추가
+- 이미 허용된 기기는 시작·복귀 때 조용히 07:30 예약만 갱신 (453줄 추가 / 16줄 삭제)
+- 문서 동기화 — `ios/README.md` 알림 절·구조도·실기 체크리스트 5번, `ios/APP_STORE.md` 의 07:30 알림 절과 심사 메모
+
+### 수정
+
+- `ArtworkImageView` 의 `CGImageSourceCopyPropertiesAtIndex` 다운캐스트 경고 제거(`as? [CFString: Any]`, 동작 동일)
+- 알림 온보딩 문서의 한국어 오타 수정(`뜸니다` → `뜹니다`)
+
+### 문서 — 개발자 문서 4종 (PR [#4](https://github.com/yunsumin94/daily-art-data/pull/4), 10:08 KST 머지)
+
+- `ios/docs/ARCHITECTURE.md`·`BUSINESS_LOGIC.md`·`DESIGN_SYSTEM.md`·`POLICIES_AND_SECURITY.md` 추가, `ios/README.md` 구조도·「문서」 표에서 연결 (1,192줄 추가)
+- 이 PR 에서 `CHANGELOG.md`·`SECURITY.md`·`LICENSE`·`ios/docs/CURATION_GUIDE.md` 를 더하고, `ios/README.md` 문서 표에 큐레이션 가이드를 연결했습니다.
+
+## [0.4.0] — 2026-12-12
+
+### 추가
+
+- **GitHub Pages 지원·개인정보 페이지** — App Store 필수 URL 두 개를 `docs/` 에서 서빙. 외부 폰트·스크립트·이미지 요청 0건, `docs/.nojekyll` 포함
+  - 지원: <https://yunsumin94.github.io/daily-art-data/>
+  - 개인정보 처리방침: <https://yunsumin94.github.io/daily-art-data/privacy.html>
+- **앱 내 `정보 · 출처 원칙` 시트**(`InfoSheetView`) — 작품의 권리와 이미지 파일 권리를 나눠 보는 법, 출처·라이선스 확인 방법, 오류·권리 문의 창구, 개인정보 처리방침 링크
+- **iOS 18 홈 화면 색조(Tinted) 모드** — `@Environment(\.widgetRenderingMode)` 로만 분기. `.fullColor` 는 1안 오리지널 그대로, `.accented` 는 배경을 비우고 글자·가는 선·찻잔 심볼만 남기는 단순 구성. iOS 17 이하는 1안 코드만
+- **App Store 스크린샷 가이드** 재작성(6.9형 5장 구성)과 App Review 용 영어 안내 문구
+
+### 수정
+
+- 지원 페이지 표 안의 긴 URL 이 셀을 넘지 않게 CSS 처리
+
+## [0.3.0] — 2026-12-11
+
+### 추가
+
+- `ios/README.md` §4 **아이폰 실기 검증 체크리스트 10항**(XcodeGen·Team/App Group·무료 프로비저닝·위젯 3크기·알림 온보딩·딥링크·카드 뽑기 하루 1회·AppIcon·색조 모드·서명 검증)과 §5 **App Store 심사 대비 4항**(오프라인 폴백·작품별 권리 근거·앱 내 경험 명시·개인정보 안내 일치) — 12/10~11 합의
+
+## [0.2.0] — 2026-12-09
+
+### 추가
+
+- **Track B iOS 앱** — `ios/` 아래 SwiftUI 앱 + WidgetKit 위젯, App Group 공유, 07:30 KST 로컬 알림, XcodeGen 정의(`iOS 17.0`, `MARKETING_VERSION 1.0.0`), Linux 정적 검증 스크립트
+- **AppIcon** — 1024×1024 알파 없는 RGB PNG 와 생성기(`tools/make_appicon.py`)
+- **App Store 등록 메타데이터 초안**(`ios/APP_STORE.md`), **개인정보 처리방침**(`ios/PRIVACY.md`), `PrivacyInfo.xcprivacy`(앱·위젯)
+
+### 변경
+
+- **한 장 뽑기 카드 스택을 앱의 메인 인터랙션으로 확정** — 오늘 작품 자리에 겹친 카드를 탭·스와이프로 날리고, 아래 액자/문학 페이지가 드러나는 흐름. 하루 1회 상태는 App Group `dailyart.drawnDay`
+- 지난 작품 `한 장 뽑기` 시트 추가, App Store·개인정보 문구를 카드 스택 기준으로 갱신
+
+### 제거
+
+- `PaperRevealView`(이전 공개 연출) — 카드 스택으로 대체
+
+### 수정
+
+- 뽑은 카드의 뒷면이 더미 맨 위 카드와 일치하도록 수정
+- App Store 메타데이터 초안의 문자 수 초과분 정정(부제·키워드)
+
+## [0.1.0] — 2026-12-08
+
+### 추가
+
+- `daily-art.json` — 퍼블릭 도메인 작품 30점, `2026-12-03 ~ 2027-01-01` 하루 1점(스키마 1.0). 작품마다 소장처·라이선스·출처 URL·확인일 기록
+- 저장소 `README.md`
