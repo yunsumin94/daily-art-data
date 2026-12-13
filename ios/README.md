@@ -27,8 +27,15 @@ ios/
 ├── DailyMasterpieceWidget/
 │   ├── DailyMasterpieceWidget.swift TimelineProvider + 1안 오리지널 Canvas 위젯
 │   └── PrivacyInfo.xcprivacy        위젯용 개인정보 매니페스트
+├── DailyMasterpieceTests/           xcodebuild test 단위 테스트 (앱을 호스트로 쓰는 로직 테스트)
+│   ├── DatasetSignatureTests.swift  Ed25519 서명 — 커밋된 서명 실검증·1바이트 변조·형식 오류 거부
+│   ├── RemotePolicyTests.swift      https/호스트 정책 · 링크·이미지 URL · 롤백(generated_at) · 스키마 검증
+│   ├── ArtworkStoreTests.swift      번들 폴백·resolveEntry(exact/before/gap/after)·지난 전시실·내 서랍
+│   ├── TestSupport.swift            손으로 만드는 픽스처·번들 접근·검증 단언
+│   └── Fixtures/daily-art.json.sig  루트 서명 파일의 사본(앱 공개키로 실제 검증)
 ├── tools/
-│   ├── validate_project.py          Linux 정적 검증(괄호·타깃 경계·JSON·YAML·카피·아이콘·서명)
+│   ├── validate_project.py          Linux 정적 검증(괄호·타깃 경계·JSON·YAML·카피·아이콘·서명·테스트)
+│   ├── ci_destination.py            CI 용 시뮬레이터 자동 선택(가용 iPhone 을 UDID 로)
 │   ├── sign_dataset.py              daily-art.json.sig 생성·검증 (오프라인, Ed25519)
 │   └── make_appicon.py              AppIcon 1024 PNG 생성기 (Pillow + numpy)
 ├── docs/                            개발자 문서 (아래 「문서」)
@@ -262,13 +269,54 @@ dailyart://today
 python3 ios/tools/validate_project.py   # 저장소 루트에서 (또는 ios/ 안에서 python3 tools/validate_project.py)
 ```
 
-검사 항목: Swift 12개 파일 괄호 균형(문자열 보간 인식 렉서) · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · **P2 서명**(`daily-art.json.sig` 를 앱 공개키로 실제 검증, 루트/번들 바이트 일치, Swift 의 `Curve25519` 검증·롤백 방어 배선, 저장소 내 개인키·PEM·`*.key` 0건) · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **위젯 색조 모드**(`widgetRenderingMode` 분기·1안 요소 보존) · **`docs/` GitHub Pages 2장**(지원·개인정보 페이지의 이메일·이슈·Pages URL·전화번호 0건, `APP_STORE.md`·`InfoSheetView`·`PRIVACY.md` 의 URL 일관성) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부.
+검사 항목: Swift 14개 파일(앱·위젯·공용) + 테스트 4개 파일의 괄호 균형(문자열 보간 인식 렉서)·tree-sitter 문법 트리 · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · **P2 서명**(`daily-art.json.sig` 를 앱 공개키로 실제 검증, 루트/번들 바이트 일치, Swift 의 `Curve25519` 검증·롤백 방어 배선, 저장소 내 개인키·PEM·`*.key` 0건) · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **위젯 색조 모드**(`widgetRenderingMode` 분기·1안 요소 보존) · **`docs/` GitHub Pages 2장**(지원·개인정보 페이지의 이메일·이슈·Pages URL·전화번호 0건, `APP_STORE.md`·`InfoSheetView`·`PRIVACY.md` 의 URL 일관성) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부 · **테스트 타깃**(`DailyMasterpieceTests`·`bundle.unit-test`·앱 의존·공유 스킴, 픽스처 `Fixtures/daily-art.json.sig` 가 루트 서명과 같은 바이트, `.github/workflows/ios-ci.yml`·`tools/ci_destination.py` 존재).
 
-Mac에서 추가로:
+### 단위 테스트 (`xcodebuild test`)
+
+`DailyMasterpieceTests` 는 네트워크·App Group 캐시를 쓰지 않는 결정적 테스트입니다.
+앱 타깃을 테스트 호스트로 쓰므로(XcodeGen 이 `TEST_HOST` 자동 설정) `@testable import DailyMasterpiece` 로
+내부 타입을 직접 검사합니다.
+
+```bash
+cd ios
+xcodegen generate
+
+# ① CI 와 같은 방식 — 설치된 시뮬레이터를 골라 UDID 로 실행
+DESTINATION="$(python3 tools/ci_destination.py)"
+xcodebuild test -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
+  -destination "$DESTINATION" CODE_SIGNING_ALLOWED=NO
+
+# ② 이름으로 지정하려면 (설치된 기기: xcrun simctl list devices available)
+xcodebuild test -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
+  -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO
+```
+
+| 테스트 | 확인하는 불변식 |
+| --- | --- |
+| `DatasetSignatureTests` | 저장소에 커밋된 `daily-art.json.sig` 가 **앱에 박힌 공개키**로 번들 데이터셋 원문 바이트를 통과 / 1비트·1바이트 변조, 내용을 고쳐 다시 쓴 JSON, 빈·손상 base64, 63바이트·64바이트 오서명, 상한 초과 서명 파일은 모두 거부 |
+| `RemoteFetchPolicyTests` | 데이터셋·서명 URL 은 `https` + `raw.githubusercontent.com` 만(자격증명·비표준 포트·프래그먼트·유사 호스트 거부), 링크는 `URLLinkPolicy.safeHTTPS`, 이미지는 호스트 허용목록 |
+| `RollbackGuardTests` | `generated_at` 이 기준선보다 과거면 롤백으로 거부, 같으면 캐시가 있을 때 쓰기 생략, 파싱 불가 값 거부, 표기(Z/오프셋)와 무관한 시각 비교 |
+| `DatasetValidationTests` | `schema_version`·작품 수·`day`/`artwork_id` 중복·길이·이미지 `https`·색상 표기·`focal_point` 검증 |
+| `ArtworkResolutionTests` | 번들 데이터셋이 실제로 앱 번들에 실려 검증을 통과 / KST 기준 `resolveEntry` 의 exact·before·gap·after, 과거·미래 날짜 규칙, 지난 전시실·내 서랍·앞뒤 날짜 |
+
+### GitHub Actions — `.github/workflows/ios-ci.yml`
+
+`main` 대상 PR 과 `main` 푸시에서 두 잡이 돕니다.
+
+| 잡 | 러너 | 하는 일 |
+| --- | --- | --- |
+| `정적 검증` | `ubuntu-latest` | `pyyaml`·`cryptography`(서명 실검증)·`tree-sitter` 설치 후 `python3 ios/tools/validate_project.py` |
+| `xcodebuild test` | `macos-15` | `brew install xcodegen` → `xcodegen generate` → `tools/ci_destination.py` 로 **설치된 최신 iOS 런타임의 iPhone** 을 골라 `xcodebuild test` (`CODE_SIGNING_ALLOWED=NO`) |
+
+- 시뮬레이터를 이름(`iPhone 16`)으로 고정하지 않습니다. Xcode 가 올라가 기기 이름이 바뀌어도 목적지 선택이 깨지지 않습니다.
+- 실패하면 `xcodebuild-test.log` 와 `TestResults.xcresult` 를 아티팩트(7일)로 남깁니다.
+- 서명·배포 인증서가 없어도 도는 구성이라 **PR 마다** 앱 빌드 + 단위 테스트가 검증됩니다.
+
+Mac에서 빌드만 확인하려면:
 
 ```bash
 xcodebuild -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
-  -destination 'platform=iOS Simulator,name=iPhone 15' build
+  -destination 'platform=iOS Simulator,name=iPhone 16' build
 ```
 
 ---

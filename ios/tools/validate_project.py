@@ -9,6 +9,7 @@
 6. @main 이 타깃당 하나인지
 7. P2 서명: `daily-art.json.sig` 가 앱에 박힌 공개키로 실제 검증되는지, Swift 가
    `Curve25519` 서명·롤백 방어를 쓰는지, 저장소에 개인키가 없는지
+8. 단위 테스트 타깃: `DailyMasterpieceTests` 파일 문법·서명 픽스처 동기화 (§8)
 
 실행: 저장소 루트에서 python3 ios/tools/validate_project.py (또는 ios/ 안에서 python3 tools/validate_project.py)
 """
@@ -27,6 +28,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP_DIR = ROOT / "DailyMasterpieceApp"
 WIDGET_DIR = ROOT / "DailyMasterpieceWidget"
 SHARED_DIR = ROOT / "Shared"
+TESTS_DIR = ROOT / "DailyMasterpieceTests"
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -442,6 +444,35 @@ def check_project_yml() -> None:
     point = (widget_plist.get("NSExtension") or {}).get("NSExtensionPointIdentifier")
     if point != "com.apple.widgetkit-extension":
         errors.append("위젯 Info.plist NSExtensionPointIdentifier 오류")
+
+    # 단위 테스트 타깃 (2026-12-13) — `xcodebuild test` 가 도는 대상
+    tests = targets.get("DailyMasterpieceTests")
+    if not tests:
+        errors.append("project.yml 에 DailyMasterpieceTests 타깃이 없습니다 (xcodebuild test)")
+    else:
+        if tests.get("type") != "bundle.unit-test":
+            errors.append("project.yml DailyMasterpieceTests type 이 bundle.unit-test 가 아닙니다")
+        test_dependencies = [dep.get("target") for dep in tests.get("dependencies") or []]
+        if "DailyMasterpiece" not in test_dependencies:
+            errors.append(
+                "테스트 타깃이 앱 타깃을 의존하지 않습니다 "
+                "(XcodeGen 이 TEST_HOST 를 채우지 못해 @testable import 가 깨집니다)"
+            )
+        test_sources = [entry.get("path") for entry in tests.get("sources") or []]
+        if "DailyMasterpieceTests" not in test_sources:
+            errors.append("project.yml DailyMasterpieceTests sources 에 DailyMasterpieceTests 가 없습니다")
+
+    # 공유 스킴 — XcodeGen 은 `schemes:`/`target.scheme` 에 적은 스킴만 .xcscheme 로 만들고,
+    # Xcode GUI 가 열리며 만드는 스킴은 커밋되지 않습니다. 없으면 CI 의 `xcodebuild -scheme` 이 죽습니다.
+    scheme = (data.get("schemes") or {}).get("DailyMasterpiece") or {}
+    if not scheme:
+        errors.append("project.yml 에 공유 스킴 DailyMasterpiece 가 없습니다 (xcodebuild -scheme 이 찾지 못함)")
+    else:
+        scheme_tests = []
+        for entry in (scheme.get("test") or {}).get("targets") or []:
+            scheme_tests.append(entry.get("name") if isinstance(entry, dict) else entry)
+        if "DailyMasterpieceTests" not in scheme_tests:
+            errors.append("공유 스킴 DailyMasterpiece 의 테스트 대상에 DailyMasterpieceTests 가 없습니다")
 
 
 # ---------------------------------------------------------------- 카피·상수
@@ -1079,6 +1110,69 @@ def check_no_private_keys() -> None:
             warnings.append(f".gitignore 에 {pattern} 가 없습니다 (개인키 사고 예방)")
 
 
+def check_test_target() -> None:
+    """단위 테스트 타깃 — 파일 문법·서명 픽스처 동기화 (2026-12-13 CI)
+
+    테스트 파일은 앱/위젯/공용 타깃과 달리 `http://`·`file:` 같은 **보안 검사용 리터럴**을
+    일부러 담습니다(`URLLinkPolicy`·`RemoteFetchPolicy` 가 거부하는지 확인하는 용도).
+    그래서 `check_hardening` 의 `http://` 금지 대상에서는 뺐고, 대신 문법(괄호·import·
+    tree-sitter)과 서명 픽스처 동기화를 검사합니다.
+    """
+    if not TESTS_DIR.exists():
+        errors.append("DailyMasterpieceTests/ 가 없습니다 (xcodebuild test 타깃)")
+        return
+
+    swift_paths = sorted(TESTS_DIR.rglob("*.swift"))
+    if not swift_paths:
+        errors.append("DailyMasterpieceTests/ 에 Swift 테스트 파일이 없습니다")
+    for path in swift_paths:
+        check_balance(path)
+        check_imports(path)
+
+    # 테스트가 앱 공개키로 "커밋된 서명"을 검증하므로, 픽스처는 루트 서명 파일과 같은 바이트이어야 합니다.
+    fixture = TESTS_DIR / "Fixtures" / "daily-art.json.sig"
+    root_signature = ROOT.parent / "daily-art.json.sig"
+    if not fixture.exists():
+        errors.append("DailyMasterpieceTests/Fixtures/daily-art.json.sig 가 없습니다 (서명 검증 픽스처)")
+    elif root_signature.exists() and fixture.read_bytes() != root_signature.read_bytes():
+        errors.append(
+            "테스트 픽스처 Fixtures/daily-art.json.sig 가 루트 daily-art.json.sig 와 다릅니다 "
+            "(데이터를 다시 서명했으면 픽스처도 복사하세요:"
+            " cp daily-art.json.sig ios/DailyMasterpieceTests/Fixtures/)"
+        )
+
+    # CI 파일은 데이터 무결성이 아니므로 '경고'로만 알립니다
+    # (저장소 설정에 따라 워크플로우 파일은 관리자만 커밋할 수 있습니다).
+    workflow = ROOT.parent / ".github" / "workflows" / "ios-ci.yml"
+    if not workflow.exists():
+        warnings.append(".github/workflows/ios-ci.yml 이 없습니다 (PR 마다 도는 CI)")
+    destination = ROOT / "tools" / "ci_destination.py"
+    if not destination.exists():
+        warnings.append("tools/ci_destination.py 가 없습니다 (CI 의 가용 시뮬레이터 자동 선택)")
+
+    # 테스트도 실제 Swift 문법으로 파싱되는지 (xcodebuild 를 돌리기 전에 걸러냅니다).
+    try:
+        import tree_sitter
+        import tree_sitter_swift
+    except ImportError:
+        warnings.append("tree-sitter(swift) 가 없어 테스트 파일 문법 트리 검사를 건너뜁니다")
+        return
+
+    parser = tree_sitter.Parser(tree_sitter.Language(tree_sitter_swift.language()))
+    for path in swift_paths:
+        tree = parser.parse(path.read_bytes())
+        found: list[str] = []
+        stack = [tree.root_node]
+        while stack:
+            node = stack.pop()
+            if node.type == "ERROR" or node.is_missing:
+                row, column = node.start_point
+                found.append(f"{row + 1}:{column + 1}")
+            stack.extend(node.children)
+        if found:
+            errors.append(f"{path.relative_to(ROOT)}: Swift 문법 오류 {', '.join(sorted(found)[:5])}")
+
+
 def main() -> int:
     files = swift_files()
     if not files["app"] or not files["widget"] or not files["shared"]:
@@ -1103,11 +1197,15 @@ def main() -> int:
     check_app_icon()
     check_privacy_manifests()
     check_tree_sitter()
+    check_test_target()
 
     total_swift = sum(len(paths) for paths in files.values())
     print(f"Swift 파일 {total_swift}개 검사")
     for label, items in [("app", files["app"]), ("widget", files["widget"]), ("shared", files["shared"])]:
         print(f"  [{label}] " + ", ".join(path.name for path in items))
+    if TESTS_DIR.exists():
+        test_names = [path.name for path in sorted(TESTS_DIR.rglob("*.swift"))]
+        print(f"  [tests] " + ", ".join(test_names))
 
     if warnings:
         print("\n경고")
