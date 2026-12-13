@@ -305,7 +305,9 @@ enum ArtworkStore {
         guard let at = days.firstIndex(of: dayKey) else { return (nil, nil) }
         let previous = at > 0 ? days[at - 1] : nil
         var next = at < days.count - 1 ? days[at + 1] : nil
-        if let candidate = next, KST.dayDiff(from: candidate, to: KST.dayKey(from: now)) > 0 {
+        // `dayDiff(from:to:)` 는 to - from(일) 이므로, 다음 날짜가 오늘보다 뒤면(양수) 링크하지 않습니다.
+        // (2026-12-13 수정 — 인자가 뒤집혀 있어 지난 전시실에서 '다음 날짜' 링크가 늘 사라졌습니다)
+        if let candidate = next, KST.dayDiff(from: KST.dayKey(from: now), to: candidate) > 0 {
             next = nil
         }
         return (previous, next)
