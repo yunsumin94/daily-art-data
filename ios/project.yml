@@ -5,6 +5,15 @@
 # 팀 서명은 Xcode 의 Signing & Capabilities 에서 고르거나
 # 아래 DEVELOPMENT_TEAM 에 팀 ID 를 채우세요.
 # App Group( group.com.dailyart.masterpiece )은 앱·위젯 두 타깃에 모두 들어 있습니다.
+#
+# 테스트·CI (2026-12-13 추가)
+#  · `DailyMasterpieceTests` — `xcodebuild test` 로 도는 단위 테스트 (Xcode GUI 불필요).
+#    번들 데이터셋·Ed25519 서명·롤백/링크 정책·날짜 해석을 검사하며 네트워크를 쓰지 않습니다.
+#  · 테스트 타깃이 앱 타깃을 의존하므로 XcodeGen 이 `TEST_HOST`/`BUNDLE_LOADER` 를
+#    자동으로 채웁니다(앱을 호스트로 쓰는 로직 테스트, `@testable import DailyMasterpiece`).
+#  · 아래 `schemes:` 는 **CI 에 필요합니다.** XcodeGen 은 여기에 적은 스킴만 공유(.xcscheme)
+#    스킴으로 만들고, Xcode 를 한 번도 열지 않은 체크아웃에서는 `xcodebuild -scheme` 이
+#    스킴을 찾지 못합니다(GUI 가 열리며 만드는 스킴은 git 에 남지 않음).
 
 name: DailyMasterpiece
 
@@ -18,7 +27,10 @@ options:
 
 settings:
   base:
-    SWIFT_VERSION: "5.9"
+    # 언어 모드(Swift 5) 입니다. 툴체인 버전이 아닙니다 — Xcode 빌드 시스템은
+    # SWIFT_VERSION 을 정해진 값(4.0 / 4.2 / 5.0 / 6.0)으로만 받아서, "5.9" 로 두면
+    # `xcodebuild` 가 `SWIFT_VERSION '5.9' is unsupported` 로 멈춥니다. (2026-12-13 CI)
+    SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
@@ -26,6 +38,10 @@ settings:
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"
     SWIFT_STRICT_CONCURRENCY: minimal
+  configs:
+    # `@testable import DailyMasterpiece` (테스트 타깃) 에 필요합니다.
+    Debug:
+      ENABLE_TESTABILITY: "YES"
 
 targets:
   DailyMasterpiece:
@@ -67,6 +83,20 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: "NO"
 
+  DailyMasterpieceTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: DailyMasterpieceTests
+    dependencies:
+      - target: DailyMasterpiece
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dailyart.masterpiece.tests
+        PRODUCT_NAME: DailyMasterpieceTests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TARGETED_DEVICE_FAMILY: "1"
+
   DailyMasterpieceWidget:
     type: app-extension
     platform: iOS
@@ -94,3 +124,24 @@ targets:
         GENERATE_INFOPLIST_FILE: "NO"
         APPLICATION_EXTENSION_API_ONLY: "YES"
         SKIP_INSTALL: "YES"
+
+# 공유 스킴 — `xcodebuild -scheme DailyMasterpiece` 로 빌드·테스트 (CI 와 로컬 공통).
+schemes:
+  DailyMasterpiece:
+    build:
+      targets:
+        DailyMasterpiece: all
+        DailyMasterpieceWidget: all
+        DailyMasterpieceTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - DailyMasterpieceTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

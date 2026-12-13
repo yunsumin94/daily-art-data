@@ -1,0 +1,101 @@
+# iOS CI — 하루 한 점
+name: iOS CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-validation:
+    name: 정적 검증 (validate_project.py)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 체크아웃
+        uses: actions/checkout@v4
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 검증 의존성 설치 (YAML · Ed25519 실검증)
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install pyyaml cryptography
+
+      - name: Swift 문법 트리(tree-sitter) 설치 — 있으면 정밀 검사
+        continue-on-error: true
+        run: python3 -m pip install tree-sitter tree-sitter-swift
+
+      - name: 데이터·프로젝트·보안 정적 검증
+        run: python3 ios/tools/validate_project.py
+
+  ios-tests:
+    name: xcodebuild test (iOS 시뮬레이터)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Xcode · 시뮬레이터 런타임 확인
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: XcodeGen 설치
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Xcode 프로젝트 생성 (project.yml → DailyMasterpiece.xcodeproj)
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: 시뮬레이터 목적지 선택
+        id: destination
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          destination="$(python3 tools/ci_destination.py)"
+          echo "destination=${destination}" >> "$GITHUB_OUTPUT"
+          echo "선택된 목적지: ${destination}"
+
+      - name: 단위 테스트 — xcodebuild test
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project DailyMasterpiece.xcodeproj \
+            -scheme DailyMasterpiece \
+            -configuration Debug \
+            -destination "${{ steps.destination.outputs.destination }}" \
+            -destination-timeout 180 \
+            -derivedDataPath build \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee xcodebuild-test.log
+
+      - name: 실패 로그 · 테스트 결과 번들 보관
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-logs
+          path: |
+            ios/xcodebuild-test.log
+            ios/TestResults.xcresult
+          retention-days: 7
+          if-no-files-found: ignore

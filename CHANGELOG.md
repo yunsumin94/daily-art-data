@@ -10,6 +10,29 @@
 
 ## [Unreleased] — 다음
 
+### 테스트 · CI — XCTest 단위 테스트 + GitHub Actions (2026-12-13)
+
+`xcodebuild test` 로 도는 단위 테스트 타깃과 PR 마다 도는 CI 를 넣었습니다. 앱 화면·위젯 디자인과
+사용자 동작은 그대로이고, 배포·서명 인증서 없이 시뮬레이터에서 돌아갑니다.
+
+- **`ios/DailyMasterpieceTests`** (`bundle.unit-test`, 앱 타깃을 호스트로 사용, `@testable import DailyMasterpiece`) —
+  네트워크·App Group 캐시를 쓰지 않는 결정적 테스트 5종
+  - `DatasetSignatureTests` — 커밋된 `daily-art.json.sig` 가 앱 공개키로 번들 데이터셋 **원문 바이트**를 통과. 1비트·1바이트 변조, 필드를 고쳐 다시 쓴 JSON, 빈·손상 base64, 잘린(63B)·오서명(64B), 상한(512B) 초과 서명 파일은 모두 거부
+  - `RemoteFetchPolicyTests` — 데이터셋·서명 URL 은 `https` + `raw.githubusercontent.com` 만, 자격증명·비표준 포트·프래그먼트·유사 호스트 거부
+  - `RollbackGuardTests` — `generated_at` 역행은 롤백으로 거부, 동일 값은 캐시가 있으면 쓰기 생략, 파싱 불가 값 거부, `Z`/`+09:00` 표기와 무관한 시각 비교
+  - `DatasetValidationTests` — 스키마 버전·작품 수·`day`/`artwork_id` 중복·길이·이미지 `https`·색상·`focal_point`
+  - `ArtworkResolutionTests` — 번들 폴백이 실제로 앱 번들에 실려 검증을 통과하는지, `resolveEntry` 의 exact/before/gap/after, 과거·미래 날짜 규칙, 지난 전시실·내 서랍·앞뒤 날짜
+- **`.github/workflows/ios-ci.yml`** — `main` 대상 PR·`main` 푸시에서 ① `ubuntu-latest` 정적 검증(`validate_project.py`, `cryptography` 로 서명 실검증) ② `macos-15` 에서 `xcodegen generate` → `xcodebuild test`. 실패 시 `xcodebuild-test.log`·`TestResults.xcresult` 아티팩트
+- **`ios/tools/ci_destination.py`** — 시뮬레이터를 이름으로 고정하지 않고 `xcrun simctl` 로 **설치된 최신 iOS 런타임의 iPhone** 을 UDID 로 골라 목적지 문자열을 만듭니다 (Xcode 업데이트로 기기 이름이 바뀌어도 CI 가 깨지지 않음)
+- **`ios/project.yml`** — 테스트 타깃·`ENABLE_TESTABILITY`(Debug)·공유 스킴 `DailyMasterpiece` 추가. XcodeGen 은 `schemes:` 에 적은 스킴만 `.xcscheme` 으로 만들기 때문에, 스킴이 없으면 Xcode 를 한 번도 열지 않은 체크아웃에서 `xcodebuild -scheme` 이 실패합니다. `SWIFT_VERSION` 은 언어 모드 값인 `5.0` 으로 정리(Xcode 빌드 시스템이 정해진 값만 받음)
+- **`ios/tools/validate_project.py`** — 테스트 파일 문법(tree-sitter)·서명 픽스처가 루트 `daily-art.json.sig` 와 같은 바이트인지·테스트 타깃/공유 스킴 존재·CI 파일 존재 검사 추가
+
+### 수정 — 지난 전시실 '다음 날짜' 링크 (2026-12-13)
+
+- `ArtworkStore.neighbors` 의 미래 날짜 차단 조건이 인자 순서가 뒤집혀 있어, 지난 작품을 볼 때
+  `다음 날짜 →` 링크가 **항상 사라졌습니다**(`dayDiff(from:to:)` 는 `to - from`). 오늘 이후 날짜만
+  링크하지 않도록 바로잡았고 `ArtworkResolutionTests` 가 이 동작을 고정합니다.
+
 ### 예정
 
 - 시즌 2 데이터 큐레이션·주입(2027-01-02 이후). 절차는 [`ios/docs/CURATION_GUIDE.md`](ios/docs/CURATION_GUIDE.md).
