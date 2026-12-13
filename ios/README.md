@@ -31,6 +31,11 @@ ios/
 │   ├── validate_project.py          Linux 정적 검증(괄호·타깃 경계·JSON·YAML·카피·아이콘·서명)
 │   ├── sign_dataset.py              daily-art.json.sig 생성·검증 (오프라인, Ed25519)
 │   └── make_appicon.py              AppIcon 1024 PNG 생성기 (Pillow + numpy)
+├── docs/                            개발자 문서 (아래 「문서」)
+│   ├── ARCHITECTURE.md              타깃 구조·데이터 흐름·이미지·딥링크·알림 경로
+│   ├── BUSINESS_LOGIC.md            날짜 해석·카드 뽑기·내 서랍·알림 온보딩·폴백 규칙
+│   ├── DESIGN_SYSTEM.md             팔레트·타이포·컴포넌트·위젯 Canvas 사양
+│   └── POLICIES_AND_SECURITY.md     보안 경계·서명 절차·저작권·개인정보·출시
 ├── APP_STORE.md                     App Store Connect 등록용 메타데이터 초안
 ├── PRIVACY.md                       개인정보 처리방침 (App Store URL 로 사용)
 └── README.md
@@ -52,6 +57,20 @@ ios/
 앱 안(`InfoSheetView`)의 링크도 같은 GitHub Pages 주소를 씁니다. `ios/PRIVACY.md` 는 같은 내용의 마크다운 원본입니다.
 
 ---
+
+## 문서
+
+코드를 고치기 전에 읽을 문서입니다. 모두 **현재 `main` 의 구현 코드**를 기준으로 쓰였습니다.
+
+| 문서 | 다루는 것 |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 세 타깃 구조와 의존성 경계, 원격 JSON → `RemoteFetcher` → `ArtworkStore` → 위젯의 데이터 흐름, 이미지 파이프라인, 딥링크·07:30 알림 아키텍처 |
+| [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md) | KST 날짜 해석(`resolveEntry` 의 exact/before/gap/after), 한 장 뽑기 하루 1회 전이, 내 서랍·지난 전시실, 알림 온보딩(PR #3), 오프라인 폴백 사다리, App Group 저장 키 |
+| [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | `Palette`·`Typography` 실제 값, 액자·명판·찢긴 테이프·카드 스택, 위젯 1안 Canvas 좌표, iOS 18 색조 모드, 접근성 |
+| [docs/POLICIES_AND_SECURITY.md](docs/POLICIES_AND_SECURITY.md) | P0~P2 보안 경계, 데이터셋 서명·시즌 업데이트·키 교체 절차, 저작권·공공누리 표기, 개인정보, 로컬 빌드 vs 출시, 사고 대응 |
+
+`docs/`(저장소 루트)는 GitHub Pages 가 서빙하는 지원·개인정보 HTML 이고, 이 폴더의 `ios/docs/` 는 개발자용
+마크다운입니다. 서로 다른 문서이며, Pages 쪽은 건드리지 않습니다.
 
 ## 1. Mac 에서 30분 안에 실행
 
@@ -111,6 +130,10 @@ Xcode에서:
 
 **데이터를 넣을 때 (수집 정책 유지)**
 
+> 데이터 경로와 검증 순서는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §3, 날짜 해석과 폴백 사다리는
+> [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md) §1~2·§7, 필드 상한과 서명 절차는
+> [docs/POLICIES_AND_SECURITY.md](docs/POLICIES_AND_SECURITY.md) §3 에 정리되어 있습니다.
+
 - 데이터를 **고치면 루트 `daily-art.json` 과 `ios/Shared/daily-art.json` 을 같은 바이트로** 두고, `daily-art.json.sig` 를 다시 만들어 함께 커밋합니다. `python3 ios/tools/validate_project.py` 가 둘의 일치와 서명 일치를 검사합니다.
 - `generated_at` 은 **데이터를 바꿀 때마다 올립니다**(내림 없음). 롤백 방지는 이 값의 단조 증가에 기대므로, 값이 같으면 앱은 "이미 가진 데이터"로 보고 캐시를 쓰지 않습니다.
 - 작품 이미지 호스트는 `ios/Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 에 있는 것만 받습니다. 새 소장처를 추가하면 이 목록에 호스트를 더해야 이미지가 보입니다.
@@ -131,6 +154,9 @@ Xcode에서:
 | 실패 시 | `.invalid` + 기존 캐시·번들 유지(화면 안내 한 줄). 서명 파일 404 는 "서명 없는 데이터셋"이라 수용하지 않음 |
 
 **데이터를 갱신하는 순서** (수집·서명 파이프라인의 정본)
+
+> 키 보관·키 교체·시즌 운영·사고 대응까지 묶은 절차는
+> [docs/POLICIES_AND_SECURITY.md](docs/POLICIES_AND_SECURITY.md) §3 에 있습니다.
 
 ```bash
 # 0) 한 번만 — 개인키 생성 (저장소 바깥 경로, 0600). 공개키는 Swift 파일에 넣습니다.
@@ -166,6 +192,9 @@ python3 ios/tools/sign_dataset.py selftest
 
 ### 화면 (Scriptable v3 대응)
 
+> 인터랙션 상태·전이 규칙은 [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md) §3~5,
+> 색·글꼴·컴포넌트 값은 [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) §2~5 에 있습니다.
+
 - **마스트헤드**: `하루 한 점` / `DAILY MASTERPIECE` / 태그라인 `매일 한 점. 회화도 사진도, 문학도.` / 장르 캡스 · 날짜
 - **오늘의 카드 뽑기 (메인 인터랙션)**: 오늘 작품 자리에 겹친 카드 스택(뒤 카드 2장 + 맨 위 크림 카드 · 버건디 찢긴 테이프 · 해·수평선 미니 액자)이 놓입니다. 맨 위 카드를 탭하거나 좌우로 밀면 카드가 날아가고, 아래에 있던 액자/문학 페이지가 스프링으로 드러납니다(햅틱 · `동작 줄이기` 존중). 카드는 하루 한 번 — 뽑은 날짜를 App Group UserDefaults(`dailyart.drawnDay`)에 두어 같은 날 다시 열면 바로 작품이 보입니다.
 - **액자**: 다크 월넛 그라데이션 테 + 리프 + 매트보드, 탭하면 라이트박스(핀치 확대 5배·이동·가로 보기·원래 크기·닫기)
@@ -179,6 +208,9 @@ python3 ios/tools/sign_dataset.py selftest
 
 ### 위젯 (1안 오리지널 그대로)
 
+> Canvas 좌표와 그리기 순서, 색조 모드 사양은 [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) §6,
+> 타임라인·캐시 경로는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §3.7 에 있습니다.
+
 - 크림 `#E4DBCD` 바탕 + 더스티 블루 `#A2B4C3` 세로 스트라이프 + 실밥/위사 결
 - 코튼지 카드 `#F6F0E7`, 반투명 겹침 그림자, 종이 얼룩·섬유, 1px 테
 - 버건디 `#74313B` 찢긴 테이프 + 접힘 + 그림자
@@ -191,6 +223,8 @@ python3 ios/tools/sign_dataset.py selftest
 
 ### 알림
 
+> 권한 상태 판정·제안 카드 노출 조건·예약 예산은
+> [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md) §6 에 있습니다.
 - 매일 **07:30 KST**, 제목 `오늘의 작품이 도착했어요`, 본문은 장르별 티저(작품명·작가명 없음)
 - 앱 실행·복귀 때 남은 날짜를 일괄 예약(`dailyart-YYYY-MM-DD`), 계획 밖·지난 알림은 삭제
 - iOS 대기 한도(약 64건)를 고려해 다른 앱 알림 수를 뺀 예산 안에서 최대 60건
