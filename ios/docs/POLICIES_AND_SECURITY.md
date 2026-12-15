@@ -42,7 +42,7 @@
 | 이미지 크기 | `ImageFetchPolicy.maxBytes` / `maxPixels` | 12 MiB / 40,000,000 px (디코드 전 헤더로 확인) |
 | 이미지 디코드 | `maxPixelSize` | 2,048 px 썸네일(ImageIO), 원본 전체 디코드 회피 |
 | 이미지 캐시 | `diskLimitBytes` / `memoryCostLimit` | 디스크 200 MiB(오래된 순 정리) / 메모리 64 MiB·24장 |
-| 이미지 호스트 | `URLLinkPolicy.imageHosts` | `images.metmuseum.org`, `www.artic.edu`, `commons.wikimedia.org`, `upload.wikimedia.org` |
+| 이미지 호스트 | `URLLinkPolicy.imageHosts` | `images.metmuseum.org`, `www.artic.edu`, `commons.wikimedia.org`, `upload.wikimedia.org`, `openaccess-cdn.clevelandart.org`(클리블랜드 CC0 CDN), `raw.githubusercontent.com`(1,600px 리사이즈본 자체 호스팅) |
 | 외부 링크 | `URLLinkPolicy.safeHTTPS` | `https`만, 길이 2,048자, 자격증명 거부, 포트는 443만 |
 | ATS | `project.yml`·Swift 소스 | `NSAllowsArbitraryLoads`·`NSExceptionDomains` 없음, 평문 `http://` 리터럴 0건 |
 | Pages | `docs/index.html`·`docs/privacy.html` | CSP `default-src 'none'`(+`style-src`/`img-src 'self'`), `<script>` 0, 인라인 핸들러 0, `no-referrer` |

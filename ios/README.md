@@ -130,7 +130,7 @@ Xcode에서:
 | 수집 경계 | `RemoteFetchPolicy` — `https` 만, 호스트 `raw.githubusercontent.com` 고정(자격증명·비표준 포트 거부), Content-Length 선확인 + 스트리밍 누적 **1 MiB** 상한 |
 | 검증 | `schema_version == 1.0`, 작품 수 1~400, `day` 형식·중복, `artwork_id` 중복 금지, 제목·작가·본문(≤10,000자)·`references`(≤12개) 길이 상한, 색상 `#RRGGBB`, `focal_point` 2값·0~1, `generated_at` ISO 8601 |
 | 캐시 | App Group `Library/Caches/dailyart/daily-art.cache.json` — 임시 파일 → 교체(원자적), `.completeFileProtection…`, `isExcludedFromBackup`. 읽을 때도 같은 검증을 통과해야 쓰고, 실패하면 지우고 번들 폴백 |
-| 이미지 | `URLLinkPolicy.safeImageURL`( https + 이미지 호스트 허용목록 )만 받고, 한 장 **12 MB·40 MP** 상한 + ImageIO 다운샘플(**2048px**). 디스크 캐시 200 MB 상한·오래된 순 정리, 백업 제외 |
+| 이미지 | `URLLinkPolicy.safeImageURL`( https + 이미지 호스트 허용목록 6곳 )만 받고, 한 장 **12 MB·40 MP** 상한 + ImageIO 다운샘플(**2048px**). 디스크 캐시 200 MB 상한·오래된 순 정리, 백업 제외 |
 | 폴백 | 캐시 → 번들 `daily-art.json` → 빈 데이터 |
 | 원격 실패 사유 | `RemoteFetchResult.detail` — `signature`(서명 불일치)·`signature_missing`·`signature_format`·`rollback`·`validation`·`too_large` 등. 화면에는 기존과 같이 안내 한 줄만 |
 | 위젯 | **네트워크 0회.** App Group 캐시(없으면 번들)만 동기로 읽음 |
@@ -145,7 +145,7 @@ Xcode에서:
 
 - 데이터를 **고치면 루트 `daily-art.json` 과 `ios/Shared/daily-art.json` 을 같은 바이트로** 두고, `daily-art.json.sig` 를 다시 만들어 함께 커밋합니다. `python3 ios/tools/validate_project.py` 가 둘의 일치와 서명 일치를 검사합니다.
 - `generated_at` 은 **데이터를 바꿀 때마다 올립니다**(내림 없음). 롤백 방지는 이 값의 단조 증가에 기대므로, 값이 같으면 앱은 "이미 가진 데이터"로 보고 캐시를 쓰지 않습니다.
-- 작품 이미지 호스트는 `ios/Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 에 있는 것만 받습니다. 새 소장처를 추가하면 이 목록에 호스트를 더해야 이미지가 보입니다.
+- 작품 이미지 호스트는 `ios/Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 에 있는 것만 받습니다 — 현재 `images.metmuseum.org`·`www.artic.edu`·`commons.wikimedia.org`·`upload.wikimedia.org` 와 시즌 2 용 `openaccess-cdn.clevelandart.org`(클리블랜드 미술관 Open Access CDN)·`raw.githubusercontent.com`(공유마당·국립중앙박물관 자료의 1,600px 리사이즈본 자체 호스팅)입니다. 새 소장처를 추가하면 이 목록에 호스트를 더해야 이미지가 보입니다. `python3 ios/tools/validate_project.py` 가 데이터셋(루트·번들 사본)의 모든 이미지 URL 호스트를 **이 목록에서 직접 읽어** 대조하므로, 목록에 없는 호스트로 데이터를 넣으면 커밋 전에 정적 검증이 실패합니다.
 - `story.references[].url` 은 화면에서 `URLLinkPolicy.safeHTTPS` 를 통과할 때만 링크가 되고(그 밖에는 라벨만), 이미지 URL 은 데이터 검증 단계에서 `https` 가 아니면 데이터셋 전체가 거부됩니다.
 - `python3 ios/tools/validate_project.py` 가 위 상한·중복·스킴과 함께, Swift 소스의 `http://`·ATS 예외·토큰 패턴, `docs` 의 `<script>`·CSP 메타, **`daily-art.json.sig` 의 실제 서명 검증·개인키 0건**까지 검사합니다.
 

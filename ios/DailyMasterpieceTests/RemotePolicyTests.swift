@@ -5,6 +5,7 @@
 //  ① `RemoteFetchPolicy.validated` — 데이터셋 URL 은 https + `raw.githubusercontent.com`
 //     고정, 자격증명·비표준 포트·프래그먼트 거부, 그리고 서명 URL 도 같은 정책
 //  ② `URLLinkPolicy` — 화면이 여는 링크/이미지 URL 의 https·호스트 허용목록·길이·색상 표기
+//     (호스트 허용목록은 소장처 4곳 + 시즌 2 의 Cleveland CDN·자체 호스팅 raw)
 //  ③ `DatasetValidator.freshness` — `generated_at` 이 기준선보다 과거면 롤백으로 거부
 //  모두 순수 함수라 네트워크·저장소 없이 결정적으로 돕니다.
 //
@@ -129,6 +130,34 @@ final class URLLinkPolicyTests: XCTestCase {
         XCTAssertEqual(atLimit.count, URLLinkPolicy.maxURLLength)
         XCTAssertNotNil(URLLinkPolicy.safeImageURL(atLimit))
         XCTAssertNil(URLLinkPolicy.safeImageURL(atLimit + "a"))
+    }
+
+    func testSeasonTwoImageHostsAreAllowed() {
+        // 시즌 2 확정 5점의 실제 이미지 경로 — 허용목록에서 빠지면 앱은 빈 액자를 띄웁니다.
+        XCTAssertTrue(URLLinkPolicy.imageHosts.contains("openaccess-cdn.clevelandart.org"))
+        XCTAssertTrue(URLLinkPolicy.imageHosts.contains("raw.githubusercontent.com"))
+        XCTAssertEqual(
+            URLLinkPolicy.safeImageURL("https://openaccess-cdn.clevelandart.org/1997.148/1997.148_print.jpg")?.host,
+            "openaccess-cdn.clevelandart.org",
+            "클리블랜드 미술관 CC0 원본(호랑이 가족도)이 표시되어야 합니다"
+        )
+        XCTAssertEqual(
+            URLLinkPolicy.safeImageURL(
+                "https://raw.githubusercontent.com/yunsumin94/daily-art-data/main/images/1997.148-1600.jpg"
+            )?.host,
+            "raw.githubusercontent.com",
+            "공유마당·국립중앙박물관 자료의 1,600px 리사이즈본(자체 호스팅)이 표시되어야 합니다"
+        )
+    }
+
+    func testUnregisteredHostIsStillBlocked() {
+        // 허용목록은 호스트 '전체 일치'만 통과합니다 — 접미사·유사 호스트·다른 소장처는 거부됩니다.
+        XCTAssertNil(URLLinkPolicy.safeImageURL("https://openaccess-cdn.clevelandart.org.example.com/1997.148_print.jpg"))
+        XCTAssertNil(URLLinkPolicy.safeImageURL("https://gongu.copyright.or.kr/data/1997.148.jpg"))
+        XCTAssertNil(URLLinkPolicy.safeImageURL("https://openaccess-cdn.clevelandart.org:8443/1997.148_print.jpg"))
+        XCTAssertNil(URLLinkPolicy.safeImageURL("http://openaccess-cdn.clevelandart.org/1997.148_print.jpg"))
+        XCTAssertNil(URLLinkPolicy.safeImageURL("https://user:pass@raw.githubusercontent.com/x.jpg"))
+        XCTAssertNil(URLLinkPolicy.safeImageURL("https://example.com/image.jpg"))
     }
 
     func testImageURLsAreLimitedToImageHosts() {

@@ -3,7 +3,8 @@
 
 1. 모든 Swift 파일의 괄호 균형 (문자열·주석은 건너뛰는 간이 렉서)
 2. import 위치·중복, 타깃 경계(공용 코드가 앱 전용 타입을 쓰지 않는지)
-3. daily-art.json 파싱 + 스키마 1.0 필드·타입 확인
+3. daily-art.json 파싱 + 스키마 1.0 필드·타입 확인, 모든 작품 이미지 URL 의 호스트가
+   `Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 안에 있는지(데이터 → 앱 드리프트 방지)
 4. project.yml YAML 유효성 + 타깃·App Group·딥링크 확인
 5. 확정 카피·팔레트·딥링크·알림 상수가 코드에 실제로 있는지
 6. @main 이 타깃당 하나인지
@@ -22,6 +23,7 @@ import json
 import pathlib
 import re
 import sys
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -389,6 +391,86 @@ def check_dataset() -> None:
     deployed = ROOT.parent / "daily-art.json"
     if deployed.exists() and deployed.read_bytes() != path.read_bytes():
         errors.append("루트 daily-art.json 과 ios/Shared/daily-art.json 이 다릅니다")
+
+
+# ---------------------------------------------------------------- 이미지 호스트
+IMAGE_HOSTS_BLOCK = re.compile(
+    r"static\s+let\s+imageHosts\s*:\s*Set<String>\s*=\s*\[(?P<body>.*?)\]",
+    re.S,
+)
+IMAGE_LINK_KEYS = ("full", "thumbnail", "fallback")
+
+
+def swift_image_hosts() -> set[str]:
+    """`Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 를 그대로 읽습니다.
+
+    목록을 파이썬에 다시 적으면 두 곳이 어긋나므로, 허용목록의 유일한 기준은 Swift 소스입니다.
+    """
+    path = SHARED_DIR / "Models.swift"
+    if not path.exists():
+        errors.append("Shared/Models.swift 가 없습니다")
+        return set()
+    source = path.read_text(encoding="utf-8")
+    block = IMAGE_HOSTS_BLOCK.search(source)
+    if block is None:
+        errors.append("Models.swift 에서 URLLinkPolicy.imageHosts 목록을 찾지 못했습니다")
+        return set()
+    body = re.sub(r"//[^\n]*", "", block.group("body"))
+    return set(re.findall(r'"([^"\n]*)"', body))
+
+
+def check_image_hosts() -> None:
+    """데이터셋의 모든 작품 이미지 호스트가 앱 허용목록 안에 있는지.
+
+    앱은 `URLLinkPolicy.safeImageURL` 을 통과하지 못한 이미지를 조용히 버리고 '이미지를
+    불러오지 못했어요'를 띄웁니다. 데이터만 먼저 넣으면 그 작품이 빈 액자로 나오므로
+    데이터 검증 단계에서 막습니다. (수집 경계 = 허용목록, 검증 = 스킴만 확인하던 구멍)
+    """
+    hosts = swift_image_hosts()
+    if not hosts:
+        return
+
+    for host in sorted(hosts):
+        if not host or not re.fullmatch(r"[a-z0-9]([a-z0-9.-]*[a-z0-9])?", host):
+            errors.append(
+                f"URLLinkPolicy.imageHosts 항목이 호스트 형식이 아닙니다: {host!r} "
+                "(스킴·포트·대문자·경로를 넣지 않고 호스트만 적습니다)"
+            )
+
+    paths = [ROOT.parent / "daily-art.json", SHARED_DIR / "daily-art.json"]
+    checked_urls = 0
+    for path in paths:
+        if not path.exists():
+            errors.append(f"{path.relative_to(ROOT.parent)} 가 없습니다")
+            continue
+        try:
+            dataset = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            # 문법 오류는 check_dataset 이 자세히 보고합니다.
+            warnings.append(f"{path.relative_to(ROOT.parent)} 이미지 호스트 검사를 건너뜁니다: {exc}")
+            continue
+        label = path.relative_to(ROOT.parent)
+        for index, item in enumerate(dataset.get("artworks") or []):
+            image = item.get("image")
+            if not isinstance(image, dict):
+                continue
+            day = (item.get("schedule") or {}).get("day", f"artworks[{index}]")
+            for key in IMAGE_LINK_KEYS:
+                raw = image.get(key)
+                if not isinstance(raw, str) or not raw:
+                    continue
+                host = urllib.parse.urlsplit(raw).hostname or ""
+                checked_urls += 1
+                if not host:
+                    errors.append(f"{label} {day} image.{key} 에서 호스트를 읽지 못했습니다: {raw!r}")
+                elif host not in hosts:
+                    errors.append(
+                        f"{label} {day} image.{key} 호스트 `{host}` 가 URLLinkPolicy.imageHosts 에 없습니다"
+                        " (이대로 배포하면 그 작품 이미지가 표시되지 않습니다)"
+                    )
+
+    if checked_urls == 0:
+        warnings.append("데이터셋에 검사한 이미지 URL 이 없습니다 (이미지 호스트 가드가 비어 있음)")
 
 
 # ---------------------------------------------------------------- project.yml
@@ -1186,6 +1268,7 @@ def main() -> int:
     check_target_boundaries(files)
     check_main(files)
     check_dataset()
+    check_image_hosts()
     check_hardening()
     check_signing()
     check_project_yml()

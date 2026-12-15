@@ -152,6 +152,10 @@ enum URLLinkPolicy {
         "www.artic.edu",
         "commons.wikimedia.org",
         "upload.wikimedia.org",
+        // 시즌 2 — 클리블랜드 미술관 Open Access CC0 원본(`print`/`web` 축소판)
+        "openaccess-cdn.clevelandart.org",
+        // 시즌 2 — 공유마당·국립중앙박물관 자료의 1,600px 리사이즈본을 두는 자체 호스팅
+        "raw.githubusercontent.com",
     ]
 
     /// `story.references[].url` 처럼 이용자가 직접 여는 링크는 소장처·백과·신문 등

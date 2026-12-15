@@ -112,12 +112,20 @@
 | Wikimedia Commons | 파일별 (PD·CC0·CC BY-SA 등) | 파일 페이지의 Licensing 절 | `commons.wikimedia.org`, `upload.wikimedia.org` ✅ |
 | Wikisource | 원문 PD (저본·판본 확인) | 문서의 라이선스 틀(예: `{{PD-old-70}}`) | (텍스트만) |
 | Library of Congress | 연방정부 저작물, "No known restrictions" | 항목의 Rights 문구 | `commons.wikimedia.org` 경유 ✅ |
-| 국립중앙박물관·한국저작권위원회 공유마당 | 공공누리 유형별 | 자료 페이지의 공공누리 마크 | ⚠️ **허용목록에 없음 — 아래 주의** |
+| Cleveland Museum of Art | Open Access CC0 1.0 | `openaccess-api.clevelandart.org/api/artworks/{id}` 의 `share_license_status == "CC0"` | `openaccess-cdn.clevelandart.org` ✅ |
+| 국립중앙박물관·한국저작권위원회 공유마당 | 공공누리 유형별 | 자료 페이지의 공공누리 마크 | ⚠️ **원본 호스트는 목록 밖 — 아래 주의(자체 호스팅)** |
 
 > **새 소장처를 쓰려면 앱 코드를 고쳐야 합니다.** 앱은 `URLLinkPolicy.imageHosts`
-> (`ios/Shared/Models.swift`)에 있는 호스트의 이미지만 받습니다. 국립중앙박물관·공유마당 등 새 호스트를 쓰려면
-> ① 해당 해시값을 `imageHosts` 에 추가 ② 정적 검증 통과 ③ **앱 업데이트 배포** 가 함께 필요합니다.
+> (`ios/Shared/Models.swift`)에 있는 호스트의 이미지만 받습니다. 목록에 없는 새 호스트를 쓰려면
+> ① 해당 호스트값을 `imageHosts` 에 추가 ② 정적 검증 통과 ③ **앱 업데이트 배포** 가 함께 필요합니다.
 > 데이터만 먼저 넣으면 그 작품의 이미지가 표시되지 않습니다(의도된 실패 — 앱은 번들·캐시로 계속 동작).
+> 단, **`validate_project.py` 가 데이터셋의 모든 이미지 호스트를 `imageHosts` 와 대조**하므로 이런 데이터는
+> 커밋 전에 정적 검증에서 막힙니다.
+>
+> **공유마당·국립중앙박물관 자료**는 원본 호스트(`gongu.copyright.or.kr` 등) 대신 긴 변 1,600px
+> 리사이즈본을 저장소(`yunsumin94/daily-art-data`)에 올려 `raw.githubusercontent.com` 으로 받습니다
+> (2026-12-11 확정). 리사이즈는 공공누리 제1유형·CC0 자료에만 하고, 변경금지(ND) 자료는 원본 비율
+> 그대로 두며, 출처 표기는 원자료 페이지를 가리킵니다.
 > 새 호스트 없이 가려면 Wikimedia Commons 에 같은 작품의 자유 라이선스 파일이 있는지 먼저 확인합니다.
 
 ### 1.5 시즌 구성
