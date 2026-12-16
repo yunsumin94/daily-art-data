@@ -116,8 +116,62 @@ final class ArtworkResolutionTests: XCTestCase {
 
     func testDrawerEntriesIncludeTodayButNotFuture() {
         let withFuture = TestData.dataset(["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"])
-        let items = ArtworkStore.drawerEntries(in: withFuture, now: TestData.kstDate("2026-12-11"))
+        let items = ArtworkStore.drawerEntries(
+            in: withFuture,
+            now: TestData.kstDate("2026-12-11"),
+            favorites: ["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"]
+        )
         XCTAssertEqual(items.map(\.day), ["2026-12-11", "2026-12-10", "2026-12-09"])
+    }
+
+    // MARK: - 내 서랍 30점 상한 제거 (2026-12-16 ⓐ)
+
+    func testDrawerKeepsFavoritesOlderThanThePastRoomLimit() {
+        // 오늘까지 45일 — 최근 30점 밖으로 밀려난 날짜가 생기는 길이의 시즌.
+        let days = TestData.days(endingAt: "2026-12-16", count: 45)
+        let dataset = TestData.dataset(days)
+        XCTAssertGreaterThan(dataset.artworks.count, ArtworkStore.pastRoomLimit)
+
+        // 오래된 두 점(11-02, 11-03)은 최근 30점(11-17~12-16) 밖입니다.
+        let favorites: Set<String> = [days[0], days[1], days[43], days[44]]
+        let items = ArtworkStore.drawerEntries(
+            in: dataset,
+            now: TestData.kstDate("2026-12-16"),
+            favorites: favorites
+        )
+
+        XCTAssertEqual(items.map(\.day), [days[44], days[43], days[1], days[0]])
+        XCTAssertEqual(items.count, favorites.count, "내 서랍 개수는 담아 둔 날짜 수와 같아야 합니다")
+        XCTAssertTrue(
+            items.contains { $0.day == days[0] },
+            "최근 30점 밖으로 밀려난 즐겨찾기가 내 서랍에서 사라지면 안 됩니다"
+        )
+        XCTAssertFalse(items.contains { $0.day == days[10] }, "즐겨찾기하지 않은 날짜는 들어오지 않습니다")
+    }
+
+    func testPastRoomStillCapsAtThePastRoomLimit() {
+        let days = TestData.days(endingAt: "2026-12-16", count: 45)
+        let dataset = TestData.dataset(days)
+        let items = ArtworkStore.pastEntries(in: dataset, now: TestData.kstDate("2026-12-16"))
+
+        XCTAssertEqual(items.count, ArtworkStore.pastRoomLimit, "지난 전시실 '전체'는 설계대로 30점까지입니다")
+        XCTAssertEqual(items.first?.day, "2026-12-15", "지난 전시실은 오늘을 빼고 최신순입니다")
+        XCTAssertEqual(items.last?.day, "2026-11-16", "최신 30점의 마지막 날짜입니다")
+        XCTAssertFalse(items.contains { $0.day == "2026-11-02" })
+    }
+
+    func testDrawerDropsFutureEntriesEvenWhenFavorited() {
+        let withFuture = TestData.dataset(["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"])
+        let items = ArtworkStore.drawerEntries(
+            in: withFuture,
+            now: TestData.kstDate("2026-12-11"),
+            favorites: ["2026-12-13", "2026-12-12", "2026-12-11", "2026-12-10"]
+        )
+        XCTAssertEqual(
+            items.map(\.day),
+            ["2026-12-11", "2026-12-10"],
+            "오늘 이후 날짜는 즐겨찾기여도 내 서랍에 그리지 않습니다"
+        )
     }
 
     func testNeighborsWalkBetweenCollectedDays() {

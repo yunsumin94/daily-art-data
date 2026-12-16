@@ -924,12 +924,13 @@ private struct PastRoomSection: View {
 
     var body: some View {
         let past = model.pastItems
+        // 내 서랍은 이미 즐겨찾기로 걸러진 목록입니다 (오늘까지 · 상한 없음 · 2026-12-16 ⓐ)
         let drawer = model.drawerItems
         let favorites = model.favorites
-        let favoriteCount = drawer.filter { favorites.contains($0.day) }.count
+        let favoriteCount = drawer.count
         let showAll = !past.isEmpty
         let view: PastFilter = showAll ? filter : .favorites
-        let shown = view == .favorites ? drawer.filter { favorites.contains($0.day) } : past
+        let shown = view == .favorites ? drawer : past
 
         VStack(alignment: .leading, spacing: 0) {
             SectionHead(english: "Past Room", korean: "지난 전시실")

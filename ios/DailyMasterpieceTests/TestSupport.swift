@@ -68,6 +68,18 @@ enum TestData {
         }
         return date
     }
+
+    /// `last`(포함)에서 거꾸로 `count` 일치의 날짜 키 — 오름차순.
+    /// 상한·경계를 보는 테스트에서 30일보다 긴 시즌을 만들 때 씁니다.
+    static func days(endingAt last: String, count: Int) -> [String] {
+        guard count > 0, let end = KST.date(from: last) else {
+            XCTFail("날짜 범위를 만들지 못했습니다: \(last) · \(count)일")
+            return []
+        }
+        return (0..<count).reversed().compactMap { offset in
+            KST.calendar.date(byAdding: .day, value: -offset, to: end).map { KST.dayKey(from: $0) }
+        }
+    }
 }
 
 /// 번들 리소스 접근 — 테스트는 호스트 앱(DailyMasterpiece) 번들을 씁니다.
