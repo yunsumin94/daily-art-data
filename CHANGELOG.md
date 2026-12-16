@@ -10,6 +10,26 @@
 
 ## [Unreleased] — 다음
 
+### 수정 — PR #9 후속: 자체 호스팅 경로 제한·커밋 SHA 고정 (2026-12-16)
+
+`raw.githubusercontent.com` 은 GitHub 모든 사용자의 저장소 파일을 내주는 호스트라 `imageHosts` 의 호스트 전체 일치만으로는 두 번째 방어선이 되지 않습니다. 이미지 허용 범위를 이 저장소(`yunsumin94/daily-art-data`)와 커밋 SHA 로 좁힙니다. 기존 30점 데이터에는 `raw.githubusercontent.com` 이미지가 0건이라 데이터 변경·마이그레이션은 없습니다.
+
+- **`ios/Shared/Models.swift`** — `URLLinkPolicy.safeImageURL` 은 `raw.githubusercontent.com` 일 때 경로가 `/yunsumin94/daily-art-data/` 로 시작할 때만 이미지로 받습니다. 다른 사용자·저장소 경로는 거부
+- **`ios/tools/validate_project.py`** — `check_image_hosts()` 에 같은 경로 접두어 규칙과 함께, `raw.githubusercontent.com` 이미지 URL 은 `/yunsumin94/daily-art-data/<40자리 커밋 SHA>/…` 만 허용합니다. `/main/` 같은 브랜치 고정 경로는 정적 검증 실패(브랜치의 파일이 바뀌면 이미 서명된 과거 데이터셋의 그림도 바뀌므로)
+- **`ios/DailyMasterpieceTests/RemotePolicyTests.swift`** — 다른 저장소 URL(`someone-else/repo/main/x.jpg`)·유사 경로 거부와 커밋 SHA 고정 경로 허용 테스트 추가
+- 문서 — `ios/README.md`·`SECURITY.md`·`ios/docs/POLICIES_AND_SECURITY.md`·`ios/docs/CURATION_GUIDE.md` 에 경로 접두어·SHA 고정 규칙 반영
+
+### 수정 — 시즌 2 이미지 호스트 허용목록 + 데이터셋 호스트 가드 (2026-12-15)
+
+시즌 2 확정 5점 중 4점(호랑이 가족도·김홍도·정선·이인성)의 이미지가 앱의 `URLLinkPolicy.imageHosts`
+허용목록 밖이라 화면에 뜨지 않던 문제를 고칩니다. 사용자 화면·위젯 디자인·기존 30점 데이터는 그대로입니다.
+
+- **`ios/Shared/Models.swift`** — `imageHosts` 에 `openaccess-cdn.clevelandart.org`(클리블랜드 미술관 Open Access CC0 CDN), `raw.githubusercontent.com`(공유마당·국립중앙박물관 자료의 1,600px 리사이즈본 자체 호스팅) 추가. 기존 4곳은 그대로
+- **`ios/tools/validate_project.py`** — `check_image_hosts()` 신설. `Models.swift` 의 `imageHosts` 를 **파싱해 유일한 기준으로** 쓰고, 루트 `daily-art.json` 과 `ios/Shared/daily-art.json` 의 모든 `image.full`·`thumbnail`·`fallback` 호스트를 대조. 목록 밖 호스트·호스트 없는 URL·목록의 잘못된 표기(스킴·포트·대문자)는 정적 검증 실패
+- **`ios/DailyMasterpieceTests/RemotePolicyTests.swift`** — 시즌 2 두 호스트와 실제 이미지 경로(`1997.148_print.jpg`, 1,600px 리사이즈본)가 표시 대상이 되는지, 유사 호스트(`openaccess-cdn.clevelandart.org.example.com`)·공유마당 원본·비표준 포트·`http` 는 여전히 차단되는지 테스트 2개 추가
+- **실측(cURL HEAD)** — `raw.githubusercontent.com/…/main/daily-art.json` **200**(148,927 B, `text/plain`, `max-age=300`, ETag=blob SHA-256, ACAO `*`, `x-cache` MISS→HIT), `openaccess-cdn.clevelandart.org/1997.148/1997.148_print.jpg` **200**(`image/jpeg`, 1,629,071 B, `max-age=14400`, Cloudflare, `accept-ranges`·Range 206, **ACAO 없음** — 네이티브 `URLSession` 경로라 무관)
+- 문서 — `ios/README.md`·`ios/docs/POLICIES_AND_SECURITY.md` 의 호스트 표, `ios/docs/CURATION_GUIDE.md` §1.4 소장처별 표와 자체 호스팅 절차 갱신
+
 ### 수정 — 한 장 뽑기 시트가 오른쪽으로 쏠리고 닫기 버튼이 잘리던 레이아웃 (2026-12-15)
 
 - `CardDrawSheet` 의 카드 무대(`cardStage`) 프레임이 카드 폭에 `+40` 을 더한 값이라, 좌우 패딩 24 와
