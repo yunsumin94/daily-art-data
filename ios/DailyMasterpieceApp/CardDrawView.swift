@@ -62,6 +62,10 @@ struct CardDrawSheet: View {
 
                 closeButton
             }
+            // GeometryReader 는 자식을 기본 .topLeading 에 배치합니다.
+            // ZStack 크기를 화면 크기로 고정해, 내용이 화면보다 넓어져도
+            // 오른쪽으로 밀리거나 닫기 버튼이 잘리지 않게 합니다.
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .preferredColorScheme(.light)
         .onAppear { preparePool() }
@@ -105,7 +109,10 @@ struct CardDrawSheet: View {
                 emptyDeck(width: width, height: height)
             }
         }
-        .frame(width: width + 40, height: height + 26)
+        // 프레임은 카드 크기와 정확히 맞춥니다. 겹친 뒷카드의 offset·회전은 프레임 밖으로
+        // 자연스럽게 그려지고, cardWidth = min(318, 화면폭 - 64) 이므로 좌우 32pt 여백 안에 들어옵니다.
+        // (+40 을 두면 VStack 최소 너비가 화면을 넘어 시트 전체가 오른쪽으로 쏠립니다.)
+        .frame(width: width, height: height)
     }
 
     private func deck(width: CGFloat, height: CGFloat) -> some View {

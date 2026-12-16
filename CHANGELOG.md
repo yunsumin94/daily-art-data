@@ -30,6 +30,15 @@
 - **실측(cURL HEAD)** — `raw.githubusercontent.com/…/main/daily-art.json` **200**(148,927 B, `text/plain`, `max-age=300`, ETag=blob SHA-256, ACAO `*`, `x-cache` MISS→HIT), `openaccess-cdn.clevelandart.org/1997.148/1997.148_print.jpg` **200**(`image/jpeg`, 1,629,071 B, `max-age=14400`, Cloudflare, `accept-ranges`·Range 206, **ACAO 없음** — 네이티브 `URLSession` 경로라 무관)
 - 문서 — `ios/README.md`·`ios/docs/POLICIES_AND_SECURITY.md` 의 호스트 표, `ios/docs/CURATION_GUIDE.md` §1.4 소장처별 표와 자체 호스팅 절차 갱신
 
+### 수정 — 한 장 뽑기 시트가 오른쪽으로 쏠리고 닫기 버튼이 잘리던 레이아웃 (2026-12-15)
+
+- `CardDrawSheet` 의 카드 무대(`cardStage`) 프레임이 카드 폭에 `+40` 을 더한 값이라, 좌우 패딩 24 와
+  합쳐 `VStack` 최소 폭이 **399pt** 가 됐습니다(iPhone 13 mini 화면 375pt). `GeometryReader` 는 자식을
+  `.topLeading` 에 두므로 넘친 24pt 만큼 내용이 오른쪽으로 밀리고 X 닫기 버튼이 화면 끝에서 잘렸습니다.
+- 무대 프레임을 카드 크기와 정확히 맞추고(`.frame(width: height:)`), 바깥 `ZStack` 폭·높이를 `proxy`
+  크기로 고정해 어떤 기기 폭에서도 내용이 화면을 넘지 않게 했습니다. 겹친 뒷카드의 offset·회전은
+  프레임 밖으로 그려지며 좌우 여백(32pt) 안에 들어옵니다. 화면 배치·동작·카피는 그대로입니다.
+
 ### 테스트 · CI — XCTest 단위 테스트 + GitHub Actions (2026-12-13)
 
 `xcodebuild test` 로 도는 단위 테스트 타깃과 PR 마다 도는 CI 를 넣었습니다. 앱 화면·위젯 디자인과
