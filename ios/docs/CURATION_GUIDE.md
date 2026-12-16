@@ -124,7 +124,12 @@
 >
 > **공유마당·국립중앙박물관 자료**는 원본 호스트(`gongu.copyright.or.kr` 등) 대신 긴 변 1,600px
 > 리사이즈본을 저장소(`yunsumin94/daily-art-data`)에 올려 `raw.githubusercontent.com` 으로 받습니다
-> (2026-12-11 확정). 리사이즈는 공공누리 제1유형·CC0 자료에만 하고, 변경금지(ND) 자료는 원본 비율
+> (2026-12-11 확정). 앱은 `raw.githubusercontent.com` 중에서도 이 저장소 경로
+> (`/yunsumin94/daily-art-data/`) 아래만 이미지로 받고, URL 은
+> `https://raw.githubusercontent.com/yunsumin94/daily-art-data/<40자리 커밋 SHA>/images/…` 처럼
+> **커밋 SHA 로 고정**합니다. `/main/` 같은 브랜치 경로는 파일이 나중에 바뀌면 이미 서명된 과거
+> 데이터셋의 그림도 바뀌므로 정적 검증에서 거부됩니다(2026-12-16).
+> 리사이즈는 공공누리 제1유형·CC0 자료에만 하고, 변경금지(ND) 자료는 원본 비율
 > 그대로 두며, 출처 표기는 원자료 페이지를 가리킵니다.
 > 새 호스트 없이 가려면 Wikimedia Commons 에 같은 작품의 자유 라이선스 파일이 있는지 먼저 확인합니다.
 
@@ -229,7 +234,8 @@
 - `image` 객체는 `full`·`thumbnail`·`fallback` 세 URL 을 가집니다. `thumbnail` 은 목록·위젯용,
   `full` 은 액자·라이트박스용, `fallback` 은 앞의 둘이 실패했을 때 쓸 마지막 URL(보통 `thumbnail` 과 같은 축소판)입니다.
 - 모든 이미지 URL 은 **`https`** 이고 호스트가 `URLLinkPolicy.imageHosts` 안에 있어야 합니다. 하나라도
-  어긋나면 이미지가 표시되지 않습니다.
+  어긋나면 이미지가 표시되지 않습니다. `raw.githubusercontent.com` URL 은 `/yunsumin94/daily-art-data/`
+  경로이면서 `/yunsumin94/daily-art-data/<40자리 커밋 SHA>/…` 로 고정해야 합니다(브랜치 경로 금지).
 - `image.dominant_color` 는 `#RRGGBB` 형식, `image.focal_point` 는 `[x, y]` 두 값(0~1)입니다. 작품의
   중심(얼굴·주제)이 화면 가운데 오도록 잡습니다.
 - `image.credit` 은 `소장처 — 라이선스` 형태로 화면 하단에 그대로 나옵니다.

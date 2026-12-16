@@ -10,6 +10,15 @@
 
 ## [Unreleased] — 다음
 
+### 수정 — PR #9 후속: 자체 호스팅 경로 제한·커밋 SHA 고정 (2026-12-16)
+
+`raw.githubusercontent.com` 은 GitHub 모든 사용자의 저장소 파일을 내주는 호스트라 `imageHosts` 의 호스트 전체 일치만으로는 두 번째 방어선이 되지 않습니다. 이미지 허용 범위를 이 저장소(`yunsumin94/daily-art-data`)와 커밋 SHA 로 좁힙니다. 기존 30점 데이터에는 `raw.githubusercontent.com` 이미지가 0건이라 데이터 변경·마이그레이션은 없습니다.
+
+- **`ios/Shared/Models.swift`** — `URLLinkPolicy.safeImageURL` 은 `raw.githubusercontent.com` 일 때 경로가 `/yunsumin94/daily-art-data/` 로 시작할 때만 이미지로 받습니다. 다른 사용자·저장소 경로는 거부
+- **`ios/tools/validate_project.py`** — `check_image_hosts()` 에 같은 경로 접두어 규칙과 함께, `raw.githubusercontent.com` 이미지 URL 은 `/yunsumin94/daily-art-data/<40자리 커밋 SHA>/…` 만 허용합니다. `/main/` 같은 브랜치 고정 경로는 정적 검증 실패(브랜치의 파일이 바뀌면 이미 서명된 과거 데이터셋의 그림도 바뀌므로)
+- **`ios/DailyMasterpieceTests/RemotePolicyTests.swift`** — 다른 저장소 URL(`someone-else/repo/main/x.jpg`)·유사 경로 거부와 커밋 SHA 고정 경로 허용 테스트 추가
+- 문서 — `ios/README.md`·`SECURITY.md`·`ios/docs/POLICIES_AND_SECURITY.md`·`ios/docs/CURATION_GUIDE.md` 에 경로 접두어·SHA 고정 규칙 반영
+
 ### 수정 — 시즌 2 이미지 호스트 허용목록 + 데이터셋 호스트 가드 (2026-12-15)
 
 시즌 2 확정 5점 중 4점(호랑이 가족도·김홍도·정선·이인성)의 이미지가 앱의 `URLLinkPolicy.imageHosts`

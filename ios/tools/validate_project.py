@@ -399,6 +399,23 @@ IMAGE_HOSTS_BLOCK = re.compile(
     re.S,
 )
 IMAGE_LINK_KEYS = ("full", "thumbnail", "fallback")
+RAW_IMAGE_HOST = "raw.githubusercontent.com"
+RAW_IMAGE_PATH_PREFIX = "/yunsumin94/daily-art-data/"
+# GitHub 의 브랜치(`/main/`)는 나중에 내용이 바뀔 수 있어 이미 서명된 과거 데이터셋의 그림도
+# 함께 바뀝니다. `raw.githubusercontent.com` 이미지 URL 은 40자리 커밋 SHA 로 고정합니다.
+RAW_IMAGE_PINNED_PATH = re.compile(r"^/yunsumin94/daily-art-data/[0-9a-fA-F]{40}/.+")
+
+
+def raw_image_path_error(path: str) -> str | None:
+    """`raw.githubusercontent.com` 이미지 경로가 저장소·커밋 SHA 규칙에 맞는지 봅니다."""
+    if not path.startswith(RAW_IMAGE_PATH_PREFIX):
+        return f"경로가 `{RAW_IMAGE_PATH_PREFIX}` 로 시작하지 않습니다"
+    if not RAW_IMAGE_PINNED_PATH.fullmatch(path):
+        return (
+            "브랜치 경로 대신 40자리 커밋 SHA 로 고정해야 합니다 "
+            f"(`{RAW_IMAGE_PATH_PREFIX}<40자리 커밋 SHA>/…`)"
+        )
+    return None
 
 
 def swift_image_hosts() -> set[str]:
@@ -425,6 +442,10 @@ def check_image_hosts() -> None:
     앱은 `URLLinkPolicy.safeImageURL` 을 통과하지 못한 이미지를 조용히 버리고 '이미지를
     불러오지 못했어요'를 띄웁니다. 데이터만 먼저 넣으면 그 작품이 빈 액자로 나오므로
     데이터 검증 단계에서 막습니다. (수집 경계 = 허용목록, 검증 = 스킴만 확인하던 구멍)
+
+    `raw.githubusercontent.com` 은 GitHub 전체 저장소를 내주는 호스트라 호스트 일치만으로는
+    충분하지 않습니다. 이 저장소(`/yunsumin94/daily-art-data/`) 경로이면서 40자리 커밋 SHA 로
+    고정된 경로만 허용합니다(브랜치 경로는 나중에 내용이 바뀔 수 있음).
     """
     hosts = swift_image_hosts()
     if not hosts:
@@ -459,7 +480,8 @@ def check_image_hosts() -> None:
                 raw = image.get(key)
                 if not isinstance(raw, str) or not raw:
                     continue
-                host = urllib.parse.urlsplit(raw).hostname or ""
+                parts = urllib.parse.urlsplit(raw)
+                host = parts.hostname or ""
                 checked_urls += 1
                 if not host:
                     errors.append(f"{label} {day} image.{key} 에서 호스트를 읽지 못했습니다: {raw!r}")
@@ -468,6 +490,12 @@ def check_image_hosts() -> None:
                         f"{label} {day} image.{key} 호스트 `{host}` 가 URLLinkPolicy.imageHosts 에 없습니다"
                         " (이대로 배포하면 그 작품 이미지가 표시되지 않습니다)"
                     )
+                elif host == RAW_IMAGE_HOST:
+                    violation = raw_image_path_error(parts.path)
+                    if violation:
+                        errors.append(
+                            f"{label} {day} image.{key} {RAW_IMAGE_HOST} {violation}: {raw!r}"
+                        )
 
     if checked_urls == 0:
         warnings.append("데이터셋에 검사한 이미지 URL 이 없습니다 (이미지 호스트 가드가 비어 있음)")

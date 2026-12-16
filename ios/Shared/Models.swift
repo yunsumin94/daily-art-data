@@ -175,9 +175,20 @@ enum URLLinkPolicy {
         return url
     }
 
+    /// `raw.githubusercontent.com` 은 GitHub 전체 저장소의 파일을 내주는 호스트라
+    /// 이미지로는 자체 호스팅 저장소(`yunsumin94/daily-art-data`) 경로 아래만 받습니다.
+    static let rawImagePathPrefix = "/yunsumin94/daily-art-data/"
+
     /// 작품 이미지 전용 — `https` + 이미지 호스트 허용목록.
+    /// `raw.githubusercontent.com` 은 호스트 전체가 아니라 이 저장소 경로 아래만 통과합니다.
+    /// (브랜치 대신 커밋 SHA 고정 규칙은 데이터 검증 `validate_project.py` 가 강제합니다)
     static func safeImageURL(_ raw: String?) -> URL? {
-        safeHTTPS(raw, hosts: imageHosts)
+        guard let url = safeHTTPS(raw, hosts: imageHosts) else { return nil }
+        if url.host?.lowercased() == "raw.githubusercontent.com",
+           !url.path.hasPrefix(rawImagePathPrefix) {
+            return nil
+        }
+        return url
     }
 
     /// `#RRGGBB` 색상 표기인지. (원격 색상 문자열을 그대로 UI 에 넘기지 않기 위함)

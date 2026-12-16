@@ -42,13 +42,16 @@
 | 이미지 크기 | `ImageFetchPolicy.maxBytes` / `maxPixels` | 12 MiB / 40,000,000 px (디코드 전 헤더로 확인) |
 | 이미지 디코드 | `maxPixelSize` | 2,048 px 썸네일(ImageIO), 원본 전체 디코드 회피 |
 | 이미지 캐시 | `diskLimitBytes` / `memoryCostLimit` | 디스크 200 MiB(오래된 순 정리) / 메모리 64 MiB·24장 |
-| 이미지 호스트 | `URLLinkPolicy.imageHosts` | `images.metmuseum.org`, `www.artic.edu`, `commons.wikimedia.org`, `upload.wikimedia.org`, `openaccess-cdn.clevelandart.org`(클리블랜드 CC0 CDN), `raw.githubusercontent.com`(1,600px 리사이즈본 자체 호스팅) |
+| 이미지 호스트 | `URLLinkPolicy.imageHosts` | `images.metmuseum.org`, `www.artic.edu`, `commons.wikimedia.org`, `upload.wikimedia.org`, `openaccess-cdn.clevelandart.org`(클리블랜드 CC0 CDN), `raw.githubusercontent.com`(1,600px 리사이즈본 자체 호스팅 — `/yunsumin94/daily-art-data/` 경로만, 데이터셋 URL 은 40자리 커밋 SHA 고정) |
 | 외부 링크 | `URLLinkPolicy.safeHTTPS` | `https`만, 길이 2,048자, 자격증명 거부, 포트는 443만 |
 | ATS | `project.yml`·Swift 소스 | `NSAllowsArbitraryLoads`·`NSExceptionDomains` 없음, 평문 `http://` 리터럴 0건 |
 | Pages | `docs/index.html`·`docs/privacy.html` | CSP `default-src 'none'`(+`style-src`/`img-src 'self'`), `<script>` 0, 인라인 핸들러 0, `no-referrer` |
 
 이미지 URL 은 데이터 검증에서 `https` 스킴을, 표시 단계에서 호스트 허용목록을 통과해야 합니다. 허용목록에
-없는 소장처를 추가하면 이미지가 표시되지 않습니다 — 의도된 실패입니다.
+없는 소장처를 추가하면 이미지가 표시되지 않습니다 — 의도된 실패입니다. `raw.githubusercontent.com` 은
+GitHub 전체 저장소를 내주므로 호스트 일치만으로는 부족합니다 — 앱은 자체 호스팅 저장소 경로
+(`/yunsumin94/daily-art-data/`) 아래만 받고, 데이터셋에 넣는 이미지 URL 은 브랜치(`/main/`) 대신
+40자리 커밋 SHA 로 고정합니다(정적 검증이 강제).
 
 ### P1 — 검증·저장 계층
 
