@@ -289,14 +289,25 @@ enum ArtworkStore {
         return Array(items.sorted { $0.day > $1.day }.prefix(limit))
     }
 
-    /// 내 서랍: 오늘 작품까지 포함, 미래 날짜만 제외. 최신순.
-    static func drawerEntries(in dataset: Dataset, now: Date = Date(), limit: Int = ArtworkStore.pastRoomLimit) -> [PastItem] {
+    /// 오늘 작품까지 포함해 미래 날짜만 제외한 모든 항목, 최신순. 상한 없음.
+    /// (내 서랍의 모집단이자, 지난 작품이 하나도 없을 때 한 장 뽑기 풀의 마지막 폴백)
+    static func entriesUpToToday(in dataset: Dataset, now: Date = Date()) -> [PastItem] {
         let todayKey = KST.dayKey(from: now)
         let items = dataset.artworks.enumerated().compactMap { index, entry -> PastItem? in
             guard KST.dayDiff(from: entry.day, to: todayKey) >= 0 else { return nil }
             return PastItem(entry: entry, index: index, day: entry.day)
         }
-        return Array(items.sorted { $0.day > $1.day }.prefix(limit))
+        return items.sorted { $0.day > $1.day }
+    }
+
+    /// 내 서랍: 오늘 작품까지 중 즐겨찾기한 날짜만, 최신순. **상한 없음**.
+    ///
+    /// 2026-12-16 (ⓐ) — 예전에는 `pastRoomLimit`(30)을 즐겨찾기 필터보다 먼저 적용해,
+    /// 최근 30점 밖으로 밀려난 날짜의 즐겨찾기가 지난 전시실 '내 서랍' 탭과 개수에서 사라졌습니다.
+    /// 이제 오늘까지 작품을 먼저 즐겨찾기로 거르고 상한을 두지 않습니다.
+    /// (지난 전시실 '전체' 목록 `pastEntries` 는 설계대로 `pastRoomLimit` 을 지킵니다)
+    static func drawerEntries(in dataset: Dataset, now: Date = Date(), favorites: Set<String>) -> [PastItem] {
+        entriesUpToToday(in: dataset, now: now).filter { favorites.contains($0.day) }
     }
 
     /// 지난 작품 화면의 앞뒤 날짜. 미래(오늘 이후)는 링크하지 않습니다.

@@ -10,6 +10,22 @@
 
 ## [Unreleased] — 다음
 
+### 수정 — 내 서랍은 30점 상한 없이 (2026-12-16, 12/16 데일리 디벨롭 제안 2 ⓐ)
+
+지난 전시실의 “내 서랍” 탭은 `drawerEntries` 를 즐겨찾기로 다시 거른 목록이었고, 그 앞에 `pastRoomLimit`(**30**)이
+먼저 적용되었습니다. 그래서 시즌이 30일을 넘기면 **최근 30점 밖으로 밀려난 날짜의 즐겨찾기가 목록과 개수에서
+사라졌습니다**. 상한을 즐겨찾기 필터 뒤로 옮기고 없앴습니다.
+
+- **`ArtworkStore.drawerEntries(in:now:favorites:)`** — 오늘까지 작품 중 즐겨찾기한 날짜만, 최신순, **상한 없음**.
+  이제 오래 전에 담아 둔 작품도 내 서랍에 그대로 남고, 탭의 숫자도 담아 둔 수와 같습니다.
+  미래(오늘 이후) 날짜는 즐겨찾기여도 그리지 않습니다.
+- **`ArtworkStore.entriesUpToToday(in:now:)`** — 오늘까지의 모든 작품(즐겨찾기 무관, 상한 없음). 한 장 뽑기 풀이
+  비었을 때의 폴백은 이걸 쓰도록 바꿈(내 서랍이 이제 즐겨찾기만 돌려주므로).
+- **`pastEntries`(지난 전시실 ‘전체’)** — 설계대로 `pastRoomLimit` 30점 유지. 화면·위젯 디자인 변화 없음.
+- **`DailyArtModel.drawerItems`·`PastRoomSection`** — 이미 걸러진 목록을 그대로 쓰도록 정리(중복 필터 제거).
+- **`ArtworkStoreTests`** — 3종 추가: 45일 시즌에서 30점 밖 즐겨찾기가 내 서랍에 남는지(개수 포함),
+  `pastEntries` 가 여전히 30점인지, 오늘 이후 날짜가 즐겨찾기여도 빠지는지. `TestData.days(endingAt:count:)` 도우미 추가.
+
 ### 수정 — PR #9 후속: 자체 호스팅 경로 제한·커밋 SHA 고정 (2026-12-16)
 
 `raw.githubusercontent.com` 은 GitHub 모든 사용자의 저장소 파일을 내주는 호스트라 `imageHosts` 의 호스트 전체 일치만으로는 두 번째 방어선이 되지 않습니다. 이미지 허용 범위를 이 저장소(`yunsumin94/daily-art-data`)와 커밋 SHA 로 좁힙니다. 기존 30점 데이터에는 `raw.githubusercontent.com` 이미지가 0건이라 데이터 변경·마이그레이션은 없습니다.

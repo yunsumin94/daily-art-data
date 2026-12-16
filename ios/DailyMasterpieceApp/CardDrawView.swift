@@ -286,7 +286,9 @@ struct CardDrawSheet: View {
 
     private func preparePool() {
         var items = model.pastItems
-        if items.isEmpty { items = model.drawerItems }
+        // 지난 작품이 아직 없으면(오늘 작품만 있는 경우) 오늘까지의 모든 작품으로 뽑습니다.
+        // (내 서랍은 이제 즐겨찾기만 돌려주므로 폴백으로 쓰지 않습니다 — 2026-12-16 ⓐ)
+        if items.isEmpty { items = ArtworkStore.entriesUpToToday(in: model.dataset, now: Date()) }
         pool = items.shuffled()
         cursor = 0
         drawn = nil

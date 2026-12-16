@@ -82,8 +82,9 @@ final class DailyArtModel: ObservableObject {
         ArtworkStore.pastEntries(in: dataset, now: Date(), limit: ArtworkStore.pastRoomLimit)
     }
 
+    /// 내 서랍 — 오늘까지 즐겨찾기한 작품 전부, 최신순. (상한 없음 · 2026-12-16 ⓐ)
     var drawerItems: [PastItem] {
-        ArtworkStore.drawerEntries(in: dataset, now: Date(), limit: ArtworkStore.pastRoomLimit)
+        ArtworkStore.drawerEntries(in: dataset, now: Date(), favorites: favorites)
     }
 
     func neighbors(of day: String) -> (prev: String?, next: String?) {
