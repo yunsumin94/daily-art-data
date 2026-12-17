@@ -116,15 +116,21 @@ struct DailyArtWidgetView: View {
     var body: some View {
         // iOS 18 이상에서만 색조(렌더링) 모드를 읽습니다. iOS 17 이하와 .fullColor 는
         // 1안 오리지널 카드를 한 픽셀도 바꾸지 않고 그대로 그립니다.
-        if #available(iOS 18.0, *) {
-            HoyAdaptiveWidget(entry: entry)
-        } else {
-            HoyWidgetCard(entry: entry)
-                .widgetURL(URL(string: "dailyart://day/\(entry.dayKey)"))
-                .containerBackground(for: .widget) {
-                    Palette.hoyCream
-                }
+        Group {
+            if #available(iOS 18.0, *) {
+                HoyAdaptiveWidget(entry: entry)
+            } else {
+                HoyWidgetCard(entry: entry)
+                    .widgetURL(URL(string: "dailyart://day/\(entry.dayKey)"))
+                    .containerBackground(for: .widget) {
+                        Palette.hoyCream
+                    }
+            }
         }
+        // 1안 오리지널(2026-12-06 확정)은 위젯 폭에 맞춰 글자 크기를 직접 정하는 그림 사양입니다.
+        // 앱 글꼴이 Dynamic Type 을 따르게 되면서(12/17) 위젯 글자까지 같이 커지면
+        // 카드·테이프·미니 액자 좌표를 벗어나므로, 위젯 안은 기본 크기(Large)로 고정합니다.
+        .dynamicTypeSize(.large)
     }
 }
 

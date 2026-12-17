@@ -763,8 +763,92 @@ def check_info_sheet() -> None:
 
     content_path = APP_DIR / "ContentView.swift"
     content_source = content_path.read_text(encoding="utf-8")
-    if "InfoSheetView()" not in content_source or "onOpenInfo" not in content_source:
+    if "InfoSheetView(" not in content_source or "onOpenInfo" not in content_source:
         errors.append("ContentView 에 정보 · 출처 원칙 시트 진입점이 없습니다")
+
+
+def check_accessibility() -> None:
+    """접근성·위젯 안내 (12/17 데일리 디벨롭 · 접근성 ①② 와 제안 2)
+
+    화면을 키우거나 동작 줄이기를 쓸 때의 약속이 코드에서 빠지지 않았는지 확인합니다.
+    ① 한 장 뽑기 시트도 동작 줄이기를 따릅니다(CardDeckReveal 만 따르면 반쪽).
+    ② 글꼴은 `relativeTo:`/`UIFontMetrics` 로 Dynamic Type 을 따릅니다.
+    ③ 첫 카드 뒤 위젯 안내는 부드러운 문구·1회 플래그·iOS 14.0+ 조회 API 를 지킵니다.
+    """
+    theme = (SHARED_DIR / "DailyArtTheme.swift").read_text(encoding="utf-8")
+    for label, needle in {
+        "이름 있는 글꼴 relativeTo": "size: size, relativeTo: style",
+        "시스템 글꼴 UIFontMetrics": "UIFontMetrics(forTextStyle:",
+        "글자 크기 계산": "scaledValue(for: size",
+    }.items():
+        if needle not in theme:
+            errors.append(f"Dynamic Type 누락 — {label}")
+
+    card = APP_DIR / "CardDrawView.swift"
+    card_source = card.read_text(encoding="utf-8")
+    reduce_motion = card_source.count("@Environment(\\.accessibilityReduceMotion) private var reduceMotion")
+    if reduce_motion < 2:
+        errors.append(
+            "동작 줄이기 누적 — CardDrawView.swift 에 `accessibilityReduceMotion` 선언이 "
+            f"{reduce_motion}개뿐입니다 (CardDeckReveal·CardDrawSheet 둘 다 필요)"
+        )
+    if "if reduceMotion {" not in card_source:
+        errors.append("한 장 뽑기 시트의 동작 줄이기 분기(if reduceMotion)가 없습니다")
+
+    sheet = APP_DIR / "InfoSheetView.swift"
+    sheet_source = sheet.read_text(encoding="utf-8")
+    for label, needle in {
+        "홈 화면 위젯 절": "홈 화면 위젯",
+        "섹션 이동 값": "case widgets",
+        "위젯 절 앵커": ".id(InfoSheetAnchor.widgets)",
+    }.items():
+        if needle not in sheet_source:
+            errors.append(f"정보 시트 위젯 안내 누락 — {label}")
+
+    guide = APP_DIR / "WidgetGuide.swift"
+    if not guide.exists():
+        errors.append("WidgetGuide.swift 가 없습니다 (홈 화면 위젯 안내 규칙)")
+    else:
+        guide_source = guide.read_text(encoding="utf-8")
+        for label, needle in {
+            "위젯 구성 조회": "getCurrentConfigurations",
+            "안내 규칙": "shouldOffer(presence:",
+            "1회 플래그 키": '"dailyart.widgetGuideShown"',
+            "위젯 종류": '"DailyMasterpieceWidget"',
+        }.items():
+            if needle not in guide_source:
+                errors.append(f"WidgetGuide 누락 — {label}")
+        if "iOS 14.0+" not in guide_source:
+            warnings.append("WidgetGuide.swift 주석에 API 지원 버전(iOS 14.0+) 표기가 없습니다")
+
+    prompt = APP_DIR / "WidgetGuidePrompt.swift"
+    if not prompt.exists():
+        errors.append("WidgetGuidePrompt.swift 가 없습니다 (첫 카드 뒤 위젯 안내)")
+    else:
+        prompt_source = prompt.read_text(encoding="utf-8")
+        for label, needle in {
+            "부드러운 문구": "설치된 위젯을 확인하지 못했어요.",
+            "방법 보기 버튼": "위젯 추가하는 방법",
+            "쉬운 닫기": "괜찮아요",
+        }.items():
+            if needle not in prompt_source:
+                errors.append(f"WidgetGuidePrompt 누락 — {label}")
+
+    content = APP_DIR / "ContentView.swift"
+    content_source = content.read_text(encoding="utf-8")
+    for label, needle in {
+        "첫 카드 뒤 안내": "WidgetGuidePrompt(",
+        "안내 노출 판단": "revealWidgetGuide",
+        "위젯 절로 열기": "onOpenWidgetGuide",
+    }.items():
+        if needle not in content_source:
+            errors.append(f"ContentView 위젯 안내 누락 — {label}")
+
+    # 1안 위젯은 폭에 맞춰 글자 크기를 직접 정하는 그림 사양입니다. 앱 글꼴이 Dynamic Type 을 따르면
+    # 위젯 글자도 커져 카드·테이프 좌표를 벋어나므로, 위젯 안은 기본 크기로 고정되어 있어야 합니다.
+    widget = WIDGET_DIR / "DailyMasterpieceWidget.swift"
+    if widget.exists() and ".dynamicTypeSize(.large)" not in widget.read_text(encoding="utf-8"):
+        errors.append("1안 위젯이 글자 크기를 기본(Large)으로 고정하지 않습니다")
 
 
 def check_pages() -> None:
@@ -1304,6 +1388,7 @@ def main() -> int:
     check_widget_design()
     check_app_screens()
     check_info_sheet()
+    check_accessibility()
     check_pages()
     check_app_icon()
     check_privacy_manifests()

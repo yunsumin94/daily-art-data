@@ -297,6 +297,7 @@ full → thumbnail → fallback → ImageFailureView
 | --- | --- | --- | --- |
 | UserDefaults | `dailyart.favorites` | 날짜 키 배열 (정렬·중복 없음) | 사용자가 별을 해제할 때 즉시 / 앱 삭제 |
 | UserDefaults | `dailyart.drawnDay` | 마지막으로 카드를 뽑은 날짜 키 1개 | 다음 날 다른 날짜로 덮임 / 앱 삭제 |
+| UserDefaults (앱 전용, App Group 아님) | `dailyart.widgetGuideShown` | 홈 화면 위젯 안내를 한 번 보여 주었는지(`true`) | 앱 삭제 |
 | 파일 | `Library/Caches/dailyart/daily-art.cache.json` | 검증된 데이터셋 | iOS 저장 공간 정리 / 검증 실패 시 / 앱 삭제 |
 | 파일 | `Caches/Artworks/<sha256>.img` | 내려받은 이미지 원본 | 200 MiB 초과 시 오래된 순 / 앱 삭제 |
 
@@ -316,3 +317,34 @@ full → thumbnail → fallback → ImageFailureView
 - 시즌 종료 `시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요`
 - 원격 URL, 딥링크 스킴 `dailyart`, App Group `group.com.dailyart.masterpiece`
 - 위젯 문구 `A new piece has arrived`, `haru han jeom`, `NO. `, 장르별 도착 문구(`Genre.arrivalMain`)
+- 위젯 안내 `홈 화면 위젯`, `설치된 위젯을 확인하지 못했어요.` (`check_accessibility`)
+
+---
+
+## 10. 홈 화면 위젯 안내 (12/17 데일리 디벨롭 제안 2)
+
+앱의 첫 화면이 위젯인데 앱 안에는 위젯 설명이 없었습니다. 두 자리로 나누어 안내합니다.
+
+1. **정보 · 출처 원칙 시트의 `홈 화면 위젯` 절** — 언제든 다시 볼 수 있는 정본입니다.
+   홈 화면 길게 누르기 → `＋` → “하루 한 점” → Small/Medium/Large, 옮기기·지우기, 알림 권한과 별개,
+   iOS 18 색조 모드까지 네 줄.
+2. **첫 카드 뒤 한 줄 안내 (`WidgetGuidePrompt`)** — 선택형이고 한 번만 뜨는 안내입니다.
+
+### 10.1 언제 뜨는가 (`WidgetGuideDecision.shouldOffer`)
+
+| 조건 | 결과 |
+| --- | --- |
+| 아직 안내한 적 없음 + 조회 성공 & 목록에 이 앱 위젯이 없음(`.notFound`) | 안내를 띄웁니다 |
+| 위젯이 이미 홈 화면에 있음(`.installed`) | 띄우지 않습니다 |
+| 조회 실패(`.unknown`) | 띄우지 않습니다 — ‘없다’가 아니라 ‘알 수 없다’입니다 |
+| `dailyart.widgetGuideShown == true` | 띄우지 않습니다 (다시 뜨지 않음) |
+
+- 조회는 `WidgetCenter.shared.getCurrentConfigurations(_:)` (**iOS 14.0+**) 를 `withCheckedContinuation` 으로 감싸
+  비동기로 합니다. OS 분기가 필요 없고, 오류·빈 배열만 안전하게 처리합니다.
+- **빈 배열을 ‘위젯 미설치’로 단정하지 않습니다.** 구성 목록은 기기 상태에 따라 비어 보일 수 있어,
+  문구는 “설치된 위젯을 확인하지 못했어요”로 두고 [위젯 추가하는 방법] / [괜찮아요] 로만 묻습니다.
+- 오늘 작품(오늘·지난 날짜 아님)에서, 카드를 뽑아 작품이 드러난 뒤 알림 제안보다 한 박자 늦게 뜹니다
+  (`revealWidgetGuide`).
+- 두 버튼 모두 `dismissWidgetGuide()` 를 지나 `markShown()` 으로 플래그를 남기고 닫힙니다.
+  [위젯 추가하는 방법] 은 정보 시트를 `홈 화면 위젯` 절까지 내려서 엽니다(`InfoSheetView(initialSection: .widgets)`).
+- 1안 위젯 디자인·데이터·타임라인과 알림 정책은 바꾸지 않습니다.

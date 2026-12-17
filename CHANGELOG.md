@@ -10,6 +10,47 @@
 
 ## [Unreleased] — 다음
 
+### 추가 — 앱 안의 홈 화면 위젯 안내 (2026-12-17, 12/17 데일리 디벨롭 제안 2 · GPT 리뷰 반영)
+
+앱의 첫 화면이 위젯인데 앱 안에는 위젯 설명이 한 줄도 없었습니다. 두 자리로 나누어 안내합니다.
+위젯 1안 오리지널 디자인·데이터·타임라인과 알림 정책은 건드리지 않았습니다.
+
+- **`InfoSheetView` — `Widget · 홈 화면 위젯` 절** (④, 알림 절 앞) — 홈 화면 길게 누르기 → `＋` → “하루 한 점” →
+  Small/Medium/Large, 옮기기·지우기, 알림 권한과 별개, iOS 18 색조 모드를 네 줄로. 위젯 안내에서 들어오면
+  `InfoSheetView(initialSection: .widgets)` 로 이 절까지 바로 스크롤합니다(`ScrollViewReader`)
+- **`WidgetGuidePrompt`** (새 파일) — 첫 카드를 뽑아 작품이 드러난 자리에서 한 번, 선택형으로 권합니다.
+  `홈 화면에 위젯을 추가해 매일 한 점을 만나 보세요.` · `[위젯 추가하는 방법]` / `[괜찮아요]`
+- **`WidgetGuide`** (새 파일) — `WidgetCenter.shared.getCurrentConfigurations(_:)`(**iOS 14.0+**)를
+  `withCheckedContinuation` 으로 감싸 비동기 조회. 결과는 `.installed` / `.notFound` / `.unknown` 세 갈래
+- **GPT 리뷰 반영 — 단정하지 않는 문구**: 빈 배열을 ‘위젯 미설치’로 단정하지 않고
+  `설치된 위젯을 확인하지 못했어요.` 로 두었습니다. 조회가 실패하면(`.unknown`) 아무것도 띄우지 않습니다
+- **쉽게 닫히고 다시 뜨지 않음**: 두 버튼 모두 `UserDefaults` 플래그(`dailyart.widgetGuideShown`)를 남기고,
+  `WidgetGuideDecision.shouldOffer` 가 ① 안내한 적 없음 ② 위젯이 확인되지 않음 두 조건을 함께 봅니다
+- **`WidgetGuideTests`** — 네 경우(빈 결과·이미 설치·조회 실패·1회 안내 뒤)와 위젯 `kind` 일치
+
+### 접근성 — 한 장 뽑기 시트 동작 줄이기 + 핵심 화면 Dynamic Type (2026-12-17, 12/17 GPT 리뷰)
+
+- **① `CardDrawSheet` 도 `accessibilityReduceMotion` 을 따릅니다** — 오늘의 카드(`CardDeckReveal`)만 따르고
+  지난 작품 한 장 뽑기 시트는 카드가 날아가고 뒤집혔습니다. 켜져 있으면 카드 비행·뒤집기·스냅백 스프링·
+  버튼 페이드 없이 곧바로 작품 앞면을 보여 줍니다(햅틱·결과는 그대로)
+- **② `Typography` 가 Dynamic Type 을 따릅니다** — 이름 있는 글꼴은 `Font.custom(_, size:, relativeTo:)`,
+  시스템 글꼴은 `UIFontMetrics`. 기본 `relativeTo` 는 `.body` 라 **기본 글자 크기에서는 이전과 같은 크기**입니다
+- 넘침 방지 — 마스트헤드 장르/날짜는 `ViewThatFits`(한 줄에 안 들어가면 두 줄), 섹션 헤더·라벨은 줄바꿈,
+  작품 정보 라벨 열(84pt)·지난 전시실 날짜/장르 열(74/40pt)은 `@ScaledMetric`. 카드 앞면·뒷면·한 장 뽑기
+  무대는 고정 크기 인쇄물이라 그 안에서만 `.dynamicTypeSize(...(.xxxLarge))` 상한 + `lineLimit`·`minimumScaleFactor`
+- **1안 위젯 불변** — 위젯 Canvas 는 폭에 맞춰 글자 크기를 정하는 그림 사양이므로 `DailyArtWidgetView` 에
+  `.dynamicTypeSize(.large)` 로 고정했습니다(설정을 키워도 위젯 좌표가 흔들리지 않음)
+
+### 문서 — 무료 프로비저닝 6일 갱신 런북 (2026-12-17, 12/17 데일리 디벨롭 제안 1)
+
+- `ios/README.md` §1 「아이폰 실기」·§4 실기 체크리스트 3번 — 만료를 기다리지 말고 **6일째 되는 날**
+  `cd ios && git pull origin main && xcodegen generate` 후 Xcode 에서 Run(⌘R) 로 다시 설치한다는 절차를 명확히
+- `ios/docs/POLICIES_AND_SECURITY.md` §7.1 도 같은 절차
+- `ios/docs/DESIGN_SYSTEM.md` §7 접근성 — Dynamic Type·동작 줄이기·넘침 방지 장치
+- `ios/docs/BUSINESS_LOGIC.md` §10 홈 화면 위젯 안내(뜨는 조건 표) + §8 상태 키에 `dailyart.widgetGuideShown`
+- `validate_project.py` — `check_accessibility()` 신설(시트 동작 줄이기·Dynamic Type 배선·위젯 안내 문구·
+  1회 플래그·1안 위젯 글자 크기 고정)
+
 ### 수정 — 내 서랍은 30점 상한 없이 (2026-12-16, 12/16 데일리 디벨롭 제안 2 ⓐ)
 
 지난 전시실의 “내 서랍” 탭은 `drawerEntries` 를 즐겨찾기로 다시 거른 목록이었고, 그 앞에 `pastRoomLimit`(**30**)이

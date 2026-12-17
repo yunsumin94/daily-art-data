@@ -250,6 +250,9 @@ git diff --cached                        # 비밀값·로컬 경로가 섞이지
 
 - Xcode 에 Apple ID(무료)로 로그인 → 두 타깃의 Team 을 같은 개인 팀으로 → 아이폰 연결 → Run.
 - **7일마다 재설치**가 필요합니다. 위젯이 “읽을 수 없음”으로 보이면 App Group 서명이 풀린 것이므로 다시 설치합니다.
+- **6일 주기로 미리 갱신합니다** — 만료를 기다리면 프로파일이 풀려 앱이 열리지 않습니다. 6일째 되는 날
+  Mac 에서 `cd ios && git pull origin main && xcodegen generate` 로 최신 `main` 을 받은 뒤 Xcode 에서 **⌘R**(Run)로
+  다시 설치합니다. (12/17 데일리 디벨롭 — `ios/README.md` §1·§4 3번과 같은 절차)
 - App Group `group.com.dailyart.masterpiece` 가 **앱·위젯 두 타깃 모두**에 체크되어야 캐시를 공유합니다.
 - 이 모드에서는 TestFlight·배포가 불가능합니다.
 

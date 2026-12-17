@@ -4,6 +4,7 @@
 //
 //  앱 하단 콜로폰의 '정보 · 출처 원칙'에서 열리는 안내 시트입니다.
 //  (12/11 합의 ② — 작품 권리 확인 원칙, 출처·라이선스 확인 방법, 오류·권리 문의)
+//  (12/17 데일리 디벨롭 제안 2 — '홈 화면 위젯' 절 추가, 위젯 안내에서 이 절로 바로 들어옵니다)
 //
 //   · 작품별 '출처 · 라이선스' 표기(ContentView.sources)는 그대로 두고,
 //     그 원칙을 한 장으로 모아 보여 주기만 합니다.
@@ -14,12 +15,30 @@
 
 import SwiftUI
 
+// MARK: - 처음 보여 줄 자리
+
+/// 위젯 안내(`WidgetGuidePrompt`)에서 들어오면 '홈 화면 위젯' 절로 바로 스크롤합니다.
+enum InfoSheetSection: Equatable {
+    case top
+    case widgets
+}
+
+private enum InfoSheetAnchor {
+    static let widgets = "info-widgets"
+}
+
 // MARK: - 시트
 
 struct InfoSheetView: View {
+    private let initialSection: InfoSheetSection
+
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var notifications: NotificationPermission
     @EnvironmentObject private var model: DailyArtModel
+
+    init(initialSection: InfoSheetSection = .top) {
+        self.initialSection = initialSection
+    }
 
     private let repositoryURL = URL(string: "https://github.com/yunsumin94/daily-art-data")
     private let issuesURL = URL(string: "https://github.com/yunsumin94/daily-art-data/issues")
@@ -32,26 +51,40 @@ struct InfoSheetView: View {
             PaperBackground()
                 .ignoresSafeArea()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                    rights
-                    sources
-                    report
-                    notificationSection
-                    colophon
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        rights
+                        sources
+                        report
+                        widgetSection
+                        notificationSection
+                        colophon
+                    }
+                    .padding(.horizontal, 26)
+                    .padding(.bottom, 48)
+                    .frame(maxWidth: 640)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, 26)
-                .padding(.bottom, 48)
-                .frame(maxWidth: 640)
-                .frame(maxWidth: .infinity)
+                .scrollIndicators(.hidden)
+                .onAppear { jumpToInitialSection(proxy) }
             }
-            .scrollIndicators(.hidden)
 
             closeButton
         }
         .preferredColorScheme(.light)
         .task { await notifications.refresh() }
+    }
+
+    /// 위젯 안내에서 들어온 경우에만 '홈 화면 위젯' 절로 내려 줍니다.
+    private func jumpToInitialSection(_ proxy: ScrollViewProxy) {
+        guard initialSection == .widgets else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            withAnimation(.easeInOut(duration: 0.28)) {
+                proxy.scrollTo(InfoSheetAnchor.widgets, anchor: .top)
+            }
+        }
     }
 
     // MARK: 머리말
@@ -190,7 +223,35 @@ struct InfoSheetView: View {
         }
     }
 
-    // MARK: ④ 알림 (12/13 합의 ① ⓑ — 언제든 켜는 자리)
+    // MARK: ④ 홈 화면 위젯 (12/17 데일리 디벨롭 제안 2)
+
+    private var widgetSection: some View {
+        InfoSection(
+            english: "Widget",
+            korean: "홈 화면 위젯",
+            lead: "「하루 한 점」 위젯을 홈 화면에 두면 앱을 열지 않아도 오늘의 작품이 도착해 있는 걸 볼 수 있습니다. Small · Medium · Large 세 크기를 고를 수 있습니다."
+        ) {
+            InfoPoint(
+                label: "위젯 추가",
+                text: "홈 화면의 빈 곳을 길게 누르기 → 좌상단 ＋ → 검색에서 「하루 한 점」 → 원하는 크기(Small · Medium · Large)를 고르고 '위젯 추가'를 누릅니다."
+            )
+            InfoPoint(
+                label: "옮기기 · 지우기",
+                text: "추가한 위젯을 길게 눌러 홈 화면 안에서 자리를 옮기고, 메뉴에서 '위젯 제거'를 고르면 지워집니다."
+            )
+            InfoPoint(
+                label: "알림과 별개",
+                text: "위젯은 알림 권한과 상관없이 동작합니다. 알림을 꺼 두어도 위젯은 매일 자정에 새 작품으로 바뀝니다."
+            )
+            InfoPoint(
+                label: "홈 화면 색조 모드",
+                text: "iOS 18 이상에서 홈 화면을 '색조'로 바꾸면 위젯도 시스템 색에 맞춰 단순하게 그려집니다. 기본(전체 색)에서는 1안 그대로입니다."
+            )
+        }
+        .id(InfoSheetAnchor.widgets)
+    }
+
+    // MARK: ⑤ 알림 (12/13 합의 ① ⓑ — 언제든 켜는 자리)
 
     @MainActor
     private var notificationSection: some View {
@@ -386,7 +447,8 @@ private struct InfoSection<Content: View>: View {
                         .font(Typography.sans(9))
                         .tracking(1.1)
                         .foregroundStyle(Palette.inkMuted)
-                        .lineLimit(1)
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Rectangle()
                     .fill(Palette.rule)

@@ -20,7 +20,9 @@ ios/
 │   ├── DailyArtModel.swift          화면 상태(데이터·원격 실패·내 서랍·뽑은 카드 날짜)
 │   ├── ContentView.swift            마스트헤드·오늘의 카드·액자·명판·에디토리얼·지난 전시실·라이트박스
 │   ├── CardDrawView.swift           한 장 뽑기 카드 스택 — 오늘의 카드(페이지 안) + 지난 작품 시트
-│   ├── InfoSheetView.swift          정보 · 출처 원칙 시트 (작품 권리·출처 보는 법·오류/권리 문의)
+│   ├── InfoSheetView.swift          정보 · 출처 원칙 시트 (작품 권리·출처 보는 법·오류/권리 문의·홈 화면 위젯)
+│   ├── WidgetGuide.swift            홈 화면 위젯 조회·1회 안내 규칙 (`getCurrentConfigurations`)
+│   ├── WidgetGuidePrompt.swift      첫 카드 뒤 위젯 안내 한 줄 (선택형·1회성)
 │   ├── ArtworkImageView.swift       캐시 이미지·2차 폴백·확대 라이트박스
 │   ├── Assets.xcassets/             AppIcon (1024×1024, 알파 없는 RGB) + 카탈로그
 │   └── PrivacyInfo.xcprivacy        개인정보 수집 없음 · UserDefaults 사유 CA92.1
@@ -114,7 +116,11 @@ Xcode에서:
 
 - 아이폰을 USB(또는 같은 Wi-Fi)로 연결 → 대상 기기 선택 → Run
 - 무료 프로비저닝은 7일마다 다시 설치해야 합니다. App Store 배포에는 유료 개발자 프로그램($99/년)이 필요합니다.
+- **6일째 되는 날 미리 갱신하세요** — 만료를 기다리면 프로파일이 풀려 앱이 열리지 않습니다.
+  Mac 에서 `cd ios && git pull origin main && xcodegen generate` 로 최신 `main` 을 받은 뒤 Xcode 에서 **⌘R** 로 다시 설치합니다.
+  (같은 절차가 §4 실기 체클리스트 3번과 `docs/POLICIES_AND_SECURITY.md` §7.1 에도 있습니다 — 12/17 데일리 디벨롭 제안 1)
 - **위젯 추가**: 홈 화면 길게 누르기 → 좌상단 `+` → “하루 한 점” → Small / Medium / Large 선택
+  (앱 안에서도 같은 안내를 찾을 수 있습니다 — `정보 · 출처 원칙` › `홈 화면 위젯`)
 
 ---
 
@@ -206,15 +212,16 @@ python3 ios/tools/sign_dataset.py selftest
 > 색·글꼴·컴포넌트 값은 [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) §2~5 에 있습니다.
 
 - **마스트헤드**: `하루 한 점` / `DAILY MASTERPIECE` / 태그라인 `매일 한 점. 회화도 사진도, 문학도.` / 장르 캡스 · 날짜
-- **오늘의 카드 뽑기 (메인 인터랙션)**: 오늘 작품 자리에 겹친 카드 스택(뒤 카드 2장 + 맨 위 크림 카드 · 버건디 찢긴 테이프 · 해·수평선 미니 액자)이 놓입니다. 맨 위 카드를 탭하거나 좌우로 밀면 카드가 날아가고, 아래에 있던 액자/문학 페이지가 스프링으로 드러납니다(햅틱 · `동작 줄이기` 존중). 카드는 하루 한 번 — 뽑은 날짜를 App Group UserDefaults(`dailyart.drawnDay`)에 두어 같은 날 다시 열면 바로 작품이 보입니다.
+- **오늘의 카드 뽑기 (메인 인터랙션)**: 오늘 작품 자리에 겹친 카드 스택(뒤 카드 2장 + 맨 위 크림 카드 · 버건디 찢긴 테이프 · 해·수평선 미니 액자)이 놓입니다. 맨 위 카드를 탭하거나 좌우로 밀면 카드가 날아가고, 아래에 있던 액자/문학 페이지가 스프링으로 드러납니다(햅틱 · `동작 줄이기`를 켜면 바로 드러남). 글자 크기는 iOS 텍스트 크기 설정(Dynamic Type)을 따르고, 카드 안에서만 상한을 두어 넘치지 않습니다(12/17). 카드는 하루 한 번 — 뽑은 날짜를 App Group UserDefaults(`dailyart.drawnDay`)에 두어 같은 날 다시 열면 바로 작품이 보입니다.
 - **액자**: 다크 월넛 그라데이션 테 + 리프 + 매트보드, 탭하면 라이트박스(핀치 확대 5배·이동·가로 보기·원래 크기·닫기)
 - **문학**: 액자 대신 시집 한 페이지(원문 · 옮김 · 저본), 고유의 여백과 세리프
 - **명판**: 제목 · 작가 · 날짜/재료 · 크기 · 소장처
 - **내 서랍**: 별 버튼으로 담기/빼기, 지난 전시실 `전체 / ★ 내 서랍` 탭
-- **한 장 뽑기 (지난 작품)**: 액자 아래 `한 장 뽑기` 카드 더미 줄과 지난 전시실 상단에서 열립니다. 겹친 카드가 좌우 스와이프·탭으로 날아가고, 다음 카드가 88°에서 돌아오며 작품 앞면이 드러납니다. 앞면에서 바로 내 서랍 담기·그 날짜 열기. 한 바퀴를 돌기 전에는 같은 카드가 다시 나오지 않습니다.
+- **한 장 뽑기 (지난 작품)**: 액자 아래 `한 장 뽑기` 카드 더미 줄과 지난 전시실 상단에서 열립니다. 겹친 카드가 좌우 스와이프·탭으로 날아가고, 다음 카드가 88°에서 돌아오며 작품 앞면이 드러납니다. 앞면에서 바로 내 서랍 담기·그 날짜 열기. 한 바퀴를 돌기 전에는 같은 카드가 다시 나오지 않습니다. `동작 줄이기` 를 켜면 카드가 날거나 뒤집히지 않고 바로 앞면을 봅니다(12/17).
 - **지난 전시실**: 최근 30점, `?day=` 없이 앱 내 즉시 이동, 앞뒤 날짜(`← 12·09` / `12·11 →`), 미래 날짜 제외
 - **푸터**: `내일 00:00, 새 작품이 도착해요` / 시즌 마지막 날은 `시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요`
-- **정보 · 출처 원칙**: 푸터 콜로폰의 `정보 · 출처 원칙`에서 여는 시트(`InfoSheetView`). ① 작품의 권리 — 원본 작품(보호기간·PD)과 이미지 파일 권리를 따로 확인, PD·CC0, 공공누리 제1유형만, 변경 금지(ND) 자료는 원본 그대로 ② 출처·라이선스 확인 — 작품 상세 `출처 · 라이선스`, 명판 대조, `daily-art.json`의 source/image 기록 ③ 오류·권리 문의 — 공개 저장소 이슈(개인 연락처 없음) ④ 개인정보 처리방침 링크(`PRIVACY.md`). 작품별 `출처 · 라이선스` 표기는 그대로 둡니다.
+- **정보 · 출처 원칙**: 푸터 콜로폰의 `정보 · 출처 원칙`에서 여는 시트(`InfoSheetView`). ① 작품의 권리 — 원본 작품(보호기간·PD)과 이미지 파일 권리를 따로 확인, PD·CC0, 공공누리 제1유형만, 변경 금지(ND) 자료는 원본 그대로 ② 출처·라이선스 확인 — 작품 상세 `출처 · 라이선스`, 명판 대조, `daily-art.json`의 source/image 기록 ③ 오류·권리 문의 — 공개 저장소 이슈(개인 연락처 없음) ④ **홈 화면 위젯** — 홈 화면 길게 누르기 → `＋` → “하루 한 점” → Small/Medium/Large, 옮기기·지우기, 알림 권한과 별개, iOS 18 색조 모드 (12/17) ⑤ 개인정보 처리방침 링크(`PRIVACY.md`). 작품별 `출처 · 라이선스` 표기는 그대로 둡니다.
+- **홈 화면 위젯 안내 (12/17 데일리 디벨롭 제안 2)**: 첫 카드를 뽑아 작품이 드러난 자리에서, 홈 화면 위젯이 **확인되지 않았고 안내한 적이 없을 때만** 한 번 부드럽게 묻습니다 — `설치된 위젯을 확인하지 못했어요.` · `[위젯 추가하는 방법]`(정보 시트의 `홈 화면 위젯` 절로 이동) / `[괜찮아요]`. 빈 배열을 '미설치'로 단정하지 않고, 조회 실패에는 아무것도 띄우지 않으며, 닫으면 `dailyart.widgetGuideShown` 플래그로 다시 뜨지 않습니다. 위젯 1안 디자인·데이터·타임라인은 그대로입니다.
 
 ### 위젯 (1안 오리지널 그대로)
 
@@ -270,7 +277,7 @@ dailyart://today
 python3 ios/tools/validate_project.py   # 저장소 루트에서 (또는 ios/ 안에서 python3 tools/validate_project.py)
 ```
 
-검사 항목: Swift 14개 파일(앱·위젯·공용) + 테스트 4개 파일의 괄호 균형(문자열 보간 인식 렉서)·tree-sitter 문법 트리 · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · **P2 서명**(`daily-art.json.sig` 를 앱 공개키로 실제 검증, 루트/번들 바이트 일치, Swift 의 `Curve25519` 검증·롤백 방어 배선, 저장소 내 개인키·PEM·`*.key` 0건) · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **위젯 색조 모드**(`widgetRenderingMode` 분기·1안 요소 보존) · **`docs/` GitHub Pages 2장**(지원·개인정보 페이지의 이메일·이슈·Pages URL·전화번호 0건, `APP_STORE.md`·`InfoSheetView`·`PRIVACY.md` 의 URL 일관성) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부 · **테스트 타깃**(`DailyMasterpieceTests`·`bundle.unit-test`·앱 의존·공유 스킴, 픽스처 `Fixtures/daily-art.json.sig` 가 루트 서명과 같은 바이트, `.github/workflows/ios-ci.yml`·`tools/ci_destination.py` 존재).
+검사 항목: Swift 14개 파일(앱·위젯·공용) + 테스트 5개 파일의 괄호 균형(문자열 보간 인식 렉서)·tree-sitter 문법 트리 · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · **P2 서명**(`daily-art.json.sig` 를 앱 공개키로 실제 검증, 루트/번들 바이트 일치, Swift 의 `Curve25519` 검증·롤백 방어 배선, 저장소 내 개인키·PEM·`*.key` 0건) · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **위젯 색조 모드**(`widgetRenderingMode` 분기·1안 요소 보존) · **`docs/` GitHub Pages 2장**(지원·개인정보 페이지의 이메일·이슈·Pages URL·전화번호 0건, `APP_STORE.md`·`InfoSheetView`·`PRIVACY.md` 의 URL 일관성) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부 · **접근성·위젯 안내**(`check_accessibility`: 한 장 뽑기 시트의 `accessibilityReduceMotion`·`Typography` 의 Dynamic Type 배선·정보 시트 `홈 화면 위젯` 절·위젯 안내 문구·`getCurrentConfigurations`·1회 플래그 키) · **테스트 타깃**(`DailyMasterpieceTests`·`bundle.unit-test`·앱 의존·공유 스킴, 픽스처 `Fixtures/daily-art.json.sig` 가 루트 서명과 같은 바이트, `.github/workflows/ios-ci.yml`·`tools/ci_destination.py` 존재).
 
 ### 단위 테스트 (`xcodebuild test`)
 
@@ -299,6 +306,7 @@ xcodebuild test -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
 | `RollbackGuardTests` | `generated_at` 이 기준선보다 과거면 롤백으로 거부, 같으면 캐시가 있을 때 쓰기 생략, 파싱 불가 값 거부, 표기(Z/오프셋)와 무관한 시각 비교 |
 | `DatasetValidationTests` | `schema_version`·작품 수·`day`/`artwork_id` 중복·길이·이미지 `https`·색상 표기·`focal_point` 검증 |
 | `ArtworkResolutionTests` | 번들 데이터셋이 실제로 앱 번들에 실려 검증을 통과 / KST 기준 `resolveEntry` 의 exact·before·gap·after, 과거·미래 날짜 규칙, 지난 전시실·내 서랍·앞뒤 날짜 |
+| `WidgetGuideTests` | 첫 카드 뒤 위젯 안내가 **위젯이 확인되지 않았고 안내한 적이 없을 때만** 뜨는지, 이미 설치·조회 실패·1회 안내 뒤에는 조용한지, 안내 판단의 `kind` 가 위젯 타깃과 같은지 |
 
 ### GitHub Actions — `.github/workflows/ios-ci.yml`
 
@@ -331,7 +339,7 @@ Mac 앞에 앉아 위에서부터 차례로 확인합니다. Linux 정적 검증
 | --- | --- | --- | --- | --- |
 | 1 | `xcodegen generate` | `cd ios && xcodegen generate` | `DailyMasterpiece.xcodeproj` 가 생성되고, `DailyMasterpieceApp/Info.plist`(URL Scheme `dailyart`)·`DailyMasterpieceWidget/Info.plist`·두 타깃 `.entitlements` 가 함께 만들어진다 | ☐ |
 | 2 | Team · App Group | 두 타깃 `Signing & Capabilities` | 앱·위젯이 **같은 Team**, `group.com.dailyart.masterpiece` 가 **둘 다** 체크되어 있고 서명 오류가 없다 | ☐ |
-| 3 | 무료 프로비저닝 7일 | 아이폰 연결 → 대상 기기 선택 → Run | 기기에 설치·실행된다. 무료 계정이면 7일 뒤 재설치가 필요하고, 유료 개발자 프로그램에서는 해당 없음 | ☐ |
+| 3 | 무료 프로비저닝 7일 | 6일째 되는 날 Mac 에서 `cd ios && git pull origin main && xcodegen generate` → Xcode 에서 Run(⌘R) 로 재설치 | 기기에 설치·실행된다. 무료 계정이면 7일 뒤 재설치가 필요하고(만료를 기다리면 앱이 열리지 않음), 유료 개발자 프로그램에서는 해당 없음 | ☐ |
 | 4 | 위젯 Small/Medium/Large 배치 | 홈 화면 길게 누르기 → 좌상단 `+` → “하루 한 점” → 세 크기 각각 배치 | 세 크기 모두 코튼지 바탕·더스티 블루 스트라이프·버건디 찢긴 테이프·미니 액자가 그려지고, `오늘의 그림 한 점이 / 도착했어요.`·`A new piece has arrived`·`NO. 07 · DEC 09` 가 잘리거나 겹치지 않는다 | ☐ |
 | 5 | 07:30 알림 권한·온보딩·첫 배달 | 새로 설치(권한 미결정)로 앱 실행 → 첫 화면에 다이얼로그가 **뜨지 않는지** 확인 → 오늘의 카드를 뽑아 액자 아래 제안 카드에서 `알림 받기` → 시스템 다이얼로그 허용 → 다음 날 07:30 배너 확인. 거부 쪽은 다시 설치해 `알림 받기` → `허용 안 함` 후 같은 자리가 `설정에서 알림 켜기`로 바뀌는지, 설정에서 켜고 돌아오면 상태가 `켜짐`으로 바뀌는지 확인 | 제목 `오늘의 작품이 도착했어요`, 본문은 장르 티저(작품명·작가명 없음). 배너를 탭하면 그 날짜 작품이 열린다. **권한을 거부해도 앱·위젯은 정상 동작**하고 안내만 남는다 | ☐ |
 | 6 | 딥링크 | Safari 주소창에 `dailyart://day/2026-12-05`, `dailyart://past`, `dailyart://today` | 각각 그 날짜 작품 / 지난 전시실 / 오늘 작품이 열리고, 위젯·알림에서 들어온 경우도 같은 화면으로 이어진다 | ☐ |
@@ -389,4 +397,6 @@ Mac 앞에 앉아 위에서부터 차례로 확인합니다. Linux 정적 검증
 - 아이콘 생성기(`tools/make_appicon.py`)는 Pillow·numpy 가 필요합니다. 생성 결과 PNG 만 커밋하면 되고, `.icon-preview/` 는 `.gitignore` 로 제외했습니다.
 - Linux에서는 타입 체크를 할 수 없어 문법 파싱(tree-sitter)과 정적 검사까지만 수행했습니다. Mac 첫 빌드에서 나오는 경고(주로 Swift 6 동시성)는 `SWIFT_STRICT_CONCURRENCY: minimal` 로 억제해 두었습니다.
 - 색조 모드 위젯은 **실기·시뮬레이터에서만** 눈으로 확인할 수 있습니다(Linux 빌드 불가). 12/12 합의 ②의 “1안 불변”은 `.fullColor` 분기가 기존 `HoyWidgetCard` 를 그대로 호출하는 구조로 보장하고, 정적 검증이 1안 요소(직조·코튼지·테이프·손그림)의 존제를 함께 검사합니다.
+- 글꼴은 iOS 텍스트 크기 설정(Dynamic Type)을 따릅니다(12/17). 다만 카드 앞면·뒷면·한 장 뽑기 무대는 폭·높이가 고정된 인쇄물이라 그 안에서만 `.xxxLarge` 로 상한을 두고, 1안 위젯 Canvas 는 폭에 맞춰 글자 크기를 정하는 그림 사양이라 `.large` 로 고정했습니다. 큰 글자에서의 실제 모습은 시뮬레이터(설정 › 접근성 › 더 큰 텍스트)에서 확인해야 합니다.
+- 위젯 안내는 기기 상태에 따라 다르게 보입니다 — **안내를 보려면 홈 화면에 하루 한 점 위젯이 없는 상태**에서 새로 설치해 첫 카드를 뽑아야 하고, 한 번 닫으면 앱을 지우기 전까지 다시 뜨지 않습니다(`dailyart.widgetGuideShown`).
 - 다음 이터레이션: ① 시즌 2 데이터·원격 파이프라인 ② 낭독(화면 내 TTS) ③ 위젯 탭 → 오늘의 카드 딥링크 세분화(`dailyart://day/...?draw=1`) ④ iPad/가로 화면.

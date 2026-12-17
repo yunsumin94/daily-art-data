@@ -25,6 +25,8 @@ struct CardDrawSheet: View {
     @EnvironmentObject private var model: DailyArtModel
     @EnvironmentObject private var router: AppRouter
     @Environment(\.dismiss) private var dismiss
+    /// 동작 줄이기 — 켜져 있으면 카드가 날거나 뒤집히지 않고 바로 앞면을 봅니다. (12/17 데일리 디벨롭 · 접근성 ①)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var pool: [PastItem] = []
     @State private var cursor = 0
@@ -59,6 +61,10 @@ struct CardDrawSheet: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 14)
                 .padding(.bottom, 18)
+                // 카드 무대는 화면 높이에서 고정 여백을 빼 폭·높이를 정하는 인쇄물 레이아웃입니다.
+                // 접근성 글자 크기까지 그대로 키우면 카드가 화면 밖으로 밀리므로,
+                // 이 시트 안에서만 상한을 두고(동작 줄이기·읽기 화면은 그대로) 잘리지 않게 합니다.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
 
                 closeButton
             }
@@ -155,7 +161,7 @@ struct CardDrawSheet: View {
                             if abs(value.translation.width) > 70 {
                                 draw()
                             } else {
-                                withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.7)) {
                                     dragOffset = .zero
                                 }
                             }
@@ -195,6 +201,9 @@ struct CardDrawSheet: View {
         .frame(width: width, height: height)
         .shadow(color: Color(hex: 0x2A1D16).opacity(0.22), radius: 22, x: 0, y: 16)
         .accessibilityElement(children: .contain)
+        // 카드는 폭·높이가 고정된 종이 한 장이라, 접근성 글자 크기까지 키우면 글자가 카드 밖으로 나갑니다.
+        // 카드 안에서만 xxxLarge 로 상한을 두고(기본 크기는 그대로) 넘치지 않게 합니다.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func emptyDeck(width: CGFloat, height: CGFloat) -> some View {
@@ -253,7 +262,7 @@ struct CardDrawSheet: View {
         }
         .frame(maxWidth: .infinity)
         .opacity(drawn == nil || isFlipped ? 1 : 0)
-        .animation(.easeOut(duration: 0.2), value: isFlipped)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isFlipped)
     }
 
     private var closeButton: some View {
@@ -300,6 +309,16 @@ struct CardDrawSheet: View {
     private func draw() {
         guard !isFlying, drawn == nil, !pool.isEmpty else { return }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+
+        // 동작 줄이기 — 카드가 날아가거나 돌아오지 않고, 바로 작품 앞면을 봅니다.
+        if reduceMotion {
+            drawn = pool[cursor % pool.count]
+            dragOffset = .zero
+            isFlying = false
+            isFlipped = true
+            return
+        }
+
         if dragOffset.width == 0 {
             withAnimation(.easeOut(duration: 0.18)) {
                 dragOffset = CGSize(width: 34, height: -8)
@@ -324,6 +343,20 @@ struct CardDrawSheet: View {
         guard !pool.isEmpty else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         cursor += 1
+
+        // 동작 줄이기 — 뒤집기 애니메이션 없이 다음 장으로 곧바로 바뀝니다.
+        if reduceMotion {
+            drawn = nil
+            isFlipped = false
+            isFlying = false
+            dragOffset = .zero
+            if cursor % pool.count == 0 {
+                pool = pool.shuffled()
+                cursor = 0
+            }
+            return
+        }
+
         withAnimation(.easeInOut(duration: 0.22)) {
             isFlipped = false
         }
@@ -411,6 +444,8 @@ struct CardDeckReveal<Content: View>: View {
 
             topCard
         }
+        // 카드 무대(고정 크기 종이) 안에서만 글자 크기 상한을 둡니다.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private var topCard: some View {
@@ -421,6 +456,8 @@ struct CardDeckReveal<Content: View>: View {
                     .tracking(1.2)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Palette.hoyInkSoft.opacity(0.85))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
                     .padding(.horizontal, 18)
                     .padding(.top, 18)
             }
@@ -431,11 +468,15 @@ struct CardDeckReveal<Content: View>: View {
                         .lineSpacing(4)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(Palette.hoyInk)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.8)
 
                     HStack(spacing: 6) {
                         Text("탭하거나 좌우로 밀어 한 장 뽑기")
                             .font(Typography.sans(9.5))
                             .tracking(0.6)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         Image(systemName: "arrow.left.and.right")
                             .font(.system(size: 9, weight: .medium))
                     }
@@ -449,6 +490,9 @@ struct CardDeckReveal<Content: View>: View {
             .rotationEffect(.degrees(Double(dragOffset.width / 24)))
             .offset(x: isFlying ? -flyDistance : dragOffset.width, y: dragOffset.height * 0.4)
             .opacity(isFlying ? 0 : 1)
+            // 카드 한 장은 폭·높이가 고정된 종이입니다. 접근성 글자 크기까지 키우면
+            // 카드 밖으로 나가므로 여기서만 상한을 두고(기본 크기는 그대로) 넘치지 않게 합니다.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .gesture(
                 DragGesture(minimumDistance: 6)
                     .onChanged { value in
@@ -646,12 +690,14 @@ struct CardFaceView: View {
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Palette.ink)
                     .lineLimit(2)
+                    .minimumScaleFactor(0.75)
 
                 Text(entry.creator)
                     .font(Typography.serif(10.5))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Palette.inkMuted)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
 
                 Text("NO. \(String(format: "%02d", item.index + 1))")
                     .font(Typography.serifLatin(8))
@@ -687,6 +733,8 @@ struct CardFaceView: View {
         .frame(width: width, height: height)
         .background(Palette.paperLight)
         .overlay(Rectangle().stroke(Palette.rule, lineWidth: 1))
+        // 카드 앞면은 폭·높이가 고정된 인쇄물입니다 — 글자 크기 상한을 카드 안에만 둡니다.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     @ViewBuilder
