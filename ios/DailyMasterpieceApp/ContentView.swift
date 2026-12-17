@@ -26,6 +26,8 @@ struct ContentView: View {
 
     @State private var lightboxItem: LightboxItem?
     @State private var showsInfo = false
+    /// 정보 시트에서 처음 보여 줄 자리 — 위젯 안내에서 열면 '홈 화면 위젯' 절로 바로 갑니다.
+    @State private var infoSection: InfoSheetSection = .top
 
     var body: some View {
         ZStack {
@@ -59,7 +61,7 @@ struct ContentView: View {
             ArtworkLightbox(item: item)
         }
         .sheet(isPresented: $showsInfo) {
-            InfoSheetView()
+            InfoSheetView(initialSection: infoSection)
                 .environmentObject(notifications)
                 .environmentObject(model)
                 .presentationDetents([.large, .medium])
@@ -88,9 +90,18 @@ struct ContentView: View {
     @ViewBuilder
     private var page: some View {
         if let resolved = model.resolved(for: router.route) {
-            MuseumPage(resolved: resolved, lightboxItem: $lightboxItem) {
-                showsInfo = true
-            }
+            MuseumPage(
+                resolved: resolved,
+                lightboxItem: $lightboxItem,
+                onOpenInfo: {
+                    infoSection = .top
+                    showsInfo = true
+                },
+                onOpenWidgetGuide: {
+                    infoSection = .widgets
+                    showsInfo = true
+                }
+            )
         } else {
             VStack(spacing: 14) {
                 Text("하루 한 점")
@@ -113,6 +124,8 @@ private struct MuseumPage: View {
     let resolved: ResolvedEntry
     @Binding var lightboxItem: LightboxItem?
     let onOpenInfo: () -> Void
+    /// 위젯 안내에서 '홈 화면 위젯' 절을 펼친 정보 시트를 엽니다. (12/17 데일리 디벨롭 제안 2)
+    let onOpenWidgetGuide: () -> Void
 
     @EnvironmentObject private var model: DailyArtModel
     @EnvironmentObject private var router: AppRouter
@@ -124,6 +137,12 @@ private struct MuseumPage: View {
     @State private var promptDismissed = false
     @State private var promptConfirmed = false
     @State private var promptBusy = false
+
+    /// 홈 화면 위젯 안내 (12/17 데일리 디벨롭 제안 2) — 위젯이 확인되지 않았을 때 한 번만.
+    @State private var widgetGuideRevealed = false
+
+    /// 작품 정보 표의 라벨 열 — 글자 크기 설정(Dynamic Type)에 따라 넓어집니다.
+    @ScaledMetric(relativeTo: .caption) private var catalogueLabelWidth: CGFloat = 84
 
     private var entry: ArtworkEntry { resolved.entry }
     private var isPast: Bool { resolved.isPast }
@@ -198,6 +217,18 @@ private struct MuseumPage: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
 
+            if widgetGuideRevealed {
+                WidgetGuidePrompt(
+                    onOpenGuide: {
+                        dismissWidgetGuide()
+                        onOpenWidgetGuide()
+                    },
+                    onDismiss: { dismissWidgetGuide() }
+                )
+                .padding(.top, 12)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+
             FavoriteRow(
                 day: resolved.shownDay,
                 isOn: model.isFavorite(resolved.shownDay)
@@ -244,13 +275,24 @@ private struct MuseumPage: View {
                 .environmentObject(model)
                 .environmentObject(router)
         }
-        .onAppear { revealNotificationPrompt(afterMilliseconds: 380) }
+        .onAppear {
+            revealNotificationPrompt(afterMilliseconds: 380)
+            // 위젯 안내는 알림 제안보다 뒤에, 더 조용하게 한 번만 확인합니다.
+            revealWidgetGuide(afterMilliseconds: 900)
+        }
         .onChange(of: model.hasDrawn(resolved.shownDay)) { _, drawn in
             if drawn {
                 // 카드가 날아가 작품이 드러난 뒤에 한 박자 쉬고 제안합니다.
                 revealNotificationPrompt(afterMilliseconds: 640)
+                revealWidgetGuide(afterMilliseconds: 1200)
             } else {
                 promptRevealed = false
+            }
+        }
+        .onChange(of: notificationPromptMode) { _, mode in
+            // 알림 제안이 접힌 뒤에 위젯 안내를 조용히 한 번 확인합니다 — 두 안내가 겹치지 않게.
+            if mode == nil {
+                revealWidgetGuide(afterMilliseconds: 900)
             }
         }
     }
@@ -302,6 +344,39 @@ private struct MuseumPage: View {
         }
     }
 
+    // MARK: - 홈 화면 위젯 안내 (12/17 데일리 디벨롭 제안 2 · GPT 리뷰 반영)
+
+    /// 첫 카드를 뽑아 작품을 만난 자리에서, **위젯이 확인되지 않았고 안내한 적이 없을 때만** 한 번.
+    /// 빈 배열은 '미설치'로 단정하지 않고 부드럽게 권하며(WidgetGuidePrompt),
+    /// 조회 자체가 실패하면(`.unknown`) 아무것도 단정하지 않고 조용히 넘어갑니다.
+    @MainActor
+    private func revealWidgetGuide(afterMilliseconds delay: Int) {
+        guard !isPast, !isPending, !widgetGuideRevealed else { return }
+        // 알림 제안이 아직 화면에 있으면 겹치지 않도록 기다립니다(접히면 onChange 가 다시 부릅니다).
+        guard notificationPromptMode == nil else { return }
+        guard model.hasDrawn(resolved.shownDay), !WidgetGuide.alreadyShown else { return }
+        Task {
+            if delay > 0 {
+                try? await Task.sleep(for: .milliseconds(delay))
+            }
+            guard model.hasDrawn(resolved.shownDay), !widgetGuideRevealed, !WidgetGuide.alreadyShown else { return }
+            let presence = await WidgetGuide.presence()
+            guard WidgetGuideDecision.shouldOffer(presence: presence, alreadyShown: WidgetGuide.alreadyShown) else { return }
+            withAnimation(.easeOut(duration: 0.32)) {
+                widgetGuideRevealed = true
+            }
+        }
+    }
+
+    /// 두 버튼([위젯 추가하는 방법]·[괜찮아요]) 모두 이 자리를 지나며 닫힙니다. 다시 띄우지 않습니다.
+    @MainActor
+    private func dismissWidgetGuide() {
+        WidgetGuide.markShown()
+        withAnimation(.easeOut(duration: 0.26)) {
+            widgetGuideRevealed = false
+        }
+    }
+
     // MARK: 마스트헤드
 
     private var masthead: some View {
@@ -329,18 +404,18 @@ private struct MuseumPage: View {
                 Rectangle()
                     .fill(Palette.rule)
                     .frame(height: 1)
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    Text(genreCaps)
-                        .font(Typography.sans(9))
-                        .tracking(1.3)
-                        .foregroundStyle(Palette.metaGray)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                    Text(dateText)
-                        .font(Typography.serif(10.5))
-                        .tracking(0.6)
-                        .foregroundStyle(Color(hex: 0x3F3B33))
-                        .lineLimit(1)
+                // Dynamic Type — 큰 글자에서는 장르 캡스와 날짜가 한 줄에 안 들어가므로
+                // 잘리지 않고 두 줄로 내려앉습니다. (12/17 데일리 디벨롭 · 접근성 ②)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 16) {
+                        genresLabel
+                        Spacer(minLength: 0)
+                        dateLabel
+                    }
+                    VStack(alignment: .leading, spacing: 5) {
+                        genresLabel
+                        dateLabel
+                    }
                 }
             }
             .padding(.top, 18)
@@ -348,6 +423,22 @@ private struct MuseumPage: View {
         .frame(maxWidth: .infinity)
         .padding(.top, 64)
         .id(AnchorID.top)
+    }
+
+    private var genresLabel: some View {
+        Text(genreCaps)
+            .font(Typography.sans(9))
+            .tracking(1.3)
+            .foregroundStyle(Palette.metaGray)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var dateLabel: some View {
+        Text(dateText)
+            .font(Typography.serif(10.5))
+            .tracking(0.6)
+            .foregroundStyle(Color(hex: 0x3F3B33))
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: 준비 중 안내
@@ -472,7 +563,8 @@ private struct MuseumPage: View {
                                 .font(Typography.sans(9))
                                 .tracking(0.9)
                                 .foregroundStyle(Palette.inkMuted)
-                                .frame(width: 84, alignment: .leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(width: catalogueLabelWidth, alignment: .leading)
                             Text(row.value)
                                 .font(Typography.serif(11.5))
                                 .lineSpacing(4)
@@ -678,7 +770,8 @@ private struct SectionHead: View {
                     .font(Typography.sans(9))
                     .tracking(1.1)
                     .foregroundStyle(Palette.inkMuted)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Rectangle()
                 .fill(Palette.rule)
@@ -1035,6 +1128,10 @@ private struct PastRow: View {
     let isFavorite: Bool
     let action: () -> Void
 
+    /// 날짜·장르 열 — 글자 크기 설정(Dynamic Type)에 따라 함께 넓어집니다.
+    @ScaledMetric(relativeTo: .caption) private var dateColumnWidth: CGFloat = 74
+    @ScaledMetric(relativeTo: .caption) private var genreColumnWidth: CGFloat = 40
+
     var body: some View {
         Button(action: action) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -1043,14 +1140,14 @@ private struct PastRow: View {
                     .tracking(0.5)
                     .foregroundStyle(Palette.inkMuted)
                     .lineLimit(1)
-                    .frame(width: 74, alignment: .leading)
+                    .frame(width: dateColumnWidth, alignment: .leading)
 
                 Text(item.entry.genreLabel)
                     .font(Typography.sans(9))
                     .tracking(0.9)
                     .foregroundStyle(Palette.footnoteGray)
                     .lineLimit(1)
-                    .frame(width: 40, alignment: .leading)
+                    .frame(width: genreColumnWidth, alignment: .leading)
 
                 HStack(spacing: 6) {
                     Text(item.entry.title)
