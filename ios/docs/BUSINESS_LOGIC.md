@@ -109,7 +109,9 @@
 
 - 액자(`FramedPlateView`): 다크 월넛 그라데이션 테 + 매트보드 + 작품 이미지. 탭하면 라이트박스.
 - 문학(`LiteraturePageView`): 액자 대신 시집 한 페이지 — 원문 발췌(`text_excerpt`)·옮김
-  (`translation_excerpt`)·옮긴이·저본 표기.
+  (`translation_excerpt`)·옮긴이·저본 표기. 옮김이 있으면 `원문 | 한국어 옮김` 세그먼트(기본 원문)로
+  한 벌씩 펼치고, 본문·옮김·메모는 `.textSelection(.enabled)`, 명판 아래 `공유`(`ShareLink`).
+  공유문은 `ArtworkShareText` — 제목·작가·연도·`NO. X — Y`·원문·옮김·출처/번역자, `text_note` 는 제외.
 - 명판(`PlacardView`): 제목 · 작가 · `날짜 · 재료` · 크기 · 소장처(문학은 소장처 생략).
 - 순서: 명판 → (해당 시 알림 제안) → 내 서랍 버튼 → `지난 전시실 →` → 한 장 뽑기 입구 →
   1분 스토리 → 사실 → 작품 정보 → 출처 → 푸터 → 지난 전시실 섹션.

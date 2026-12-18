@@ -851,6 +851,76 @@ def check_accessibility() -> None:
         errors.append("1안 위젯이 글자 크기를 기본(Large)으로 고정하지 않습니다")
 
 
+def check_sharing_and_widget_voiceover() -> None:
+    """12/18 데일리 디벨롭 — 문학 공유·복사(제안 1)와 위젯 VoiceOver 라벨(제안 2).
+
+    · 문학 지면: 원문|옮김 세그먼트 · `.textSelection(.enabled)` · 명판 아래 `ShareLink`
+    · 공유문은 화면과 분리한 순수 함수(`ArtworkShareText`) — `text_note`(감상·해설)는 넣지 않음
+    · 1안 위젯은 Canvas 라 접근성 요소가 없으므로 `.accessibilityElement(children: .ignore)` + 라벨·힌트가 필요
+    """
+    content = APP_DIR / "ContentView.swift"
+    if content.exists():
+        source = content.read_text(encoding="utf-8")
+        for label, needle in {
+            "원문|옮김 세그먼트": "segmentControl",
+            "옮김 세그먼트 값": "case translation",
+            "텍스트 선택": ".textSelection(.enabled)",
+            "공유 버튼": "ShareLink(item:",
+            "공유문 순수 함수": "ArtworkShareText.text(for:",
+        }.items():
+            if needle not in source:
+                errors.append(f"문학 공유 누락 — {label}")
+        if "translationExcerpt" not in source:
+            errors.append("문학 지면이 translation_excerpt 를 읽지 않습니다 (세그먼트 숨김 규칙)")
+
+    share = SHARED_DIR / "ArtworkShareText.swift"
+    if not share.exists():
+        errors.append("ArtworkShareText.swift 가 없습니다 (공유문 순수 함수)")
+    else:
+        share_source = share.read_text(encoding="utf-8")
+        for label, needle in {
+            "장르 분기": "static func text(for entry:",
+            "문학 공유문": "static func literatureText(",
+            "비문학 요약": "static func metadataText(",
+            "작품 번호": "static func numberLine(",
+            "서명": 'static let signature = "하루 한 점"',
+        }.items():
+            if needle not in share_source:
+                errors.append(f"ArtworkShareText 누락 — {label}")
+        if "textNote" in share_source:
+            errors.append("공유문에 text_note(감상·해설)가 들어갔습니다 — 기본 공유문에서는 뺍니다")
+
+    accessibility = SHARED_DIR / "WidgetAccessibility.swift"
+    if not accessibility.exists():
+        errors.append("WidgetAccessibility.swift 가 없습니다 (위젯 VoiceOver 라벨)")
+    else:
+        accessibility_source = accessibility.read_text(encoding="utf-8")
+        for label, needle in {
+            "라벨 함수": "static func label(genre:",
+            "장르 도착 문구": "static func arrivalSentence(for genre:",
+            "탭 힌트": "탭하면 오늘의 작품을 엽니다",
+            "준비 중 문구": "오늘의 작품을 준비 중이에요",
+        }.items():
+            if needle not in accessibility_source:
+                errors.append(f"WidgetAccessibility 누락 — {label}")
+
+    widget = WIDGET_DIR / "DailyMasterpieceWidget.swift"
+    if widget.exists():
+        widget_source = widget.read_text(encoding="utf-8")
+        for label, needle in {
+            "접근성 한 요소": ".accessibilityElement(children: .ignore)",
+            "접근성 라벨": "WidgetAccessibility.label(",
+            "접근성 힌트": ".accessibilityHint(WidgetAccessibility.hint)",
+        }.items():
+            if needle not in widget_source:
+                errors.append(f"위젯 VoiceOver 누락 — {label}")
+        # 1안(Canvas) 카드와 색조 카드 두 곳 모두 라벨이 붙어야 합니다.
+        if widget_source.count(".accessibilityElement(children: .ignore)") < 2:
+            errors.append("위젯 접근성 라벨이 1안 카드·색조 카드 두 곳에 모두 붙지 않았습니다")
+        if ".widgetURL(" not in widget_source:
+            errors.append("위젯 딥링크(.widgetURL)가 사라졌습니다 — 탭 동작 확인 필요")
+
+
 def check_pages() -> None:
     """App Store 필수 URL — docs/ GitHub Pages 두 장과 문서·앱 안 URL 일관성 (12/12 합의 ①)."""
     docs = ROOT.parent / "docs"
@@ -1389,6 +1459,7 @@ def main() -> int:
     check_app_screens()
     check_info_sheet()
     check_accessibility()
+    check_sharing_and_widget_voiceover()
     check_pages()
     check_app_icon()
     check_privacy_manifests()

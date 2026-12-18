@@ -247,6 +247,20 @@ struct HoyTintedCard: View {
         }
         .padding(spec.padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        // 색조 모드에는 진짜 `Text` 가 있지만, 라벨을 붙여 한 요소로 읽게 합니다.
+        // (스크립트 줄·주요 문장·NO 를 조각조각 읽지 않도록 — 12/18 데일리 디벨롭 제안 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(voiceOverLabel)
+        .accessibilityHint(WidgetAccessibility.hint)
+    }
+
+    private var voiceOverLabel: String {
+        WidgetAccessibility.label(
+            genre: entry.genre,
+            number: entry.artworkNumber,
+            dayKey: entry.dayKey,
+            pending: entry.pending
+        )
     }
 
     private var mainLines: [String] {
@@ -401,6 +415,23 @@ struct HoyWidgetCard: View {
                 )
             }
         }
+        // 1안은 글자까지 Canvas 로 그려 접근성 요소가 하나도 없습니다 — 캔버스 전체를
+        // 한 요소로 만들어 봉투 톤 라벨을 읽힙니다. 레이아웃·글자는 1px도 건드리지 않으며,
+        // `.accessibilityElement` 는 탭 히트 영역을 바꾸지 않아 `.widgetURL` 딥링크도 그대로입니다.
+        // (12/18 데일리 디벨롭 제안 2 · WWDC21 "SwiftUI Accessibility: Beyond the basics")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(voiceOverLabel)
+        .accessibilityHint(WidgetAccessibility.hint)
+    }
+
+    /// 봉투 톤 — 작품 제목·작가명 없이 도착 안내·번호·날짜만. (`Shared/WidgetAccessibility.swift`)
+    private var voiceOverLabel: String {
+        WidgetAccessibility.label(
+            genre: entry.genre,
+            number: entry.artworkNumber,
+            dayKey: entry.dayKey,
+            pending: entry.pending
+        )
     }
 
     private var lines: [String] {
