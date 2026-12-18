@@ -120,6 +120,10 @@
 
 색조 모드(`HoyTintSpec`)는 크기만 다릅니다: script 9/12/17, 본문 13/15/21, 라벨 6/7/8.
 
+**VoiceOver (2026-12-18)** — 1안은 글자까지 Canvas 로 그려 접근성 요소가 없습니다. `HoyWidgetCard`·
+`HoyTintedCard` 가 `.accessibilityElement(children: .ignore)` + `WidgetAccessibility.label` +
+`.accessibilityHint("탭하면 오늘의 작품을 엽니다") 로 한 요소만 읽힙니다(제목·작가 없이 도착 안내·번호·날짜).
+
 ---
 
 ## 4. 핵심 컴포넌트
@@ -139,8 +143,10 @@
 - 매트 최소 높이 240 pt.
 - 명판의 메타 줄은 `placardMetaRows` 가 만듭니다: `date_display · media` → `dimensions` → `museum`
   (문학은 소장처 생략). 빈 값은 줄 자체를 만들지 않습니다.
-- 문학 작품은 액자 대신 `LiteraturePageView` — 안쪽 여백 50/32/44/32, 이중 헤어라인(9 pt 인셋),
-  원문 위·옮김 아래, 사이에 26 pt 세로 괘선.
+- 문학 작품은 액자 대신 `LiteraturePageView` — 안쪽 여백 50/32/44/32, 이중 헤어라인(9 pt 인셋).
+  옮김이 있는 작품은 `원문 | 한국어 옮김` 세그먼트로 한 벌씩 펼치고(기본 원문, 옮김 없는 3점은 선택지 숨김),
+  본문은 `.textSelection(.enabled)` 로 복사할 수 있습니다. 명판 아래 `공유`(`ShareLink`)가
+  `ArtworkShareText` 의 글을 그대로 내보냅니다.
 
 ### 4.2 찢긴 테이프 — `TornTapeShape`
 

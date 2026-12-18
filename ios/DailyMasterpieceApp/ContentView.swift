@@ -493,7 +493,7 @@ private struct MuseumPage: View {
             onDraw: { model.markDrawn(resolved.shownDay) }
         ) {
             if entry.isLiterature {
-                LiteraturePageView(entry: entry)
+                LiteraturePageView(entry: entry, number: resolved.artworkNumber, total: resolved.total)
             } else {
                 FramedPlateView(entry: entry) { image in
                     lightboxItem = LightboxItem(title: entry.title, image: image)
@@ -838,8 +838,39 @@ private struct FramedPlateView: View {
 
 // MARK: - 문학 페이지
 
+/// 문학 지면의 두 벌 — 원문과 한국어 옮김. (12/18 데일리 디벨롭 제안 1)
+///  번역(`translation_excerpt`)이 없는 작품(서시·진달래꽃·동백꽃)에서는 선택지를 아예 그리지 않습니다.
+private enum LiteratureSegment: String, CaseIterable {
+    case original
+    case translation
+
+    var title: String {
+        switch self {
+        case .original: return "원문"
+        case .translation: return "한국어 옮김"
+        }
+    }
+}
+
 private struct LiteraturePageView: View {
     let entry: ArtworkEntry
+    /// 공유문의 `NO. X — Y` 에 쓰는 작품 번호(1부터)와 전체 점수.
+    let number: Int
+    let total: Int
+
+    /// 지금 펼쳐 둔 쪽 — 기본은 원문입니다.
+    @State private var segment: LiteratureSegment = .original
+
+    private var excerpt: String {
+        (entry.extras?.textExcerpt ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var translation: String {
+        (entry.extras?.translationExcerpt ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// 한국어 옮김이 있는 작품에만 세그먼트를 보여 줍니다.
+    private var hasTranslation: Bool { !translation.isEmpty }
 
     private var excerptLabel: String {
         if let original = entry.extras?.originalTitle, !original.isEmpty {
@@ -848,74 +879,29 @@ private struct LiteraturePageView: View {
         return "시 전문"
     }
 
+    /// 공유문 — 화면과 분리된 순수 함수가 만듭니다. (`Shared/ArtworkShareText.swift`)
+    private var shareText: String {
+        ArtworkShareText.text(for: entry, number: number, total: total)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             page
             PlacardView(entry: entry)
+            shareRow
         }
     }
 
     private var page: some View {
         VStack(spacing: 0) {
-            if let excerpt = entry.extras?.textExcerpt, !excerpt.isEmpty {
-                Text(excerptLabel)
-                    .font(Typography.serif(9.5))
-                    .tracking(1.7)
-                    .foregroundStyle(Palette.bronzeDeep)
-
-                Rectangle()
-                    .fill(Palette.bronze.opacity(0.45))
-                    .frame(width: 40, height: 1)
-                    .padding(.top, 14)
-
-                Text(excerpt)
-                    .font(Typography.serif(16))
-                    .lineSpacing(18)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Color(hex: 0x241F19))
-                    .padding(.top, 28)
-
-                if let note = entry.extras?.textNote, !note.isEmpty {
-                    Text(note)
-                        .font(Typography.sans(10))
-                        .lineSpacing(6)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(Palette.inkMuted)
-                        .padding(.top, 22)
-                }
+            if hasTranslation {
+                segmentControl
             }
 
-            if let translation = entry.extras?.translationExcerpt, !translation.isEmpty {
-                Rectangle()
-                    .fill(Palette.ink.opacity(0.18))
-                    .frame(width: 1, height: 26)
-                    .padding(.top, 34)
-
-                Text("한국어 옮김")
-                    .font(Typography.serif(9.5))
-                    .tracking(1.7)
-                    .foregroundStyle(Palette.bronzeDeep)
-
-                Text(translation)
-                    .font(Typography.serif(16))
-                    .lineSpacing(18)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Color(hex: 0x241F19))
-                    .padding(.top, 28)
-
-                if let translator = entry.extras?.translator, !translator.isEmpty {
-                    Text(translator)
-                        .font(Typography.serif(9.5))
-                        .tracking(1.4)
-                        .foregroundStyle(Color(hex: 0x7A6444))
-                        .padding(.top, 16)
-                }
-            } else if let translator = entry.extras?.translator, !translator.isEmpty {
-                Text(translator)
-                    .font(Typography.serif(9.5))
-                    .tracking(1.4)
-                    .foregroundStyle(Color(hex: 0x7A6444))
-                    .padding(.top, 16)
+            if segment == .original {
+                originalBlock
+            } else {
+                translationBlock
             }
         }
         .padding(EdgeInsets(top: 50, leading: 32, bottom: 44, trailing: 32))
@@ -929,6 +915,147 @@ private struct LiteraturePageView: View {
                 .allowsHitTesting(false)
         )
         .shadow(color: Color(hex: 0x1C1B18).opacity(0.2), radius: 28, x: 0, y: 18)
+    }
+
+    // MARK: 원문 | 한국어 옮김
+
+    private var segmentControl: some View {
+        HStack(spacing: 16) {
+            segmentButton(.original)
+            Rectangle()
+                .fill(Palette.ink.opacity(0.18))
+                .frame(width: 1, height: 11)
+            segmentButton(.translation)
+        }
+        .padding(.bottom, 30)
+    }
+
+    /// 화면 키우기(Dynamic Type)에서도 두 낱말이 눌리지 않도록 좌우 여백을 두고,
+    /// 지금 펼친 쪽은 밑줄·진한 잉크·`.isSelected` 로 함께 알립니다.
+    private func segmentButton(_ value: LiteratureSegment) -> some View {
+        let isOn = segment == value
+        return Button {
+            withAnimation(.easeInOut(duration: 0.18)) {
+                segment = value
+            }
+        } label: {
+            Text(value.title)
+                .font(Typography.serif(10))
+                .tracking(1.2)
+                .foregroundStyle(isOn ? Palette.ink : Palette.inkMuted)
+                .underline(isOn, color: Palette.bronze.opacity(0.55))
+                .padding(.vertical, 6)
+                .padding(.horizontal, 2)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(segmentTraits(isOn))
+        .accessibilityLabel("\(value.title) 보기")
+    }
+
+    private func segmentTraits(_ isOn: Bool) -> AccessibilityTraits {
+        isOn ? [.isSelected] : []
+    }
+
+    // MARK: 본문
+
+    @ViewBuilder
+    private var originalBlock: some View {
+        if !excerpt.isEmpty {
+            Text(excerptLabel)
+                .font(Typography.serif(9.5))
+                .tracking(1.7)
+                .foregroundStyle(Palette.bronzeDeep)
+
+            Rectangle()
+                .fill(Palette.bronze.opacity(0.45))
+                .frame(width: 40, height: 1)
+                .padding(.top, 14)
+
+            // 길게 눌러 복사·번역·낭독할 수 있게 글자를 선택 가능하게 둡니다. (제안 1)
+            Text(excerpt)
+                .font(Typography.serif(16))
+                .lineSpacing(18)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Color(hex: 0x241F19))
+                .textSelection(.enabled)
+                .padding(.top, 28)
+
+            if let note = entry.extras?.textNote, !note.isEmpty {
+                Text(note)
+                    .font(Typography.sans(10))
+                    .lineSpacing(6)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Palette.inkMuted)
+                    .textSelection(.enabled)
+                    .padding(.top, 22)
+            }
+        }
+
+        // 옮김이 없는 작품은 예전처럼 옮긴이 표기만 아래에 남깁니다.
+        if !hasTranslation, let translator = entry.extras?.translator, !translator.isEmpty {
+            Text(translator)
+                .font(Typography.serif(9.5))
+                .tracking(1.4)
+                .foregroundStyle(Color(hex: 0x7A6444))
+                .padding(.top, 16)
+        }
+    }
+
+    @ViewBuilder
+    private var translationBlock: some View {
+        Text("한국어 옮김")
+            .font(Typography.serif(9.5))
+            .tracking(1.7)
+            .foregroundStyle(Palette.bronzeDeep)
+
+        Rectangle()
+            .fill(Palette.bronze.opacity(0.45))
+            .frame(width: 40, height: 1)
+            .padding(.top, 14)
+
+        Text(translation)
+            .font(Typography.serif(16))
+            .lineSpacing(18)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Color(hex: 0x241F19))
+            .textSelection(.enabled)
+            .padding(.top, 28)
+
+        if let translator = entry.extras?.translator, !translator.isEmpty {
+            Text(translator)
+                .font(Typography.serif(9.5))
+                .tracking(1.4)
+                .foregroundStyle(Color(hex: 0x7A6444))
+                .textSelection(.enabled)
+                .padding(.top, 16)
+        }
+    }
+
+    // MARK: 공유
+
+    /// 명판 아래 — 이 작품의 글과 출처를 그대로 보냅니다. (`ShareLink`, iOS 16+)
+    private var shareRow: some View {
+        ShareLink(item: shareText) {
+            HStack(spacing: 6) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(size: 10, weight: .regular))
+                Text("공유")
+                    .font(Typography.sans(10.5))
+                    .tracking(0.8)
+            }
+            .foregroundStyle(Palette.bronzeDeep)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(Palette.paperLight)
+            .overlay(
+                Rectangle()
+                    .stroke(Palette.bronze.opacity(0.32), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("이 작품의 글과 출처 공유")
+        .padding(.top, 16)
     }
 }
 
