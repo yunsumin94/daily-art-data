@@ -188,6 +188,49 @@ final class ArtworkShareTextTests: XCTestCase {
         XCTAssertFalse(text.contains("감상 본문은 공유문에 넣지 않습니다."), "비문학 공유문에 감상문이 섞였습니다:\n\(text)")
     }
 
+    // MARK: - 비문학 명판 아래 공유 (2026-12-19 데일리 디벨롭 제안 1)
+
+    func testBundledNonLiteratureEntrySharesItsMetadataWithTheArtworkNumber() throws {
+        let bundled = try XCTUnwrap(ArtworkStore.bundledDataset())
+        let index = try XCTUnwrap(bundled.artworks.firstIndex { !$0.isLiterature })
+        let entry = bundled.artworks[index]
+        let number = index + 1
+        let total = bundled.artworks.count
+
+        let text = ArtworkShareText.text(for: entry, number: number, total: total)
+
+        XCTAssertEqual(
+            text,
+            ArtworkShareText.metadataText(for: entry, number: number, total: total),
+            "비문학은 메타 요약 공유문 한 벌입니다"
+        )
+        XCTAssertTrue(text.contains(entry.title), text)
+        XCTAssertTrue(text.contains(entry.creator), text)
+        XCTAssertTrue(text.contains(entry.media), text)
+        XCTAssertTrue(text.contains("NO. \(String(format: "%02d", number)) — \(String(format: "%02d", total))"), text)
+        XCTAssertTrue(text.contains(ArtworkShareText.sourceLine(for: entry)), text)
+        XCTAssertFalse(text.contains(entry.story.body), "감상문은 공유문에 넣지 않습니다:\n\(text)")
+        XCTAssertTrue(text.hasSuffix(ArtworkShareText.signature), text)
+    }
+
+    func testHokusaiFramedPlateSharesTheSameArticleAsTheLiteraturePage() throws {
+        // 12/19 오늘의 작품 — 액자(`FramedPlateView`)로 그려지는 회화입니다.
+        let bundled = try XCTUnwrap(ArtworkStore.bundledDataset())
+        let index = try XCTUnwrap(bundled.artworks.firstIndex { $0.title.contains("가나가와 앞바다의 큰 파도") })
+        let entry = bundled.artworks[index]
+        XCTAssertFalse(entry.isLiterature, "호쿠사이는 비문학 액자 작품입니다")
+        XCTAssertEqual(index + 1, 17)
+
+        let text = ArtworkShareText.text(for: entry, number: index + 1, total: bundled.artworks.count)
+
+        XCTAssertTrue(text.contains("가나가와 앞바다의 큰 파도"), text)
+        XCTAssertTrue(text.contains("가쓰시카 호쿠사이 (Katsushika Hokusai) · 1830–32년경"), text)
+        XCTAssertTrue(text.contains("목판화, 종이에 먹과 채색 (Woodblock print; ink and color on paper)"), text)
+        XCTAssertTrue(text.contains("NO. 17 — 30"), text)
+        XCTAssertTrue(text.contains("The Metropolitan Museum of Art · CC0 1.0 (Public Domain)"), text)
+        XCTAssertTrue(text.hasSuffix("하루 한 점"), text)
+    }
+
     // MARK: - 공통
 
     func testNumberLinePadsToTwoDigitsAndSkipsUnknownNumbers() {

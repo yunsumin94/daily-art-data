@@ -146,14 +146,21 @@
 
 | 목록 | 조건 | 정렬 | 상한 |
 | --- | --- | --- | --- |
-| `pastEntries` (전체) | `day < 오늘` | 최신순 | `pastRoomLimit` = **30** |
+| `pastEntries` (전체) | `day < 오늘` | 최신순 | 기본 `pastRoomLimit` = **30** · `limit: nil` 이면 없음 |
 | `entriesUpToToday` | `day ≤ 오늘` | 최신순 | 없음 |
 | `drawerEntries` (내 서랍) | `day ≤ 오늘` **그리고 즐겨찾기** | 최신순 | 없음 |
 
 지난 전시실의 “내 서랍” 탭은 `drawerEntries` 를 그대로 그립니다. 2026-12-16 부터는 **오늘까지 작품을 먼저
 즐겨찾기로 거른 뒤 상한을 두지 않습니다**. 그 전에는 `pastRoomLimit`(30)이 즐겨찾기 필터보다 먼저 적용되어
 **최근 30점 밖으로 밀려난 날짜의 즐겨찾기가 이 화면과 개수에서 사라졌습니다**(시즌이 길어지면 드러나는 버그).
-`pastEntries`(“전체” 탭)의 30점 상한은 설계대로 남아 있습니다.
+`pastEntries`(“전체” 탭)의 기본 30점 상한은 설계대로 남아 있습니다.
+
+**2026-12-19 ㉡ — ‘이전 30점 더 보기’** — `pastEntries(..., limit: nil)` 의 상한 없는 전체 목록을 `model.allPastItems`
+로 받고(`model.pastItems` 는 뽑기 풀용 최근 30점 그대로), 지난 전시실 ‘전체’ 탭은 30점에서 시작해 전체가 30점을 넘을 때만
+목록 하단에 `이전 N점 더 보기` 버튼을 보여 줍니다. 한 번 누를 때마다 30점씩 펼쳐지고 남은 작품이 30점보다 적으면 남은 만큼만
+붙이며, 다 펼치면 버튼이 사라집니다. 순수 함수: `pastRoomShownCount(expandedTo:total:)` · `pastRoomLoadMoreCount(total:shown:)` ·
+`pastRoomExpandedCount(current:total:)` · `pastRoomSummaryText(total:shown:)`. 안내 문구는 30점 이하면 기존 그대로
+(`최근 30점.` / `지금까지 N점.`), 30점 초과는 `지금까지 45점 중 최근 30점.` → 다 펼치면 `지금까지 45점.`.
 
 탭 구성: 지난 작품이 하나라도 있으면 `전체 (n)` + `내 서랍 (n)`, 없으면 내 서랍만. 목록이 비면
 `아직 내 서랍이 비어 있어요.` 안내.
@@ -166,7 +173,7 @@
 ### 5.3 한 장 뽑기 시트 (`CardDrawSheet`)
 
 - 입구: 액자 아래 `CardDrawEntry`(지난 작품 수 표시, 0점이면 비활성)와 지난 전시실 섹션 상단.
-- 풀: `model.pastItems`(지난 작품 최근 30점). 지난 작품이 하나도 없으면 `ArtworkStore.entriesUpToToday`(오늘까지 포함,
+- 풀: `model.pastItems`(지난 작품 최근 30점 — 지난 전시실 ‘전체’ 탭의 더 보기와 별개로 유지). 지난 작품이 하나도 없으면 `ArtworkStore.entriesUpToToday`(오늘까지 포함,
   즐겨찾기와 무관)로 대체. 풀은 열 때마다 섞습니다.
 - 뽑기: 탭 또는 `abs(translation.width) > 70`. 날아간 뒤 0.26 s 후 카드 앞면이 `88° → 0°` 로 돌아오며
   스프링(`0.62 / 0.82`, 0.06 s 지연)으로 나타납니다.
