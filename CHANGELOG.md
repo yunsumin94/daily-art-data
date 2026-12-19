@@ -165,6 +165,15 @@
   `다음 날짜 →` 링크가 **항상 사라졌습니다**(`dayDiff(from:to:)` 는 `to - from`). 오늘 이후 날짜만
   링크하지 않도록 바로잡았고 `ArtworkResolutionTests` 가 이 동작을 고정합니다.
 
+### 보안 — CI 공급망 강화: Actions SHA 고정 · 의존성 고정 · Dependabot (2026-12-19)
+
+CI 워크플로가 태그·미고정 버전에 기대지 않도록 잠갔습니다. 앱·데이터·서명 변경은 없습니다.
+
+- **`.github/workflows/ios-ci.yml`** — 액션을 태그 대신 **커밋 SHA** 로 고정(`actions/checkout` `11d5960` v4.4.0, `actions/setup-python` `a26af69` v5.6.0, `actions/upload-artifact` `ea165f8` v4.6.2). `actions/checkout` 두 곳에 `persist-credentials: false` 를 넣어 토큰이 작업 공간에 남지 않게 했습니다
+- **pip 버전 고정** — `pip==26.3.1` · `pyyaml==6.0.3` · `cryptography==50.0.2` · `cffi==2.1.1` · `pycparser==3.12` · `tree-sitter==0.27.0` · `tree-sitter-swift==0.7.4`, `--only-binary=:all:` 로 바이너리 휠만 설치합니다
+- **`.github/dependabot.yml`** (새 파일) — GitHub Actions 주간(`weekly`) 갱신 PR 제안
+- 문서 — `ios/README.md` GitHub Actions 절에 위 고정 내용 추가
+
 ### 예정
 
 - 시즌 2 데이터 큐레이션·주입(2027-01-02 이후). 절차는 [`ios/docs/CURATION_GUIDE.md`](ios/docs/CURATION_GUIDE.md).

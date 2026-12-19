@@ -326,6 +326,9 @@ xcodebuild test -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
 - 시뮬레이터를 이름(`iPhone 16`)으로 고정하지 않습니다. Xcode 가 올라가 기기 이름이 바뀌어도 목적지 선택이 깨지지 않습니다.
 - 실패하면 `xcodebuild-test.log` 와 `TestResults.xcresult` 를 아티팩트(7일)로 남깁니다.
 - 서명·배포 인증서가 없어도 도는 구성이라 **PR 마다** 앱 빌드 + 단위 테스트가 검증됩니다.
+- 액션은 태그 대신 **커밋 SHA** 로 고정합니다(`actions/checkout` v4.4.0, `actions/setup-python` v5.6.0, `actions/upload-artifact` v4.6.2). 체크아웃 두 곳 모두 `persist-credentials: false` 라 토큰이 작업 공간에 남지 않습니다.
+- 파이썬 의존성은 버전을 고정하고 바이너리 휠만 설치합니다(`pip==26.3.1`, `pyyaml==6.0.3`, `cryptography==50.0.2` + 전이 의존 `cffi==2.1.1`·`pycparser==3.12`, `tree-sitter==0.27.0`, `tree-sitter-swift==0.7.4`).
+- `.github/dependabot.yml` 이 GitHub Actions 를 주간으로 점검해 SHA 갱신 PR 을 제안합니다.
 
 Mac에서 빌드만 확인하려면:
 
