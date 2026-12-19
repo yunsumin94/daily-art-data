@@ -1,0 +1,8 @@
+# Dependabot — GitHub Actions 를 SHA 로 고정한 뒤에도 주간으로 갱신 제안을 받습니다.
+# 참고: https://docs.github.com/code-security/dependabot/dependabot-version-updates
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
