@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: 체크아웃
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 파이썬 준비
         uses: actions/setup-python@v5
@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: 체크아웃
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Xcode · 시뮬레이터 런타임 확인
         run: |
