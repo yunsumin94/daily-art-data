@@ -147,6 +147,10 @@
   옮김이 있는 작품은 `원문 | 한국어 옮김` 세그먼트로 한 벌씩 펼치고(기본 원문, 옮김 없는 3점은 선택지 숨김),
   본문은 `.textSelection(.enabled)` 로 복사할 수 있습니다. 명판 아래 `공유`(`ShareLink`)가
   `ArtworkShareText` 의 글을 그대로 내보냅니다.
+- 비문학 액자(`FramedPlateView`)도 명판(`PlacardView`) 바로 아래에 같은 `ArtworkShareRow`(`공유`, 같은 16 pt 위 여백·
+  `paperLight` 바탕·`bronze` 0.32 테두리·접근성 라벨 `이 작품의 글과 출처 공유`)를 둡니다(12/19).
+- 지난 전시실 ‘전체’ 목록은 30점씩 펼치고, 남은 작품이 있을 때만 하단에 `이전 N점 더 보기`(bronzeDeep 밑줄 링크)와
+  `30 / 45점`(footnoteGray 캡션)을 보여 줍니다. 다 펼치면 사라집니다(12/19).
 
 ### 4.2 찢긴 테이프 — `TornTapeShape`
 

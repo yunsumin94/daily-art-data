@@ -219,10 +219,10 @@ python3 ios/tools/sign_dataset.py selftest
 - **오늘의 카드 뽑기 (메인 인터랙션)**: 오늘 작품 자리에 겹친 카드 스택(뒤 카드 2장 + 맨 위 크림 카드 · 버건디 찢긴 테이프 · 해·수평선 미니 액자)이 놓입니다. 맨 위 카드를 탭하거나 좌우로 밀면 카드가 날아가고, 아래에 있던 액자/문학 페이지가 스프링으로 드러납니다(햅틱 · `동작 줄이기`를 켜면 바로 드러남). 글자 크기는 iOS 텍스트 크기 설정(Dynamic Type)을 따르고, 카드 안에서만 상한을 두어 넘치지 않습니다(12/17). 카드는 하루 한 번 — 뽑은 날짜를 App Group UserDefaults(`dailyart.drawnDay`)에 두어 같은 날 다시 열면 바로 작품이 보입니다.
 - **액자**: 다크 월넛 그라데이션 테 + 리프 + 매트보드, 탭하면 라이트박스(핀치 확대 5배·이동·가로 보기·원래 크기·닫기)
 - **문학**: 액자 대신 시집 한 페이지(원문 · 옮김 · 저본), 고유의 여백과 세리프
-- **명판**: 제목 · 작가 · 날짜/재료 · 크기 · 소장처
+- **명판**: 제목 · 작가 · 날짜/재료 · 크기 · 소장처 · 명판 아래 `공유`(문학 지면과 공통 — 회화·사진·조각도 `ShareLink` 로 메타 요약을 보냄, 12/19)
 - **내 서랍**: 별 버튼으로 담기/빼기, 지난 전시실 `전체 / ★ 내 서랍` 탭
 - **한 장 뽑기 (지난 작품)**: 액자 아래 `한 장 뽑기` 카드 더미 줄과 지난 전시실 상단에서 열립니다. 겹친 카드가 좌우 스와이프·탭으로 날아가고, 다음 카드가 88°에서 돌아오며 작품 앞면이 드러납니다. 앞면에서 바로 내 서랍 담기·그 날짜 열기. 한 바퀴를 돌기 전에는 같은 카드가 다시 나오지 않습니다. `동작 줄이기` 를 켜면 카드가 날거나 뒤집히지 않고 바로 앞면을 봅니다(12/17).
-- **지난 전시실**: 최근 30점, `?day=` 없이 앱 내 즉시 이동, 앞뒤 날짜(`← 12·09` / `12·11 →`), 미래 날짜 제외
+- **지난 전시실**: 최근 30점부터 보여 주고, 지난 작품이 30점을 넘으면 하단 `이전 N점 더 보기`로 30점씩 펼침(한 장 뽑기 풀은 최근 30점 그대로), `?day=` 없이 앱 내 즉시 이동, 앞뒤 날짜(`← 12·09` / `12·11 →`), 미래 날짜 제외
 - **푸터**: `내일 00:00, 새 작품이 도착해요` / 시즌 마지막 날은 `시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요`
 - **정보 · 출처 원칙**: 푸터 콜로폰의 `정보 · 출처 원칙`에서 여는 시트(`InfoSheetView`). ① 작품의 권리 — 원본 작품(보호기간·PD)과 이미지 파일 권리를 따로 확인, PD·CC0, 공공누리 제1유형만, 변경 금지(ND) 자료는 원본 그대로 ② 출처·라이선스 확인 — 작품 상세 `출처 · 라이선스`, 명판 대조, `daily-art.json`의 source/image 기록 ③ 오류·권리 문의 — 공개 저장소 이슈(개인 연락처 없음) ④ **홈 화면 위젯** — 홈 화면 길게 누르기 → `＋` → “하루 한 점” → Small/Medium/Large, 옮기기·지우기, 알림 권한과 별개, iOS 18 색조 모드 (12/17) ⑤ 개인정보 처리방침 링크(`PRIVACY.md`). 작품별 `출처 · 라이선스` 표기는 그대로 둡니다.
 - **홈 화면 위젯 안내 (12/17 데일리 디벨롭 제안 2)**: 첫 카드를 뽑아 작품이 드러난 자리에서, 홈 화면 위젯이 **확인되지 않았고 안내한 적이 없을 때만** 한 번 부드럽게 묻습니다 — `설치된 위젯을 확인하지 못했어요.` · `[위젯 추가하는 방법]`(정보 시트의 `홈 화면 위젯` 절로 이동) / `[괜찮아요]`. 빈 배열을 '미설치'로 단정하지 않고, 조회 실패에는 아무것도 띄우지 않으며, 닫으면 `dailyart.widgetGuideShown` 플래그로 다시 뜨지 않습니다. 위젯 1안 디자인·데이터·타임라인은 그대로입니다.
@@ -281,7 +281,7 @@ dailyart://today
 python3 ios/tools/validate_project.py   # 저장소 루트에서 (또는 ios/ 안에서 python3 tools/validate_project.py)
 ```
 
-검사 항목: Swift 18개 파일(앱·위젯·공용) + 테스트 7개 파일의 괄호 균형(문자열 보간 인식 렉서)·tree-sitter 문법 트리 · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · **P2 서명**(`daily-art.json.sig` 를 앱 공개키로 실제 검증, 루트/번들 바이트 일치, Swift 의 `Curve25519` 검증·롤백 방어 배선, 저장소 내 개인키·PEM·`*.key` 0건) · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **위젯 색조 모드**(`widgetRenderingMode` 분기·1안 요소 보존) · **`docs/` GitHub Pages 2장**(지원·개인정보 페이지의 이메일·이슈·Pages URL·전화번호 0건, `APP_STORE.md`·`InfoSheetView`·`PRIVACY.md` 의 URL 일관성) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부 · **접근성·위젯 안내**(`check_accessibility`: 한 장 뽑기 시트의 `accessibilityReduceMotion`·`Typography` 의 Dynamic Type 배선·정보 시트 `홈 화면 위젯` 절·위젯 안내 문구·`getCurrentConfigurations`·1회 플래그 키) · **테스트 타깃**(`DailyMasterpieceTests`·`bundle.unit-test`·앱 의존·공유 스킴, 픽스처 `Fixtures/daily-art.json.sig` 가 루트 서명과 같은 바이트, `.github/workflows/ios-ci.yml`·`tools/ci_destination.py` 존재) · **문학 공유·위젯 VoiceOver**(`check_sharing_and_widget_voiceover`: 원문|옮김 세그먼트·`.textSelection(.enabled)`·`ShareLink`·`ArtworkShareText` 의 `text_note` 0건·`WidgetAccessibility` 라벨이 1안 카드와 색조 카드 두 곳에·`.widgetURL` 유지).
+검사 항목: Swift 18개 파일(앱·위젯·공용) + 테스트 7개 파일의 괄호 균형(문자열 보간 인식 렉서)·tree-sitter 문법 트리 · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · **P2 서명**(`daily-art.json.sig` 를 앱 공개키로 실제 검증, 루트/번들 바이트 일치, Swift 의 `Curve25519` 검증·롤백 방어 배선, 저장소 내 개인키·PEM·`*.key` 0건) · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **위젯 색조 모드**(`widgetRenderingMode` 분기·1안 요소 보존) · **`docs/` GitHub Pages 2장**(지원·개인정보 페이지의 이메일·이슈·Pages URL·전화번호 0건, `APP_STORE.md`·`InfoSheetView`·`PRIVACY.md` 의 URL 일관성) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부 · **접근성·위젯 안내**(`check_accessibility`: 한 장 뽑기 시트의 `accessibilityReduceMotion`·`Typography` 의 Dynamic Type 배선·정보 시트 `홈 화면 위젯` 절·위젯 안내 문구·`getCurrentConfigurations`·1회 플래그 키) · **테스트 타깃**(`DailyMasterpieceTests`·`bundle.unit-test`·앱 의존·공유 스킴, 픽스처 `Fixtures/daily-art.json.sig` 가 루트 서명과 같은 바이트, `.github/workflows/ios-ci.yml`·`tools/ci_destination.py` 존재) · **문학 공유·위젯 VoiceOver**(`check_sharing_and_widget_voiceover`: 원문|옮김 세그먼트·`.textSelection(.enabled)`·`ShareLink`·`ArtworkShareText` 의 `text_note` 0건·`WidgetAccessibility` 라벨이 1안 카드와 색조 카드 두 곳에·`.widgetURL` 유지) · **비문학 공유·지난 전시실 더 보기**(`check_nonlit_share_and_past_room_paging`: `FramedPlateView` 번호·전체 전달·`ArtworkShareRow`·`limit: nil` 전체 목록·30점 단위 페이지네이션 함수·한 장 뽑기 풀 30점 보존).
 
 ### 단위 테스트 (`xcodebuild test`)
 
@@ -309,9 +309,9 @@ xcodebuild test -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
 | `RemoteFetchPolicyTests` | 데이터셋·서명 URL 은 `https` + `raw.githubusercontent.com` 만(자격증명·비표준 포트·프래그먼트·유사 호스트 거부), 링크는 `URLLinkPolicy.safeHTTPS`, 이미지는 호스트 허용목록(`raw.githubusercontent.com` 은 자체 호스팅 저장소 경로만) |
 | `RollbackGuardTests` | `generated_at` 이 기준선보다 과거면 롤백으로 거부, 같으면 캐시가 있을 때 쓰기 생략, 파싱 불가 값 거부, 표기(Z/오프셋)와 무관한 시각 비교 |
 | `DatasetValidationTests` | `schema_version`·작품 수·`day`/`artwork_id` 중복·길이·이미지 `https`·색상 표기·`focal_point` 검증 |
-| `ArtworkResolutionTests` | 번들 데이터셋이 실제로 앱 번들에 실려 검증을 통과 / KST 기준 `resolveEntry` 의 exact·before·gap·after, 과거·미래 날짜 규칙, 지난 전시실·내 서랍·앞뒤 날짜 |
+| `ArtworkResolutionTests` | 번들 데이터셋이 실제로 앱 번들에 실려 검증을 통과 / KST 기준 `resolveEntry` 의 exact·before·gap·after, 과거·미래 날짜 규칙, 지난 전시실·내 서랍·앞뒤 날짜, 45·65점에서 기본 30점 대비 `limit: nil` 전체 조회와 30점 단위 더 보기(확장·남은 개수·안내 문구) |
 | `WidgetGuideTests` | 첫 카드 뒤 위젯 안내가 **위젯이 확인되지 않았고 안내한 적이 없을 때만** 뜨는지, 이미 설치·조회 실패·1회 안내 뒤에는 조용한지, 안내 판단의 `kind` 가 위젯 타깃과 같은지 |
-| `ArtworkShareTextTests` | 공유문이 제목·작가·연도·`NO. X — Y`·원문·옮김·출처/번역자를 담고, 감상·해설인 `text_note` 와 스토리 본문은 빼는지, 번역 없는 작품에서 옮김 절이 사라지는지, 비문학은 메타만 요약하는지 |
+| `ArtworkShareTextTests` | 공유문이 제목·작가·연도·`NO. X — Y`·원문·옮김·출처/번역자를 담고, 감상·해설인 `text_note` 와 스토리 본문은 빼는지, 번역 없는 작품에서 옮김 절이 사라지는지, 비문학은 메타만 요약하는지, 번들 비문학·호쿠사이 회화가 작품 번호와 출처를 담아 공유되는지 |
 | `WidgetAccessibilityTests` | 위젯 VoiceOver 라벨이 장르별 도착 문구·번호·날짜를 담고 작품 제목·작가를 넣지 않는지, 준비 중에는 번호 없이 날짜만 읽는지, 힌트가 탭 동작을 안내하는지 |
 
 ### GitHub Actions — `.github/workflows/ios-ci.yml`

@@ -78,8 +78,15 @@ final class DailyArtModel: ObservableObject {
         }
     }
 
+    /// 한 장 뽑기 풀 — 지난 작품 최근 30점(`pastRoomLimit`). 뽑기 풀과 기존 동작을 위해 상한을 둡니다.
     var pastItems: [PastItem] {
         ArtworkStore.pastEntries(in: dataset, now: Date(), limit: ArtworkStore.pastRoomLimit)
+    }
+
+    /// 지난 전시실 '전체' 목록 — 오늘보다 이전 작품 전부, 최신순. (상한 없음 · 2026-12-19 ㉡)
+    /// 화면에서는 이 목록을 30점씩 펼쳐 보여 주고, 뽑기 풀은 `pastItems` 그대로입니다.
+    var allPastItems: [PastItem] {
+        ArtworkStore.pastEntries(in: dataset, now: Date(), limit: nil)
     }
 
     /// 내 서랍 — 오늘까지 즐겨찾기한 작품 전부, 최신순. (상한 없음 · 2026-12-16 ⓐ)

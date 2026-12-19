@@ -921,6 +921,62 @@ def check_sharing_and_widget_voiceover() -> None:
             errors.append("위젯 딥링크(.widgetURL)가 사라졌습니다 — 탭 동작 확인 필요")
 
 
+def check_nonlit_share_and_past_room_paging() -> None:
+    """12/19 데일리 디벨롭 — 비문학 명판 아래 공유(제안 1)와 지난 전시실 '이전 30점 더 보기'(㉡).
+
+    · 액자(`FramedPlateView`)에도 작품 번호·전체 수를 넘겨 `ArtworkShareRow`(`ShareLink`)가 문학 지면과
+      같은 자리(명판 아래)에 붙어야 합니다. 라이트박스·이미지 첨부·카드 PNG·데이터는 범위 밖입니다.
+    · 지난 전시실 '전체'는 상한 없는 전체 목록(`model.allPastItems` = `pastEntries(limit: nil)`)을
+      30점씩 펼칩니다. 한 장 뽑기 풀(`model.pastItems`)과 `pastEntries` 기본값(30)은 그대로 보존합니다.
+    """
+    content = APP_DIR / "ContentView.swift"
+    if content.exists():
+        source = content.read_text(encoding="utf-8")
+        for label, needle in {
+            "비문학 액자에 번호·전체 전달": "FramedPlateView(entry: entry, number: resolved.artworkNumber, total: resolved.total)",
+            "액자 명판 아래 공유 줄": "ArtworkShareRow(text: shareText)",
+            "지난 전시실 전체 목록": "model.allPastItems",
+            "지난 전시실 표시 개수": "pastRoomShownCount",
+            "더 보기 남은 개수": "pastRoomLoadMoreCount",
+            "더 보기 확장": "pastRoomExpandedCount",
+            "지난 전시실 안내 문구": "pastRoomSummaryText",
+            "이전 N점 더 보기 버튼": "점 더 보기",
+        }.items():
+            if needle not in source:
+                errors.append(f"비문학 공유·지난 전시실 더 보기 누락 — {label}")
+        if "ArtworkShareText.text(for: entry, number: number, total: total)" not in source:
+            errors.append("비문학 공유문이 ArtworkShareText.text(for:number:total:) 로 만들어지지 않습니다")
+
+    store = SHARED_DIR / "ArtworkStore.swift"
+    if store.exists():
+        source = store.read_text(encoding="utf-8")
+        for label, needle in {
+            "기본 상한 유지(30점)": "limit: Int? = ArtworkStore.pastRoomLimit",
+            "상한 없음(limit nil)": "guard let limit else { return sorted }",
+            "표시 개수 계산": "static func pastRoomShownCount",
+            "더 보기 개수 계산": "static func pastRoomLoadMoreCount",
+            "더 보기 확장 계산": "static func pastRoomExpandedCount",
+            "안내 문구 계산": "static func pastRoomSummaryText",
+        }.items():
+            if needle not in source:
+                errors.append(f"ArtworkStore 지난 전시실 더 보기 누락 — {label}")
+
+    model = APP_DIR / "DailyArtModel.swift"
+    if model.exists():
+        source = model.read_text(encoding="utf-8")
+        for label, needle in {
+            "뽑기 풀 30점 유지": "limit: ArtworkStore.pastRoomLimit",
+            "전체 목록(상한 없음)": "ArtworkStore.pastEntries(in: dataset, now: Date(), limit: nil)",
+            "전체 목록 이름": "var allPastItems",
+        }.items():
+            if needle not in source:
+                errors.append(f"DailyArtModel 지난 전시실 더 보기 누락 — {label}")
+
+    card = APP_DIR / "CardDrawView.swift"
+    if card.exists() and "model.pastItems" not in card.read_text(encoding="utf-8"):
+        errors.append("한 장 뽑기 풀이 model.pastItems(최근 30점)를 쓰지 않습니다")
+
+
 def check_pages() -> None:
     """App Store 필수 URL — docs/ GitHub Pages 두 장과 문서·앱 안 URL 일관성 (12/12 합의 ①)."""
     docs = ROOT.parent / "docs"
@@ -1460,6 +1516,7 @@ def main() -> int:
     check_info_sheet()
     check_accessibility()
     check_sharing_and_widget_voiceover()
+    check_nonlit_share_and_past_room_paging()
     check_pages()
     check_app_icon()
     check_privacy_manifests()

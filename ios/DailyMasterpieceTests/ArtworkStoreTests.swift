@@ -160,6 +160,91 @@ final class ArtworkResolutionTests: XCTestCase {
         XCTAssertFalse(items.contains { $0.day == "2026-11-02" })
     }
 
+    // MARK: - 지난 전시실 '이전 30점 더 보기' (2026-12-19 ㉡)
+
+    func testPastEntriesWithoutLimitReturnsEveryPastArtwork() {
+        // 11-02~12-16, 45일 — 오늘(12-16)을 뺀 지난 작품 44점.
+        let days = TestData.days(endingAt: "2026-12-16", count: 45)
+        let dataset = TestData.dataset(days)
+        let now = TestData.kstDate("2026-12-16")
+
+        let capped = ArtworkStore.pastEntries(in: dataset, now: now)
+        let all = ArtworkStore.pastEntries(in: dataset, now: now, limit: nil)
+
+        XCTAssertEqual(capped.count, ArtworkStore.pastRoomLimit, "기본 상한(한 장 뽑기 풀)은 30점 그대로입니다")
+        XCTAssertEqual(all.count, 44, "상한 없는 전체는 오늘을 뺀 44점입니다")
+        XCTAssertEqual(all.prefix(30).map(\.day), capped.map(\.day), "더 보기는 기본 30점에서 이어집니다")
+        XCTAssertEqual(all.last?.day, days.first)
+        XCTAssertEqual(all.map(\.day), all.map(\.day).sorted(by: >), "최신순입니다")
+        XCTAssertFalse(all.contains { $0.day == "2026-12-16" }, "오늘은 지난 전시실에 들어오지 않습니다")
+    }
+
+    func testPastRoomLoadsThirtyAtATimeUntilEveryPastArtworkIsShown() {
+        // 11-01~12-16, 46일 — 오늘(12-16)을 뺀 지난 작품 45점 (30 + 15).
+        let days = TestData.days(endingAt: "2026-12-16", count: 46)
+        let dataset = TestData.dataset(days)
+        let now = TestData.kstDate("2026-12-16")
+        let all = ArtworkStore.pastEntries(in: dataset, now: now, limit: nil)
+        XCTAssertEqual(all.count, 45)
+
+        var shown = ArtworkStore.pastRoomShownCount(expandedTo: ArtworkStore.pastRoomLimit, total: all.count)
+        XCTAssertEqual(shown, 30, "처음에는 최근 30점만 보입니다")
+        XCTAssertEqual(ArtworkStore.pastRoomLoadMoreCount(total: all.count, shown: shown), 15, "남은 15점을 더 보여 줍니다")
+
+        shown = ArtworkStore.pastRoomExpandedCount(current: shown, total: all.count)
+        XCTAssertEqual(shown, 45, "한 번 더 누르면 남은 15점까지 모두 펼쳐집니다")
+        XCTAssertEqual(ArtworkStore.pastRoomLoadMoreCount(total: all.count, shown: shown), 0, "다 펼치면 버튼이 사라집니다")
+        XCTAssertEqual(Array(all.prefix(shown)), all)
+    }
+
+    func testPastRoomPaginatesSixtyFivePastArtworksByThirty() {
+        // 10-12~12-16, 66일 — 오늘(12-16)을 뺀 지난 작품 65점 (30 + 30 + 5).
+        let days = TestData.days(endingAt: "2026-12-16", count: 66)
+        let dataset = TestData.dataset(days)
+        let now = TestData.kstDate("2026-12-16")
+        let all = ArtworkStore.pastEntries(in: dataset, now: now, limit: nil)
+        XCTAssertEqual(all.count, 65)
+        XCTAssertEqual(
+            Array(all.prefix(ArtworkStore.pastRoomLimit)),
+            ArtworkStore.pastEntries(in: dataset, now: now),
+            "첫 화면 30점은 기본 조회와 같습니다"
+        )
+
+        var shown = ArtworkStore.pastRoomShownCount(expandedTo: ArtworkStore.pastRoomLimit, total: all.count)
+        XCTAssertEqual(shown, 30)
+        XCTAssertEqual(ArtworkStore.pastRoomLoadMoreCount(total: all.count, shown: shown), 30, "30점씩 더 봅니다")
+
+        shown = ArtworkStore.pastRoomExpandedCount(current: shown, total: all.count)
+        XCTAssertEqual(shown, 60)
+        XCTAssertEqual(ArtworkStore.pastRoomLoadMoreCount(total: all.count, shown: shown), 5, "마지막에는 남은 5점")
+
+        shown = ArtworkStore.pastRoomExpandedCount(current: shown, total: all.count)
+        XCTAssertEqual(shown, 65)
+        XCTAssertEqual(Array(all.prefix(shown)), all, "끝까지 펼치면 전체 목록과 같습니다")
+        XCTAssertEqual(ArtworkStore.pastRoomLoadMoreCount(total: all.count, shown: shown), 0)
+        XCTAssertEqual(ArtworkStore.pastRoomShownCount(expandedTo: 120, total: all.count), 65, "전체 수를 넘기지 않습니다")
+    }
+
+    func testPastRoomSummaryKeepsTheExistingCopyUpToThirtyAndCountsWhenExpanded() {
+        XCTAssertEqual(
+            ArtworkStore.pastRoomSummaryText(total: 12, shown: 12),
+            "지나간 날의 작품을 다시 꺼내 봅니다. 지금까지 12점."
+        )
+        XCTAssertEqual(
+            ArtworkStore.pastRoomSummaryText(total: 30, shown: 30),
+            "지나간 날의 작품을 다시 꺼내 봅니다. 최근 30점.",
+            "30점 이하는 기존 문구 그대로입니다"
+        )
+        XCTAssertEqual(
+            ArtworkStore.pastRoomSummaryText(total: 45, shown: 30),
+            "지나간 날의 작품을 다시 꺼내 봅니다. 지금까지 45점 중 최근 30점."
+        )
+        XCTAssertEqual(
+            ArtworkStore.pastRoomSummaryText(total: 45, shown: 45),
+            "지나간 날의 작품을 다시 꺼내 봅니다. 지금까지 45점."
+        )
+    }
+
     func testDrawerDropsFutureEntriesEvenWhenFavorited() {
         let withFuture = TestData.dataset(["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"])
         let items = ArtworkStore.drawerEntries(

@@ -280,13 +280,52 @@ enum ArtworkStore {
     // MARK: - 목록
 
     /// 지난 전시실: 오늘보다 이전 날짜만, 최신순.
-    static func pastEntries(in dataset: Dataset, now: Date = Date(), limit: Int = ArtworkStore.pastRoomLimit) -> [PastItem] {
+    ///
+    /// 기본 상한은 `pastRoomLimit`(30) 그대로라 한 장 뽑기 풀(`model.pastItems`)과 기존 동작을 보존합니다.
+    /// `limit: nil` 을 주면 상한 없이 전체를 돌려줍니다 — 지난 전시실 '전체' 탭의 '이전 30점 더 보기'가
+    /// 이 전체 목록을 30점씩 펼쳐 보여 줍니다. (2026-12-19 ㉡)
+    static func pastEntries(in dataset: Dataset, now: Date = Date(), limit: Int? = ArtworkStore.pastRoomLimit) -> [PastItem] {
         let todayKey = KST.dayKey(from: now)
         let items = dataset.artworks.enumerated().compactMap { index, entry -> PastItem? in
             guard KST.dayDiff(from: entry.day, to: todayKey) > 0 else { return nil }
             return PastItem(entry: entry, index: index, day: entry.day)
         }
-        return Array(items.sorted { $0.day > $1.day }.prefix(limit))
+        let sorted = items.sorted { $0.day > $1.day }
+        guard let limit else { return sorted }
+        return Array(sorted.prefix(max(0, limit)))
+    }
+
+    // MARK: - 지난 전시실 '더 보기' 페이지네이션 (2026-12-19 ㉡)
+
+    /// 지난 전시실 '전체' 목록이 지금까지 펼친 개수 — `expandedTo` 를 전체 수 안으로 다듬습니다.
+    static func pastRoomShownCount(expandedTo requested: Int, total: Int) -> Int {
+        min(max(requested, 0), max(total, 0))
+    }
+
+    /// '이전 N점 더 보기' 버튼이 한 번에 펼칠 개수 — 30점씩, 남은 작품이 그보다 적으면 남은 만큼. 없으면 0.
+    static func pastRoomLoadMoreCount(total: Int, shown: Int) -> Int {
+        min(pastRoomLimit, max(total - shown, 0))
+    }
+
+    /// '더 보기'를 한 번 눌렀을 때의 표시 개수 — 30점씩 늘어나며 전체를 넘지 않습니다.
+    static func pastRoomExpandedCount(current: Int, total: Int) -> Int {
+        pastRoomShownCount(expandedTo: current + pastRoomLimit, total: total)
+    }
+
+    /// 지난 전시실 '전체' 탭의 안내 문구.
+    /// 30점 이하일 때는 기존 문구 그대로(30점이면 `최근 30점.`, 그보다 적으면 `지금까지 N점.`),
+    /// 30점 초과일 때는 전체 수와 지금 펼친 개수를 함께 보여 줍니다.
+    static func pastRoomSummaryText(total: Int, shown: Int) -> String {
+        if total < pastRoomLimit {
+            return "지나간 날의 작품을 다시 꺼내 봅니다. 지금까지 \(total)점."
+        }
+        if total == pastRoomLimit {
+            return "지나간 날의 작품을 다시 꺼내 봅니다. 최근 \(pastRoomLimit)점."
+        }
+        if shown < total {
+            return "지나간 날의 작품을 다시 꺼내 봅니다. 지금까지 \(total)점 중 최근 \(shown)점."
+        }
+        return "지나간 날의 작품을 다시 꺼내 봅니다. 지금까지 \(total)점."
     }
 
     /// 오늘 작품까지 포함해 미래 날짜만 제외한 모든 항목, 최신순. 상한 없음.

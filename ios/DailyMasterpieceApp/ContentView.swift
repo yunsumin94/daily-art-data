@@ -495,7 +495,7 @@ private struct MuseumPage: View {
             if entry.isLiterature {
                 LiteraturePageView(entry: entry, number: resolved.artworkNumber, total: resolved.total)
             } else {
-                FramedPlateView(entry: entry) { image in
+                FramedPlateView(entry: entry, number: resolved.artworkNumber, total: resolved.total) { image in
                     lightboxItem = LightboxItem(title: entry.title, image: image)
                 }
             }
@@ -784,7 +784,15 @@ private struct SectionHead: View {
 
 private struct FramedPlateView: View {
     let entry: ArtworkEntry
+    /// 공유문의 `NO. X — Y` 에 쓰는 작품 번호(1부터)와 전체 점수.
+    let number: Int
+    let total: Int
     let onOpenImage: (UIImage) -> Void
+
+    /// 공유문 — 화면과 분리된 순수 함수가 만듭니다. (`Shared/ArtworkShareText.swift`)
+    private var shareText: String {
+        ArtworkShareText.text(for: entry, number: number, total: total)
+    }
 
     private var frameGradient: LinearGradient {
         LinearGradient(
@@ -806,6 +814,9 @@ private struct FramedPlateView: View {
                 .shadow(color: Color(hex: 0x1C1B18).opacity(0.28), radius: 22, x: 0, y: 16)
 
             PlacardView(entry: entry)
+
+            // 명판 아래 — 문학 지면과 같은 자리·같은 모양의 공유 버튼. (12/19 데일리 디벨롭 제안 1)
+            ArtworkShareRow(text: shareText)
         }
     }
 
@@ -1036,7 +1047,19 @@ private struct LiteraturePageView: View {
 
     /// 명판 아래 — 이 작품의 글과 출처를 그대로 보냅니다. (`ShareLink`, iOS 16+)
     private var shareRow: some View {
-        ShareLink(item: shareText) {
+        ArtworkShareRow(text: shareText)
+    }
+}
+
+// MARK: - 공유 버튼 (문학 지면 · 액자 공통)
+
+/// 명판 아래 한 줄 — 문학 지면과 비문학 액자가 같은 자리·같은 모양으로 씁니다.
+/// 내보내는 글은 `ArtworkShareText` 가 장르에 맞게 만듭니다.
+private struct ArtworkShareRow: View {
+    let text: String
+
+    var body: some View {
+        ShareLink(item: text) {
             HStack(spacing: 6) {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 10, weight: .regular))
@@ -1141,16 +1164,24 @@ private struct PastRoomSection: View {
     @EnvironmentObject private var model: DailyArtModel
     @EnvironmentObject private var router: AppRouter
     @State private var showsDraw = false
+    /// 지난 전시실 '전체' 목록의 현재 표시 상한 — 30점에서 시작해 '이전 30점 더 보기'마다 30점씩 늘어납니다. (12/19 ㉡)
+    @State private var pastDisplayLimit = ArtworkStore.pastRoomLimit
 
     var body: some View {
+        // 한 장 뽑기 풀은 지난 작품 최근 30점 그대로입니다.
         let past = model.pastItems
+        // '전체' 목록은 상한 없이 전체를 받아 30점씩 펼쳐 보여 줍니다.
+        let allPast = model.allPastItems
         // 내 서랍은 이미 즐겨찾기로 걸러진 목록입니다 (오늘까지 · 상한 없음 · 2026-12-16 ⓐ)
         let drawer = model.drawerItems
         let favorites = model.favorites
         let favoriteCount = drawer.count
-        let showAll = !past.isEmpty
+        let showAll = !allPast.isEmpty
         let view: PastFilter = showAll ? filter : .favorites
-        let shown = view == .favorites ? drawer : past
+        let shownPastCount = ArtworkStore.pastRoomShownCount(expandedTo: pastDisplayLimit, total: allPast.count)
+        let shownPast = Array(allPast.prefix(shownPastCount))
+        let loadMoreCount = ArtworkStore.pastRoomLoadMoreCount(total: allPast.count, shown: shownPastCount)
+        let shown = view == .favorites ? drawer : shownPast
 
         VStack(alignment: .leading, spacing: 0) {
             SectionHead(english: "Past Room", korean: "지난 전시실")
@@ -1162,7 +1193,7 @@ private struct PastRoomSection: View {
 
             HStack(spacing: 8) {
                 if showAll {
-                    tabButton("전체 (\(past.count))", active: view == .all) {
+                    tabButton("전체 (\(allPast.count))", active: view == .all) {
                         router.route = .past(.all)
                     }
                 }
@@ -1173,7 +1204,7 @@ private struct PastRoomSection: View {
             .padding(.top, 16)
 
             if view == .all {
-                Text(past.count >= ArtworkStore.pastRoomLimit ? "지나간 날의 작품을 다시 꺼내 봅니다. 최근 \(ArtworkStore.pastRoomLimit)점." : "지나간 날의 작품을 다시 꺼내 봅니다. 지금까지 \(past.count)점.")
+                Text(ArtworkStore.pastRoomSummaryText(total: allPast.count, shown: shownPastCount))
                     .font(Typography.serif(11.5))
                     .lineSpacing(6)
                     .foregroundStyle(Palette.inkMuted)
@@ -1213,6 +1244,37 @@ private struct PastRoomSection: View {
                     }
                 }
                 .padding(.top, 8)
+
+                // 지난 작품이 30점을 넘으면 30점씩 더 펼쳐 봅니다. (12/19 ㉡)
+                if view == .all && loadMoreCount > 0 {
+                    Button {
+                        withAnimation(.easeOut(duration: 0.22)) {
+                            pastDisplayLimit = ArtworkStore.pastRoomExpandedCount(
+                                current: shownPastCount,
+                                total: allPast.count
+                            )
+                        }
+                    } label: {
+                        VStack(spacing: 5) {
+                            Text("이전 \(loadMoreCount)점 더 보기")
+                                .font(Typography.sans(10.5))
+                                .tracking(0.5)
+                                .foregroundStyle(Palette.bronzeDeep)
+                                .underline(true, color: Palette.bronzeDeep.opacity(0.35))
+                            Text("\(shownPastCount) / \(allPast.count)점")
+                                .font(Typography.serif(9.5))
+                                .tracking(0.4)
+                                .foregroundStyle(Palette.footnoteGray)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 18)
+                        .padding(.bottom, 10)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("이전 \(loadMoreCount)점 더 보기")
+                    .accessibilityValue("\(allPast.count)점 중 \(shownPastCount)점 표시 중")
+                }
             }
         }
         .padding(.top, 64)
