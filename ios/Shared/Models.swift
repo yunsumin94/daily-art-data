@@ -152,6 +152,8 @@ enum URLLinkPolicy {
         "www.artic.edu",
         "commons.wikimedia.org",
         "upload.wikimedia.org",
+        // Wikimedia Commons 축소판 — `Special:FilePath` 가 301 로 넘겨주는 곳 (2026-12-22)
+        "thumb.wikimedia.org",
         // 시즌 2 — 클리블랜드 미술관 Open Access CC0 원본(`print`/`web` 축소판)
         "openaccess-cdn.clevelandart.org",
         // 시즌 2 — 공유마당·국립중앙박물관 자료의 1,600px 리사이즈본을 두는 자체 호스팅
@@ -179,13 +181,23 @@ enum URLLinkPolicy {
     /// 이미지로는 자체 호스팅 저장소(`yunsumin94/daily-art-data`) 경로 아래만 받습니다.
     static let rawImagePathPrefix = "/yunsumin94/daily-art-data/"
 
+    /// `thumb.wikimedia.org` 는 Wikimedia Commons 축소판 전용 호스트라
+    /// Commons 썸네일 경로(`/wikipedia/commons/thumb/`) 아래만 받습니다.
+    /// (`commons.wikimedia.org/wiki/Special:FilePath/…` 리다이렉트의 도착지, 2026-12-22)
+    static let thumbImagePathPrefix = "/wikipedia/commons/thumb/"
+
     /// 작품 이미지 전용 — `https` + 이미지 호스트 허용목록.
-    /// `raw.githubusercontent.com` 은 호스트 전체가 아니라 이 저장소 경로 아래만 통과합니다.
+    /// `raw.githubusercontent.com` 은 호스트 전체가 아니라 이 저장소 경로 아래만,
+    /// `thumb.wikimedia.org` 도 호스트 전체가 아니라 Commons 축소판 경로 아래만 통과합니다.
     /// (브랜치 대신 커밋 SHA 고정 규칙은 데이터 검증 `validate_project.py` 가 강제합니다)
     static func safeImageURL(_ raw: String?) -> URL? {
         guard let url = safeHTTPS(raw, hosts: imageHosts) else { return nil }
         if url.host?.lowercased() == "raw.githubusercontent.com",
            !url.path.hasPrefix(rawImagePathPrefix) {
+            return nil
+        }
+        if url.host?.lowercased() == "thumb.wikimedia.org",
+           !url.path.hasPrefix(thumbImagePathPrefix) {
             return nil
         }
         return url

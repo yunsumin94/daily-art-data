@@ -5,6 +5,7 @@
 //  · 캐시(메모리 NSCache + App Group 디스크)에서 먼저 찾고, 없으면 받아옵니다.
 //  · full → thumbnail → fallback 순서로 2차 폴백까지 시도합니다.
 //  · 주소는 `URLLinkPolicy.safeImageURL` 통과분만( https + 이미지 호스트 ),
+//    리다이렉트 홉마다 다음 주소를 같은 정책으로 다시 검사합니다(허용 밖이면 차단).
 //    받은 바이트는 12 MB·40 MP 상한 안에서만, 디코드는 ImageIO 다운샘플(2048px)로 합니다.
 //  · 실패해도 이야기 본문은 그대로 읽을 수 있도록 자리만 안내로 바꿉니다.
 //
@@ -32,6 +33,50 @@ enum ImageFetchPolicy {
     static let diskLimitBytes = 200 * 1024 * 1024
 }
 
+// MARK: - 리다이렉트 홉 가드
+
+/// 이미지 리다이렉트 홉 정책 — 데이터의 첫 주소만 허용목록으로 검사하면 리다이렉트를 따라
+/// 허용목록 밖 호스트에 닿을 수 있습니다. (2026-12-22: Wikimedia Commons
+/// `commons.wikimedia.org/wiki/Special:FilePath/…` → `thumb.wikimedia.org`)
+/// 그래서 홉마다 다음 주소를 `URLLinkPolicy.safeImageURL` 로 다시 검사합니다.
+enum ImageRedirectPolicy {
+    /// 리다이렉트로 따라갈 다음 요청. `Location` 이 상대 주소면 응답 주소 기준으로 풀고,
+    /// `URLLinkPolicy.safeImageURL` 을 통과할 때만 그대로 돌려줍니다. 허용 밖이면 nil(차단).
+    static func followedRequest(for request: URLRequest, responseURL: URL?) -> URLRequest? {
+        guard let candidate = request.url else { return nil }
+        let resolved: URL
+        if candidate.scheme == nil, let responseURL,
+           let absolute = URL(string: candidate.relativeString, relativeTo: responseURL)?.absoluteURL {
+            resolved = absolute
+        } else {
+            resolved = candidate
+        }
+        guard let allowed = URLLinkPolicy.safeImageURL(resolved.absoluteString) else { return nil }
+        var safe = request
+        safe.url = allowed
+        return safe
+    }
+}
+
+/// `URLSessionTaskDelegate` — 리다이렉트 홉마다 `ImageRedirectPolicy` 로 다음 주소를 검사하고,
+/// 허용 밖이면 리다이렉트를 따르지 않고(task 취소) 차단합니다.
+final class ImageRedirectGuard: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        guard let allowed = ImageRedirectPolicy.followedRequest(for: request, responseURL: response.url) else {
+            task.cancel()
+            completionHandler(nil)
+            return
+        }
+        completionHandler(allowed)
+    }
+}
+
 // MARK: - 이미지 로더 (캐시)
 
 @MainActor
@@ -50,7 +95,8 @@ final class ArtworkImageLoader {
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.urlCache = nil
         configuration.httpMaximumConnectionsPerHost = 2
-        session = URLSession(configuration: configuration)
+        // 리다이렉트 홉 가드 — 세션이 delegate 를 붙잡으므로 수명은 이 싱글턴과 같습니다.
+        session = URLSession(configuration: configuration, delegate: ImageRedirectGuard(), delegateQueue: nil)
         memory.countLimit = ImageFetchPolicy.memoryCountLimit
         memory.totalCostLimit = ImageFetchPolicy.memoryCostLimit
     }

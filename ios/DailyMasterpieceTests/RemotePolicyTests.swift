@@ -5,8 +5,10 @@
 //  ① `RemoteFetchPolicy.validated` — 데이터셋 URL 은 https + `raw.githubusercontent.com`
 //     고정, 자격증명·비표준 포트·프래그먼트 거부, 그리고 서명 URL 도 같은 정책
 //  ② `URLLinkPolicy` — 화면이 여는 링크/이미지 URL 의 https·호스트 허용목록·길이·색상 표기
-//     (호스트 허용목록은 소장처 4곳 + 시즌 2 의 Cleveland CDN·자체 호스팅 raw,
-//      raw 는 자체 호스팅 저장소 경로 `/yunsumin94/daily-art-data/` 아래만)
+//     (호스트 허용목록은 소장처 4곳 + Wikimedia Commons 축소판·시즌 2 의 Cleveland CDN·자체 호스팅 raw,
+//      raw 는 자체 호스팅 저장소 경로 `/yunsumin94/daily-art-data/` 아래만,
+//      thumb.wikimedia.org 는 Commons 축소판 경로 `/wikipedia/commons/thumb/` 아래만)
+//  ②' `ImageRedirectPolicy`·`ImageRedirectGuard` — 리다이렉트 홉마다 다음 주소를 `safeImageURL` 로 다시 검사
 //  ③ `DatasetValidator.freshness` — `generated_at` 이 기준선보다 과거면 롤백으로 거부
 //  모두 순수 함수라 네트워크·저장소 없이 결정적으로 돕니다.
 //
@@ -172,6 +174,33 @@ final class URLLinkPolicyTests: XCTestCase {
         )
     }
 
+    func testWikimediaThumbHostIsAllowedOnlyOnCommonsThumbPath() {
+        // 2026-12-22 — Wikimedia Commons `Special:FilePath` 가 301 로 넘겨주는 축소판 호스트.
+        XCTAssertTrue(URLLinkPolicy.imageHosts.contains("thumb.wikimedia.org"))
+        XCTAssertEqual(URLLinkPolicy.imageHosts.count, 7, "허용목록은 7곳입니다 (문서의 '7곳' 서술과 함께 갱신)")
+        let thumb = "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Migrant_Mother_%28LOC_fsa.8b29516%29.jpg/1280px-Migrant_Mother_%28LOC_fsa.8b29516%29.jpg?utm_source=commons.wikimedia.org"
+        XCTAssertEqual(
+            URLLinkPolicy.safeImageURL(thumb)?.host,
+            "thumb.wikimedia.org",
+            "Commons 축소판(HTTPS·Commons thumb 경로)은 표시되어야 합니다"
+        )
+        XCTAssertNil(
+            URLLinkPolicy.safeImageURL("http://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/x.jpg"),
+            "평문 http 는 거부합니다"
+        )
+        XCTAssertNil(
+            URLLinkPolicy.safeImageURL("https://thumb.wikimedia.org/image.jpg"),
+            "호스트가 같아도 Commons 축소판 경로가 아니면 거부합니다"
+        )
+        XCTAssertNil(
+            URLLinkPolicy.safeImageURL("https://thumb.wikimedia.org/wikipedia/en/thumb/b/bc/x.jpg")
+        )
+        XCTAssertNil(
+            URLLinkPolicy.safeImageURL("https://thumb.wikimedia.org.example.com/wikipedia/commons/thumb/b/bc/x.jpg"),
+            "유사 호스트는 거부합니다"
+        )
+    }
+
     func testUnregisteredHostIsStillBlocked() {
         // 허용목록은 호스트 '전체 일치'만 통과합니다 — 접미사·유사 호스트·다른 소장처는 거부됩니다.
         XCTAssertNil(URLLinkPolicy.safeImageURL("https://openaccess-cdn.clevelandart.org.example.com/1997.148_print.jpg"))
@@ -184,9 +213,15 @@ final class URLLinkPolicyTests: XCTestCase {
 
     func testImageURLsAreLimitedToImageHosts() {
         for host in URLLinkPolicy.imageHosts {
-            let raw = host == "raw.githubusercontent.com"
-                ? "https://\(host)/yunsumin94/daily-art-data/0123456789abcdef0123456789abcdef01234567/image.jpg"
-                : "https://\(host)/image.jpg"
+            let raw: String
+            switch host {
+            case "raw.githubusercontent.com":
+                raw = "https://\(host)/yunsumin94/daily-art-data/0123456789abcdef0123456789abcdef01234567/image.jpg"
+            case "thumb.wikimedia.org":
+                raw = "https://\(host)/wikipedia/commons/thumb/b/bc/image.jpg"
+            default:
+                raw = "https://\(host)/image.jpg"
+            }
             XCTAssertNotNil(
                 URLLinkPolicy.safeImageURL(raw),
                 "이미지 허용 호스트가 거부되었습니다: \(host)"
@@ -234,6 +269,67 @@ final class URLLinkPolicyTests: XCTestCase {
         XCTAssertFalse(URLLinkPolicy.isHexColor("#C9A24AA"))
         XCTAssertFalse(URLLinkPolicy.isHexColor("#GGGGGG"))
         XCTAssertFalse(URLLinkPolicy.isHexColor(""))
+    }
+}
+
+final class ImageRedirectPolicyTests: XCTestCase {
+    private let start = URL(string: "https://commons.wikimedia.org/wiki/Special:FilePath/Migrant_Mother_%28LOC_fsa.8b29516%29.jpg?width=1200")!
+    private let thumb = URL(string: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Migrant_Mother_%28LOC_fsa.8b29516%29.jpg/1280px-Migrant_Mother_%28LOC_fsa.8b29516%29.jpg?utm_source=commons.wikimedia.org")!
+
+    /// `ImageRedirectGuard` 의 실제 delegate 메서드를 불러 결정(따를 요청 / nil)을 돌려받습니다.
+    private func guardDecision(for url: URL) -> URLRequest? {
+        let session = URLSession.shared
+        let task = session.dataTask(with: start)
+        let response = HTTPURLResponse(url: start, statusCode: 301, httpVersion: nil, headerFields: nil)!
+        var decided: URLRequest?
+        var calls = 0
+        ImageRedirectGuard().urlSession(
+            session,
+            task: task,
+            willPerformHTTPRedirection: response,
+            newRequest: URLRequest(url: url)
+        ) { allowed in
+            calls += 1
+            decided = allowed
+        }
+        XCTAssertEqual(calls, 1, "리다이렉트 결정은 한 번만 내려야 합니다")
+        return decided
+    }
+
+    func testAllowedWikimediaThumbHopIsFollowed() {
+        // 오늘 실제 체인: commons.wikimedia.org → (301) → thumb.wikimedia.org/wikipedia/commons/thumb/…
+        XCTAssertEqual(guardDecision(for: thumb)?.url, thumb)
+        XCTAssertEqual(
+            ImageRedirectPolicy.followedRequest(for: URLRequest(url: thumb), responseURL: start)?.url,
+            thumb
+        )
+    }
+
+    func testRedirectToDisallowedHostIsBlocked() {
+        let outside = URL(string: "https://example.com/image.jpg")!
+        XCTAssertNil(guardDecision(for: outside), "허용목록 밖 호스트로의 리다이렉트는 따라가면 안 됩니다")
+        XCTAssertNil(
+            ImageRedirectPolicy.followedRequest(for: URLRequest(url: outside), responseURL: start)
+        )
+        let otherRawRepo = URL(string: "https://raw.githubusercontent.com/someone-else/repo/main/x.jpg")!
+        XCTAssertNil(guardDecision(for: otherRawRepo), "raw 경로 제한도 홉마다 그대로 적용됩니다")
+    }
+
+    func testRedirectToInsecureOrWrongWikimediaPathIsBlocked() {
+        XCTAssertNil(guardDecision(for: URL(string: "http://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/x.jpg")!))
+        XCTAssertNil(guardDecision(for: URL(string: "https://thumb.wikimedia.org/image.jpg")!))
+        XCTAssertNil(guardDecision(for: URL(string: "https://thumb.wikimedia.org/w/index.php?title=Special:Redirect/file/x.jpg")!))
+    }
+
+    func testRelativeRedirectIsResolvedAgainstResponseURL() {
+        let relative = URLRequest(url: URL(string: "/w/index.php?title=Special:Redirect/file/Migrant_Mother.jpg&width=1200")!)
+        let followed = ImageRedirectPolicy.followedRequest(for: relative, responseURL: start)
+        XCTAssertEqual(followed?.url?.scheme, "https")
+        XCTAssertEqual(followed?.url?.host, "commons.wikimedia.org")
+
+        // 응답 주소 기준으로 풀었을 때 다른 호스트로 가는 상대 주소는 차단합니다.
+        let offHost = URLRequest(url: URL(string: "//evil.example/image.jpg")!)
+        XCTAssertNil(ImageRedirectPolicy.followedRequest(for: offHost, responseURL: start))
     }
 }
 

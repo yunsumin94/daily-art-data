@@ -109,7 +109,7 @@
 | --- | --- | --- | --- |
 | The Metropolitan Museum of Art | Open Access CC0 1.0 | `collectionapi.metmuseum.org/public/collection/v1/objects/{id}` 의 `isPublicDomain` 이 `true` | `images.metmuseum.org` ✅ |
 | Art Institute of Chicago | Public domain 이미지 | `api.artic.edu/api/v1/artworks/{id}` 의 `artwork.is_public_domain`·`image_id` | `www.artic.edu` ✅ |
-| Wikimedia Commons | 파일별 (PD·CC0·CC BY-SA 등) | 파일 페이지의 Licensing 절 | `commons.wikimedia.org`, `upload.wikimedia.org` ✅ |
+| Wikimedia Commons | 파일별 (PD·CC0·CC BY-SA 등) | 파일 페이지의 Licensing 절 | `commons.wikimedia.org`, `upload.wikimedia.org`, `thumb.wikimedia.org`(축소판 — `/wikipedia/commons/thumb/` 경로만) ✅ |
 | Wikisource | 원문 PD (저본·판본 확인) | 문서의 라이선스 틀(예: `{{PD-old-70}}`) | (텍스트만) |
 | Library of Congress | 연방정부 저작물, "No known restrictions" | 항목의 Rights 문구 | `commons.wikimedia.org` 경유 ✅ |
 | Cleveland Museum of Art | Open Access CC0 1.0 | `openaccess-api.clevelandart.org/api/artworks/{id}` 의 `share_license_status == "CC0"` | `openaccess-cdn.clevelandart.org` ✅ |
@@ -121,6 +121,11 @@
 > 데이터만 먼저 넣으면 그 작품의 이미지가 표시되지 않습니다(의도된 실패 — 앱은 번들·캐시로 계속 동작).
 > 단, **`validate_project.py` 가 데이터셋의 모든 이미지 호스트를 `imageHosts` 와 대조**하므로 이런 데이터는
 > 커밋 전에 정적 검증에서 막힙니다.
+>
+> **Wikimedia Commons `Special:FilePath` 는 리다이렉트됩니다.** `commons.wikimedia.org/wiki/Special:FilePath/…`
+> 는 301 로 `thumb.wikimedia.org/wikipedia/commons/thumb/…`(축소판)로 넘어갑니다(2026-12-22 실측).
+> 앱은 이 호스트를 허용목록에 두되 Commons 축소판 경로만 받고, 리다이렉트 홉마다 다음 주소를
+> `URLLinkPolicy.safeImageURL` 로 다시 검사해 허용 밖이면 끊습니다.
 >
 > **공유마당·국립중앙박물관 자료**는 원본 호스트(`gongu.copyright.or.kr` 등) 대신 긴 변 1,600px
 > 리사이즈본을 저장소(`yunsumin94/daily-art-data`)에 올려 `raw.githubusercontent.com` 으로 받습니다

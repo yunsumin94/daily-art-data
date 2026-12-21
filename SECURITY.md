@@ -79,7 +79,7 @@
 | 무결성 | **Ed25519 detached 서명 필수** — 앱에 내장한 공개키로 JSON 원문 바이트를 검증. 서명이 없거나 틀리면 데이터를 받지 않고 기존 캐시·번들 유지 |
 | 롤백 방지 | `generated_at` 이 캐시·번들의 최댓값보다 과거면 거부. 같으면 쓰기 생략, 기준선이 기기 시계보다 1일 이상 미래면 손상으로 제외 |
 | 스키마 | `schema_version 1.0`, 작품 1~400점, `day`·`artwork_id` 중복 금지, 필드 길이 상한, 색상 `#RRGGBB`, 좌표 0~1 |
-| 외부 링크 | `https` 만, 443 포트, 2,048자 이하. 이미지 호스트는 `URLLinkPolicy.imageHosts` 허용목록 6곳뿐(소장처 4곳 + 클리블랜드 CC0 CDN·자체 호스팅 raw). `raw.githubusercontent.com` 은 `/yunsumin94/daily-art-data/` 경로만 받고, 데이터셋 이미지 URL 은 40자리 커밋 SHA 로 고정 |
+| 외부 링크 | `https` 만, 443 포트, 2,048자 이하. 이미지 호스트는 `URLLinkPolicy.imageHosts` 허용목록 7곳뿐(소장처 4곳 + Wikimedia Commons 축소판·클리블랜드 CC0 CDN·자체 호스팅 raw). `raw.githubusercontent.com` 은 `/yunsumin94/daily-art-data/` 경로만, `thumb.wikimedia.org` 는 `/wikipedia/commons/thumb/` 경로만 받고, 데이터셋 이미지 URL 은 40자리 커밋 SHA 로 고정. 이미지 리다이렉트는 홉마다 `safeImageURL` 로 다음 주소를 다시 검사해 허용 밖이면 끊습니다 |
 | 이미지 | 12 MiB·40 MP 상한을 디코드 전에 확인하고 2,048 px 로 다운샘플. 캐시는 200 MiB·백업 제외 |
 | 저장 | App Group 캐시는 원자적 교체, 파일 보호 등급 적용, 읽을 때도 같은 검증 통과 |
 | 전송 | ATS 예외 없음(`NSAllowsArbitraryLoads`·`NSExceptionDomains` 미사용), 평문 `http://` 리터럴 0건 |
