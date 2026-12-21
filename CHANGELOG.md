@@ -10,6 +10,26 @@
 
 ## [Unreleased] — 다음
 
+### 수정 — 이미지 리다이렉트 홉 가드 + Wikimedia 축소판 호스트 · 「이주민의 어머니」 표현·명판 정정 (2026-12-22, 12/22 데일리 디벨롭 제안 1·2)
+
+12/22 「이주민의 어머니」가 시즌 1 첫 Wikimedia Commons 주 이미지로 들어오면서 두 가지가 드러났습니다.
+`Special:FilePath` 가 301 로 허용목록 밖 `thumb.wikimedia.org` 에 닿았고, 본문의 '남편'은 사실 짝(짐 힐)이며
+명판에 원판 치수가 두 줄에 겹쳤습니다. 두 가지 모두 최소 수정(ⓑ)으로 반영했습니다.
+
+- **리다이렉트 홉 검사** — `ArtworkImageLoader` 세션에 `ImageRedirectGuard`(`URLSessionTaskDelegate` `willPerformHTTPRedirection`)를
+  붙여 리다이렉트 홉마다 다음 주소를 `URLLinkPolicy.safeImageURL` 로 다시 검사. 허용 밖이면 `completionHandler(nil)` 로 차단하고,
+  상대 `Location` 은 응답 주소 기준으로 푼다(`ImageRedirectPolicy`)
+- **`thumb.wikimedia.org` 허용목록 추가(6→7곳)** — Wikimedia Commons 축소판 호스트. 호스트만 허용하지 않고 `/wikipedia/commons/thumb/`
+  경로 아래만 통과한다(`URLLinkPolicy.thumbImagePathPrefix`, `raw.githubusercontent.com` 경로 가드와 같은 방식).
+  `validate_project.py` `check_image_hosts()` 도 같은 경로를 강제
+- **정적 검증** — `check_image_redirect_guard()` 추가(`thumbImagePathPrefix`·`willPerformHTTPRedirection`·`completionHandler(nil)`·세션 delegate 배선)
+- **「이주민의 어머니」 본문·명판** — `story.body` "남편과 아들이" → "동반자 짐 힐과 아들들이"(1933년부터 함께 산 짝),
+  "랭은 다섯 장을 찍었고" → "랭은 훗날 회고에서 다섯 장을 찍었다고 밝혔고"(1960년 회고 귀속). `media` 괄호의 원판 치수
+  중복을 덜어 `dimensions`("원판 4 × 5인치 니트레이트 필름")가 한 번만 보이게 정리. MoMA 인화 치수는 같은 인화본인지 미확인이라 넣지 않음
+- **데이터** — `generated_at` 2026-12-07T09:40 → 2026-12-22T08:37:14, `daily-art.json`·`ios/Shared/daily-art.json` 동일 바이트 · `daily-art.json.sig`·테스트 픽스처 재서명
+- **문서** — `SECURITY.md`·`ios/README.md`·`docs/POLICIES_AND_SECURITY.md`·`CURATION_GUIDE.md`·`ARCHITECTURE.md`·`BUSINESS_LOGIC.md` 허용목록 7곳·리다이렉트 검사 반영
+- **테스트** — `RemotePolicyTests` 에 `thumb.wikimedia.org` 경로 가드 1건 + `ImageRedirectPolicyTests` 4건 (97 → 102)
+
 ### 추가 — 비문학 명판 아래 공유 + 지난 전시실 '이전 30점 더 보기' (2026-12-19, 12/19 데일리 디벨롭 제안 1·2)
 
 12/18 에 문학 지면에만 붙인 `공유` 버튼이 회화·사진·조각에는 없었고, 지난 전시실 '전체' 목록은 최근 30점에서

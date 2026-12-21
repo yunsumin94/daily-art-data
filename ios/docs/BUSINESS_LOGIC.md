@@ -292,6 +292,11 @@ full → thumbnail → fallback → ImageFailureView
 이어집니다.” 를 보여 주고, 스토리 본문은 그대로 읽을 수 있게 둡니다. 로딩 중에는 `PlateLoadingView`
 (“작품을 불러오는 중”)가 천천히 숨 쉬듯 깜박입니다.
 
+다운로드 세션은 `ImageRedirectGuard`(`URLSessionTaskDelegate`)를 붙여 리다이렉트 홉마다 다음 주소를
+`URLLinkPolicy.safeImageURL` 로 다시 검사합니다. 허용목록 밖이면 `completionHandler(nil)` 로 그 홉을 따르지
+않고 다음 후보(fallback)로 넘어갑니다. (`commons.wikimedia.org/wiki/Special:FilePath/…` → `thumb.wikimedia.org`
+축소판처럼 정상 체인도 있는 만큼, 첫 주소가 아니라 홉마다 같은 정책을 적용합니다)
+
 ### 7.3 새 데이터가 화면에 닿는 시점
 
 - 앱 실행: `load()` → 즉시 캐시·번들 표시 → `refresh()` 결과로 교체.
