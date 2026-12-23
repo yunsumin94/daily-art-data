@@ -26,7 +26,7 @@ enum WidgetAccessibility {
     static let pendingSentence = "오늘의 작품을 준비 중이에요"
 
     /// VoiceOver 가 한 번에 읽는 라벨.
-    ///  예) `하루 한 점. 오늘의 시 한 편이 도착했어요. NO. 16 · 12월 18일.`
+    ///  예) `하루 한 점. 오늘의 글 한 편이 도착했어요. NO. 16 · 12월 18일.`
     ///  준비 중이면 작품 번호 없이 `하루 한 점. 오늘의 작품을 준비 중이에요. 1월 1일.`
     static func label(genre: Genre, number: Int, dayKey: String, pending: Bool) -> String {
         var parts: [String] = [brand + "."]

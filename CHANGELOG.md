@@ -10,6 +10,35 @@
 
 ## [Unreleased] — 다음
 
+### 수정 — 이미지 실패 `다시 시도`·동작 줄이기 + 「동백꽃」 발췌 표기·문학 도착 문구 (2026-12-24, 12/20 제안 1 · 12/21 제안 1·2)
+
+이미지를 끝내 받지 못한 화면에는 다시 불러올 방법이 없었고, 「동백꽃」은 앞 두 문단(258자, 전문의 3.6%)만
+담으면서 화면·공유문 제목이 '원문'·'시 전문'으로 보였습니다. 문학 도착 문구도 모든 글을 '시 한 편'이라 불렀습니다.
+세 가지 모두 GPT 합의 ⓑ 최소 수정으로 반영했습니다.
+
+- **`다시 시도` 버튼** — `ArtworkImageView` 가 재시도 횟수를 `.task(id:)` 키(`loadTaskKey(image:retryCount:)`)에
+  합쳐, `ImageFailureView(onRetry:)` 의 버튼을 누르면 로딩 화면으로 돌아가 다시 불러옵니다(누르는 즉시 버튼이
+  사라져 중복 탭 차단). 실패는 캐시에 남지 않으므로 재시도는 실제 요청을 다시 보냅니다
+- **실패 이유 두 갈래** — `ArtworkImageLoader.loadImage(for:)` 가 `Result<UIImage, ImageLoadFailureReason>` 를
+  돌려주고, `URLError` 의 오프라인 코드(notConnectedToInternet·networkConnectionLost·dataNotAllowed·
+  internationalRoamingOff)는 `오프라인`, 나머지(타임아웃·비200·용량·디코드·리다이렉트 차단 등)는 `그 외` 로 안내합니다
+- **동작 줄이기** — `PlateLoadingView` 의 숨 쉬는 반복 애니메이션과 `CardDeckReveal` 드래그 복귀 스프링이
+  `accessibilityReduceMotion` 을 따릅니다. 라이트박스(`ArtworkLightbox`) 이미지에 작품 제목 `accessibilityLabel`·`.isImage`
+- **「동백꽃」 발췌 표기** — `extras.text_excerpt` 에서 빠졌던 괄호 29자
+  (`(은 대강이가 크고 똑 오소리같이 실팍하게 생긴 놈)`)를 복원하고 끝에 중략(`…`)을 붙여 258자로 정리,
+  `text_note` 는 "앞 두 문단 발췌"임을 명시. `extras.excerpt_label` 새 필드(`동백꽃 발췌`)를 두고
+  `ArtworkEntry.excerptHeading` 이 화면(`ContentView`)·공유문(`ArtworkShareText`)의 본문 제목을 함께 만들어
+  「원문 · 동백꽃」 대신 「동백꽃 발췌」로 보입니다. 원제(`original_title`)는 카탈로그 '원제' 행을 위해 그대로 '동백꽃'
+- **문학 도착 문구** — `Genre.arrivalMain` `.literature` 를 `오늘의 시 한 편이 도착했어요.` → **`오늘의 글 한 편이 도착했어요.`**
+  로 통일(카드 뒷면·위젯 2곳·VoiceOver 라벨 자동 반영). 본문 제목 기본값도 `시 전문` → 중립 `본문`
+- **데이터** — `generated_at` 2026-12-22T08:37:14 → 2026-12-24T08:33:36, `daily-art.json`·`ios/Shared/daily-art.json` 동일 바이트 ·
+  `daily-art.json.sig`·테스트 픽스처 재서명. `RemoteFetcher` 검증에 `excerpt_label` 길이 상한 추가
+- **정적 검증** — `check_image_recovery_and_literature_copy()` 신설(재시도 키·실패 이유·동작 줄이기·라이트박스 라벨·
+  문학 도착 문구·`excerpt_label`·「동백꽃」 복원·옛 문구 0건), `SWIFT_EXTRA_KEYS` 에 `excerpt_label`
+- **문서** — `ios/README.md`·`ARCHITECTURE.md`·`BUSINESS_LOGIC.md`·`DESIGN_SYSTEM.md`
+- **테스트** — `ArtworkImageFailureTests` 4건(URLError 매핑·대표 이유 합산·두 갈래 문구·재시도 키),
+  `ArtworkShareTextTests` 발췌 라벨·중립 `본문`·번들 「동백꽃」 3건, `WidgetAccessibilityTests` 문학 문구 갱신 (108 → 115)
+
 ### 수정 — Met 이미지 리다이렉트 홉 허용 + 마지막 날 푸터 중립화 (2026-12-23, 12/23 데일리 디벨롭 제안 1·2)
 
 12/22 에 머지한 리다이렉트 홉 가드가 Met 이미지 15점(시즌 1의 절반)을 전부 차단할 수 있게 됐고,

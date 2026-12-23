@@ -165,6 +165,58 @@ final class ArtworkShareTextTests: XCTestCase {
         XCTAssertTrue(text.contains("NO. 11 — 30"), "작품 번호 줄이 빠졌습니다:\n\(text)")
     }
 
+    // MARK: - 발췌 표기 (2026-12-21 데일리 디벨롭 제안 1)
+
+    func testLiteratureShareUsesExcerptLabelWhenPresent() throws {
+        let excerpted = """
+        {
+          "original_title": "동백꽃",
+          "excerpt_label": "동백꽃 발췌",
+          "text_excerpt": "점순네 수탉(은 대강이가 크고 똑 오소리같이 실팍하게 생긴 놈)이 덩저리 작은 우리 수탉을 함부로 해내는 것이다.…",
+          "text_note": "앞 두 문단 발췌다."
+        }
+        """
+        let entry = try literature(title: "동백꽃", extrasJSON: excerpted)
+        let text = ArtworkShareText.text(for: entry, number: 19, total: 30)
+
+        XCTAssertTrue(text.contains("동백꽃 발췌\n"), "발췌 제목이 공유문에 없습니다:\n\(text)")
+        XCTAssertFalse(text.contains("원문 · 동백꽃"), "발췌본인데 전문처럼 보이는 제목이 붙었습니다:\n\(text)")
+        XCTAssertTrue(
+            text.contains("(은 대강이가 크고 똑 오소리같이 실팍하게 생긴 놈)"),
+            "복원한 괄호가 공유문에 없습니다:\n\(text)"
+        )
+        XCTAssertFalse(text.contains("앞 두 문단 발췌다."), "text_note 는 공유문에서 빠집니다:\n\(text)")
+    }
+
+    func testLiteratureHeadingFallsBackToNeutralBodyWithoutTitles() throws {
+        let bare = """
+        { "text_excerpt": "제목도 원제도 없는 본문 한 조각." }
+        """
+        let entry = try literature(extrasJSON: bare)
+
+        XCTAssertEqual(entry.excerptHeading, "본문", "원제도 발췌 라벨도 없으면 중립 '본문' — 예전 '시 전문' 같은 단정 금지")
+        let text = ArtworkShareText.text(for: entry, number: 1, total: 30)
+        XCTAssertTrue(text.contains("본문\n제목도 원제도 없는 본문 한 조각."), text)
+    }
+
+    func testBundledDongbaekkkotIsLabeledAsExcerptAndRestored() throws {
+        // 12/21 오늘의 작품 — 「동백꽃」은 앞 두 문단 발췌 (전문 7,110자 중 3.6%).
+        let bundled = try XCTUnwrap(ArtworkStore.bundledDataset())
+        let index = try XCTUnwrap(bundled.artworks.firstIndex { $0.artworkID == "wikisource-dongbaekkkot" })
+        let entry = bundled.artworks[index]
+
+        XCTAssertEqual(entry.excerptHeading, "동백꽃 발췌")
+        XCTAssertEqual(entry.extras?.originalTitle, "동백꽃", "카탈로그의 '원제' 행은 그대로 둡니다")
+        let excerpt = try XCTUnwrap(entry.extras?.textExcerpt)
+        XCTAssertTrue(excerpt.contains("(은 대강이가 크고 똑 오소리같이 실팍하게 생긴 놈)"), excerpt)
+        XCTAssertTrue(excerpt.hasSuffix("…"), "발췌 끝에 중략 표시가 있어야 합니다: \(excerpt)")
+        XCTAssertTrue(entry.extras?.textNote?.contains("앞 두 문단 발췌") == true, "text_note 가 발췌임을 밝혀야 합니다")
+
+        let text = ArtworkShareText.text(for: entry, number: index + 1, total: bundled.artworks.count)
+        XCTAssertTrue(text.contains("동백꽃 발췌\n"), text)
+        XCTAssertFalse(text.contains("원문 · 동백꽃"), text)
+    }
+
     func testLiteratureShareKeepsSourceAndLicense() throws {
         let text = ArtworkShareText.text(for: try literature(extrasJSON: translatedExtrasJSON), number: 16, total: 30)
 

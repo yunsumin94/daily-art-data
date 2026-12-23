@@ -189,7 +189,8 @@ enum DatasetValidator {
             if let extras = item.extras {
                 guard fits(extras.textExcerpt, RemoteFetchPolicy.maxExtrasLength),
                       fits(extras.translationExcerpt, RemoteFetchPolicy.maxExtrasLength),
-                      fits(extras.originalTitle, RemoteFetchPolicy.maxExtrasLength) else {
+                      fits(extras.originalTitle, RemoteFetchPolicy.maxExtrasLength),
+                      fits(extras.excerptLabel, RemoteFetchPolicy.maxExtrasLength) else {
                     throw ValidationError(reason: "extras_\(index)")
                 }
             }

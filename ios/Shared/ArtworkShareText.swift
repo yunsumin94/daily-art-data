@@ -5,7 +5,8 @@
 //  2026-12-18 데일리 디벨롭 제안 1 — 문학 지면의 `ShareLink` 가 내보내는 글입니다.
 //  화면(SwiftUI)과 분리한 순수 함수라 단위 테스트로 문구를 고정할 수 있습니다.
 //
-//    · 문학 — 제목 · 작가 · 연도 · `NO. X — Y` · 원문 (· 한국어 옮김) · 출처/번역자 표기
+//    · 문학 — 제목 · 작가 · 연도 · `NO. X — Y` · 본문 제목(원문 · 원제, 발췌본은 `excerpt_label`)
+//      · 원문 (· 한국어 옮김) · 출처/번역자 표기
 //      감상·해설 성격의 `text_note` 는 기본 공유문에서 뺍니다. (12/18 GPT 합의)
 //    · 회화·사진·조각 — 제목 · 작가 · 연도 · 기법 · `NO. X — Y` · 출처 요약 문장
 //
@@ -44,9 +45,8 @@ enum ArtworkShareText {
 
         let excerpt = trimmed(entry.extras?.textExcerpt)
         if !excerpt.isEmpty {
-            let originalTitle = trimmed(entry.extras?.originalTitle)
-            let heading = originalTitle.isEmpty ? "원문" : "원문 · \(originalTitle)"
-            sections.append(heading + "\n" + excerpt)
+            // 12/21 제안 1 — 발췌본은 화면과 같은 제목(`동백꽃 발췌`)으로 내보내 전문처럼 보이지 않게 합니다.
+            sections.append(entry.excerptHeading + "\n" + excerpt)
         }
 
         let translation = trimmed(entry.extras?.translationExcerpt)

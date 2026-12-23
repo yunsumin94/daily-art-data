@@ -503,6 +503,9 @@ struct CardDeckReveal<Content: View>: View {
                         guard !isFlying else { return }
                         if abs(value.translation.width) > 64 {
                             draw()
+                        } else if reduceMotion {
+                            // 동작 줄이기 — 되돌아오는 스프링 애니메이션 없이 제자리로. (12/20 제안 1)
+                            dragOffset = .zero
                         } else {
                             withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
                                 dragOffset = .zero

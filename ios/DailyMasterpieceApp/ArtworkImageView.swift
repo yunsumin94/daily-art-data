@@ -8,6 +8,7 @@
 //    리다이렉트 홉마다 다음 주소를 같은 정책으로 다시 검사합니다(허용 밖이면 차단).
 //    받은 바이트는 12 MB·40 MP 상한 안에서만, 디코드는 ImageIO 다운샘플(2048px)로 합니다.
 //  · 실패해도 이야기 본문은 그대로 읽을 수 있도록 자리만 안내로 바꿉니다.
+//    실패 화면에는 `다시 시도` 버튼과 이유 두 갈래(오프라인 / 그 외) 안내가 있습니다. (12/20 제안 1)
 //
 
 import SwiftUI
@@ -78,6 +79,46 @@ final class ImageRedirectGuard: NSObject, URLSessionTaskDelegate {
     }
 }
 
+// MARK: - 이미지 실패 이유·문구 (12/20 데일리 디벨롭 제안 1)
+
+/// 이미지를 불러오지 못한 까닭 — 안내를 '오프라인'과 '그 외' 두 갈래로 나누는 순수 값입니다.
+enum ImageLoadFailureReason: Error, Equatable {
+    case offline
+    case other
+
+    /// `URLError` 를 오프라인(연결 자체가 없음)·그 외로 나눕니다. 그 외 오류·모양 모를 오류는 모두 `.other`.
+    static func from(_ error: Error) -> ImageLoadFailureReason {
+        guard let urlError = error as? URLError else { return .other }
+        switch urlError.code {
+        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff:
+            return .offline
+        default:
+            return .other
+        }
+    }
+
+    /// 후보 주소(`full → thumbnail → fallback`)가 모두 실패했을 때의 대표 이유.
+    /// 하나라도 오프라인이면 오프라인으로 안내합니다.
+    static func combined(_ reasons: [ImageLoadFailureReason]) -> ImageLoadFailureReason {
+        reasons.contains(.offline) ? .offline : .other
+    }
+}
+
+/// 실패 화면 문구 — 이유 두 갈래와 다시 시도 버튼 라벨. (순수 함수라 단위 테스트로 고정)
+enum ImageFailureCopy {
+    static let title = "이미지를 불러오지 못했어요"
+    static let retryButton = "다시 시도"
+
+    static func guidance(for reason: ImageLoadFailureReason) -> String {
+        switch reason {
+        case .offline:
+            return "인터넷에 연결돼 있지 않은 것 같아요.\n연결을 확인한 뒤 다시 시도해 주세요. 이야기는 아래에서 이어집니다."
+        case .other:
+            return "잠시 뒤 다시 시도해 주세요.\n이야기는 아래에서 이어집니다."
+        }
+    }
+}
+
 // MARK: - 이미지 로더 (캐시)
 
 @MainActor
@@ -102,25 +143,31 @@ final class ArtworkImageLoader {
         memory.totalCostLimit = ImageFetchPolicy.memoryCostLimit
     }
 
-    func image(for url: URL) async -> UIImage? {
-        guard URLLinkPolicy.safeImageURL(url.absoluteString) != nil else { return nil }
+    /// 성공하면 `.success(image)`, 실패하면 `.failure(이유)` 를 돌려줍니다.
+    /// 실패는 캐시에 남기지 않으므로(성공 시에만 기록) 다시 부르면 실제 요청이 다시 나갑니다.
+    func loadImage(for url: URL) async -> Result<UIImage, ImageLoadFailureReason> {
+        guard URLLinkPolicy.safeImageURL(url.absoluteString) != nil else { return .failure(.other) }
         let key = url.absoluteString as NSString
-        if let cached = memory.object(forKey: key) { return cached }
+        if let cached = memory.object(forKey: key) { return .success(cached) }
 
         if let disk = loadFromDisk(url) {
             memory.setObject(disk, forKey: key, cost: Self.cost(of: disk))
-            return disk
+            return .success(disk)
         }
 
-        guard let downloaded = await download(url) else { return nil }
-        memory.setObject(downloaded.image, forKey: key, cost: downloaded.cost)
-        saveToDisk(downloaded.data, url)
-        return downloaded.image
+        switch await download(url) {
+        case .success(let downloaded):
+            memory.setObject(downloaded.image, forKey: key, cost: downloaded.cost)
+            saveToDisk(downloaded.data, url)
+            return .success(downloaded.image)
+        case .failure(let reason):
+            return .failure(reason)
+        }
     }
 
     // MARK: 받아오기
 
-    private func download(_ url: URL) async -> (image: UIImage, data: Data, cost: Int)? {
+    private func download(_ url: URL) async -> Result<(image: UIImage, data: Data, cost: Int), ImageLoadFailureReason> {
         var request = URLRequest(url: url)
         request.timeoutInterval = ImageFetchPolicy.requestTimeout
         request.cachePolicy = .reloadIgnoringLocalCacheData
@@ -129,14 +176,14 @@ final class ArtworkImageLoader {
         do {
             let (data, response) = try await session.data(for: request)
             if let http = response as? HTTPURLResponse {
-                guard (200...299).contains(http.statusCode) else { return nil }
-                if http.expectedContentLength > Int64(ImageFetchPolicy.maxBytes) { return nil }
+                guard (200...299).contains(http.statusCode) else { return .failure(.other) }
+                if http.expectedContentLength > Int64(ImageFetchPolicy.maxBytes) { return .failure(.other) }
             }
-            guard data.count <= ImageFetchPolicy.maxBytes else { return nil }
-            guard let image = Self.downsampled(from: data) else { return nil }
-            return (image, data, Self.cost(of: image))
+            guard data.count <= ImageFetchPolicy.maxBytes else { return .failure(.other) }
+            guard let image = Self.downsampled(from: data) else { return .failure(.other) }
+            return .success((image, data, Self.cost(of: image)))
         } catch {
-            return nil
+            return .failure(ImageLoadFailureReason.from(error))
         }
     }
 
@@ -259,7 +306,14 @@ struct ArtworkImageView: View {
     var onOpen: (UIImage) -> Void = { _ in }
 
     @State private var uiImage: UIImage?
-    @State private var didFail = false
+    @State private var failureReason: ImageLoadFailureReason?
+    @State private var retryCount = 0
+
+    /// `.task(id:)` 키 — 작품 주소 + 재시도 횟수. `다시 시도` 를 누르면 키가 바뀌어 다시 불러옵니다.
+    /// (12/20 제안 1: 키가 주소뿐이면 제자리 재시도가 일어나지 않음)
+    static func loadTaskKey(image: ArtworkImage, retryCount: Int) -> String {
+        "\(image.full ?? image.thumbnail ?? "")#\(retryCount)"
+    }
 
     var body: some View {
         Group {
@@ -271,14 +325,18 @@ struct ArtworkImageView: View {
                     .onTapGesture { onOpen(uiImage) }
                     .accessibilityLabel(title)
                     .accessibilityAddTraits(.isImage)
-            } else if didFail {
-                ImageFailureView()
+            } else if let failureReason {
+                ImageFailureView(reason: failureReason, onRetry: {
+                    // 누르는 즉시 로딩 화면으로 돌아가(버튼이 사라짐) 중복 탭을 막고, 키를 바꿔 다시 불러옵니다.
+                    self.failureReason = nil
+                    self.retryCount += 1
+                })
             } else {
                 PlateLoadingView()
             }
         }
         .frame(maxWidth: .infinity)
-        .task(id: image.full ?? image.thumbnail ?? "") {
+        .task(id: Self.loadTaskKey(image: image, retryCount: retryCount)) {
             await load()
         }
     }
@@ -286,20 +344,26 @@ struct ArtworkImageView: View {
     @MainActor
     private func load() async {
         uiImage = nil
-        didFail = false
+        failureReason = nil
+        var reasons: [ImageLoadFailureReason] = []
         for url in image.candidateURLs {
-            if let loaded = await ArtworkImageLoader.shared.image(for: url) {
+            switch await ArtworkImageLoader.shared.loadImage(for: url) {
+            case .success(let loaded):
                 uiImage = loaded
                 return
+            case .failure(let reason):
+                reasons.append(reason)
             }
         }
-        didFail = true
+        failureReason = ImageLoadFailureReason.combined(reasons)
     }
 }
 
 /// 이미지를 불러오는 동안 — 종이 위에서 숨 쉬는 한 줄.
+/// 동작 줄이기를 켠 사용자에게는 반복 애니메이션 없이 같은 자리에 머무릅니다. (12/20 제안 1)
 struct PlateLoadingView: View {
     @State private var breathing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -308,10 +372,11 @@ struct PlateLoadingView: View {
                 .font(Typography.serif(11.5))
                 .tracking(1.6)
                 .foregroundStyle(Palette.metaGray)
-                .opacity(breathing ? 0.85 : 0.45)
+                .opacity(reduceMotion ? 0.65 : (breathing ? 0.85 : 0.45))
         }
         .frame(maxWidth: .infinity, minHeight: 240)
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) {
                 breathing = true
             }
@@ -319,18 +384,40 @@ struct PlateLoadingView: View {
     }
 }
 
-/// 이미지가 끝내 오지 않았을 때 — 이야기는 계속 읽을 수 있게.
+/// 이미지가 끝내 오지 않았을 때 — 이야기는 계속 읽을 수 있게, `다시 시도` 버튼과 이유별 안내와 함께.
 struct ImageFailureView: View {
+    /// 실패 이유 — 오프라인 / 그 외. (기본은 그 외)
+    var reason: ImageLoadFailureReason = .other
+    /// `다시 시도` 동작. nil 이면 버튼을 그리지 않습니다(작품에 이미지 자체가 없는 정적 폴백).
+    var onRetry: (() -> Void)? = nil
+
     var body: some View {
         VStack(spacing: 8) {
-            Text("이미지를 불러오지 못했어요")
+            Text(ImageFailureCopy.title)
                 .font(Typography.serif(14))
                 .foregroundStyle(Palette.ink)
-            Text("연결을 확인한 뒤 다시 열어 주세요.\n이야기는 아래에서 이어집니다.")
+            Text(ImageFailureCopy.guidance(for: reason))
                 .font(Typography.sans(11))
                 .lineSpacing(6)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Palette.inkMuted)
+
+            if let onRetry {
+                Button(action: onRetry) {
+                    Text(ImageFailureCopy.retryButton)
+                        .font(Typography.sans(11.5))
+                        .tracking(0.4)
+                        .foregroundStyle(Palette.ink)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 7)
+                        .overlay(
+                            Capsule().stroke(Palette.bronze.opacity(0.45), lineWidth: 1)
+                        )
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 6)
+            }
         }
         .padding(22)
         .frame(maxWidth: .infinity, minHeight: 240)
@@ -369,6 +456,8 @@ struct ArtworkLightbox: View {
                 .offset(offset)
                 .gesture(magnifyGesture.simultaneously(with: dragGesture))
                 .onTapGesture(count: 2) { toggleZoom() }
+                .accessibilityLabel(item.title)
+                .accessibilityAddTraits(.isImage)
                 .padding(rotation == 0 ? 0 : 14)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 

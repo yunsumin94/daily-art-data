@@ -108,10 +108,12 @@
 ### 3.5 뽑은 뒤의 화면
 
 - 액자(`FramedPlateView`): 다크 월넛 그라데이션 테 + 매트보드 + 작품 이미지. 탭하면 라이트박스.
-- 문학(`LiteraturePageView`): 액자 대신 시집 한 페이지 — 원문 발췌(`text_excerpt`)·옮김
-  (`translation_excerpt`)·옮긴이·저본 표기. 옮김이 있으면 `원문 | 한국어 옮김` 세그먼트(기본 원문)로
-  한 벌씩 펼치고, 본문·옮김·메모는 `.textSelection(.enabled)`, 명판 아래 `공유`(`ShareLink`).
-  공유문은 `ArtworkShareText` — 제목·작가·연도·`NO. X — Y`·원문·옮김·출처/번역자, `text_note` 는 제외.
+- 문학(`LiteraturePageView`): 액자 대신 시집 한 페이지 — 본문 발췌(`text_excerpt`)·옮김
+  (`translation_excerpt`)·옮긴이·저본 표기. 본문 제목은 `ArtworkEntry.excerptHeading` — `extras.excerpt_label`
+  (예: 「동백꽃 발췌」) → `원문 · 원제` → 중립 `본문` 순(12/21 제안 1, 예전 기본값은 모든 글을 시로 단정).
+  옮김이 있으면 `원문 | 한국어 옮김` 세그먼트(기본 원문)로 한 벌씩 펼치고, 본문·옮김·메모는
+  `.textSelection(.enabled)`, 명판 아래 `공유`(`ShareLink`).
+  공유문은 `ArtworkShareText` — 제목·작가·연도·`NO. X — Y`·본문 제목(`excerptHeading`)·원문·옮김·출처/번역자, `text_note` 는 제외.
 - 명판(`PlacardView`): 제목 · 작가 · `날짜 · 재료` · 크기 · 소장처(문학은 소장처 생략).
 - 순서: 명판 → (해당 시 알림 제안) → 내 서랍 버튼 → `지난 전시실 →` → 한 장 뽑기 입구 →
   1분 스토리 → 사실 → 작품 정보 → 출처 → 푸터 → 지난 전시실 섹션.
@@ -288,9 +290,16 @@ promptConfirmed            → .scheduled (허용 직후 잠깐)
 full → thumbnail → fallback → ImageFailureView
 ```
 
-`ImageFailureView` 는 “이미지를 불러오지 못했어요 / 연결을 확인한 뒤 다시 열어 주세요. 이야기는 아래에서
-이어집니다.” 를 보여 주고, 스토리 본문은 그대로 읽을 수 있게 둡니다. 로딩 중에는 `PlateLoadingView`
-(“작품을 불러오는 중”)가 천천히 숨 쉬듯 깜박입니다.
+`ImageFailureView` 는 “이미지를 불러오지 못했어요” 제목 아래 이유 두 갈래(`ImageLoadFailureReason`)로
+안내합니다 — 오프라인 `URLError`(notConnectedToInternet·networkConnectionLost·dataNotAllowed·
+internationalRoamingOff)면 “인터넷에 연결돼 있지 않은 것 같아요. 연결을 확인한 뒤 다시 시도해 주세요.”,
+그 외(타임아웃·비200·용량·디코드·리다이렉트 차단 등)면 “잠시 뒤 다시 시도해 주세요.” 뒤에
+“이야기는 아래에서 이어집니다.” 가 붙습니다. 후보(`full → thumbnail → fallback`) 중 하나라도 오프라인이면
+오프라인으로 안내합니다(`ImageLoadFailureReason.combined`). **`다시 시도` 버튼**은 재시도 횟수를 `.task(id:)` 키
+(`ArtworkImageView.loadTaskKey(image:retryCount:)`)에 합쳐 같은 작품을 다시 불러오고, 누르는 즉시 로딩 화면으로
+돌아가 버튼이 사라지므로 중복 탭이 막힙니다(12/20 제안 1). 그림이 아예 없는 정적 폴백(`ImageFailureView()`)에는
+버튼이 없습니다. 스토리 본문은 그대로 읽을 수 있게 둡니다. 로딩 중에는 `PlateLoadingView`
+(“작품을 불러오는 중”)가 천천히 숨 쉬듯 깜박이며, `동작 줄이기` 를 켜면 반복 애니메이션 없이 같은 자리에 머뭅니다.
 
 다운로드 세션은 `ImageRedirectGuard`(`URLSessionTaskDelegate`)를 붙여 리다이렉트 홉마다 다음 주소를
 `URLLinkPolicy.safeImageURL` 로 다시 검사합니다. 허용목록 밖이면 `completionHandler(nil)` 로 그 홉을 따르지
@@ -331,7 +340,7 @@ full → thumbnail → fallback → ImageFailureView
 - 알림 제목 `오늘의 작품이 도착했어요`
 - 시즌 종료 `이번 시즌의 마지막 작품이에요 · 지난 전시실에서 다시 만나요` (시즌 번호 없음 — `FooterCopy.lastDay`, 2026-12-23 중립화)
 - 원격 URL, 딥링크 스킴 `dailyart`, App Group `group.com.dailyart.masterpiece`
-- 위젯 문구 `A new piece has arrived`, `haru han jeom`, `NO. `, 장르별 도착 문구(`Genre.arrivalMain`)
+- 위젯 문구 `A new piece has arrived`, `haru han jeom`, `NO. `, 장르별 도착 문구(`Genre.arrivalMain` — 문학은 `오늘의 글 한 편이 도착했어요.`, 12/21 제안 2)
 - 위젯 안내 `홈 화면 위젯`, `설치된 위젯을 확인하지 못했어요.` (`check_accessibility`)
 
 ---

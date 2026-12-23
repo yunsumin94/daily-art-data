@@ -890,12 +890,9 @@ private struct LiteraturePageView: View {
     /// 한국어 옮김이 있는 작품에만 세그먼트를 보여 줍니다.
     private var hasTranslation: Bool { !translation.isEmpty }
 
-    private var excerptLabel: String {
-        if let original = entry.extras?.originalTitle, !original.isEmpty {
-            return "원문 · \(original)"
-        }
-        return "시 전문"
-    }
+    /// 본문 제목 — `extras.excerpt_label` 이 있으면 그것(예: `동백꽃 발췌`), 없으면 `원문 · 원제`,
+    /// 원제도 없으면 중립적인 `본문`. (12/21 제안 1 — 예전 기본값은 모든 문학을 시로 단정했음)
+    private var excerptLabel: String { entry.excerptHeading }
 
     /// 공유문 — 화면과 분리된 순수 함수가 만듭니다. (`Shared/ArtworkShareText.swift`)
     private var shareText: String {
