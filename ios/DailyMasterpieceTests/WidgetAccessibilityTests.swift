@@ -23,7 +23,8 @@ final class WidgetAccessibilityTests: XCTestCase {
         XCTAssertEqual(label, "하루 한 점. 오늘의 그림 한 점이 도착했어요. NO. 07 · 12월 18일.")
     }
 
-    func testLiteratureLabelUsesThePoemSentence() {
+    func testLiteratureLabelUsesTheCommonWrittenPieceSentence() {
+        // 12/21 제안 2 — 첫 산문 「동백꽃」부터 '시 한 편'이 아닌 문학 공통 '글 한 편'으로 통일.
         let label = WidgetAccessibility.label(
             genre: .literature,
             number: 16,
@@ -31,7 +32,8 @@ final class WidgetAccessibilityTests: XCTestCase {
             pending: false
         )
 
-        XCTAssertEqual(label, "하루 한 점. 오늘의 시 한 편이 도착했어요. NO. 16 · 12월 18일.")
+        XCTAssertEqual(label, "하루 한 점. 오늘의 글 한 편이 도착했어요. NO. 16 · 12월 18일.")
+        XCTAssertFalse(label.contains("시 한 편"), "산문을 시라고 단정하면 안 됩니다: \(label)")
     }
 
     func testPendingLabelPreparesWithoutAnArtworkNumber() {

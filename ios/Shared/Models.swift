@@ -46,7 +46,8 @@ enum Genre: String, Codable, CaseIterable, Identifiable, Hashable {
         case .painting: return "오늘의 그림 한 점이\n도착했어요."
         case .photo: return "오늘의 사진 한 장이\n도착했어요."
         case .sculpture: return "오늘의 조각 한 점이\n도착했어요."
-        case .literature: return "오늘의 시 한 편이\n도착했어요."
+        // 12/21 제안 2 — 첫 산문 「동백꽃」부터 '시'로 단정하지 않도록 문학 공통 문구로 통일.
+        case .literature: return "오늘의 글 한 편이\n도착했어요."
         }
     }
 
@@ -296,6 +297,9 @@ struct Story: Codable, Hashable {
 struct Extras: Codable, Hashable {
     var schemaVersion: String?
     var originalTitle: String?
+    /// 문학 본문 제목을 직접 지정할 때(예: `동백꽃 발췌`). 없으면 `원문 · 원제`, 그것도 없으면 `본문`.
+    /// 12/21 제안 1 — 발췌본을 전문처럼 보이지 않게 하는 데이터 쪽 표기.
+    var excerptLabel: String?
     var mediumKO: String?
     var technique: String?
     var dimensions: String?
@@ -319,6 +323,7 @@ struct Extras: Codable, Hashable {
     enum CodingKeys: String, CodingKey {
         case schemaVersion = "schema_version"
         case originalTitle = "original_title"
+        case excerptLabel = "excerpt_label"
         case mediumKO = "medium_ko"
         case technique
         case dimensions
@@ -375,6 +380,16 @@ struct ArtworkEntry: Codable, Identifiable, Hashable {
     var id: String { artworkID }
     var day: String { schedule.day }
     var isLiterature: Bool { genre == .literature }
+
+    /// 문학 지면·공유문의 본문 제목 — `extras.excerpt_label`(예: `동백꽃 발췌`)이 있으면 그것을,
+    /// 없으면 `원문 · 원제`, 원제도 없으면 중립적인 `본문` 을 씁니다. (12/21 제안 1)
+    var excerptHeading: String {
+        let label = (extras?.excerptLabel ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !label.isEmpty { return label }
+        let original = (extras?.originalTitle ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !original.isEmpty { return "원문 · \(original)" }
+        return "본문"
+    }
 
     var genreLabel: String {
         if let label = extras?.genreLabel, !label.isEmpty { return label }

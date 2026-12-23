@@ -208,7 +208,7 @@ daily-art.json.sig ┴─→ RemoteFetcher.fetchAndCache
 
 ```
 ArtworkImageView(image:title:onOpen:)
-  └─ ArtworkImageLoader.shared.image(for:)
+  └─ ArtworkImageLoader.shared.loadImage(for:)  → Result<UIImage, ImageLoadFailureReason>
        ├─ 메모리 NSCache (24장 / 64 MiB)
        ├─ 디스크 (App Group <container>/Caches/Artworks/<SHA256(URL)>.img, 200 MiB 상한)
        └─ 다운로드 (ephemeral, 15 s/20 s, 호스트당 연결 2)
@@ -223,13 +223,18 @@ ArtworkImageView(image:title:onOpen:)
   `ImageRedirectGuard` = `URLSessionTaskDelegate` `willPerformHTTPRedirection`). 허용 밖이면 `completionHandler(nil)`
   로 리다이렉트를 따르지 않고(task 취소) 차단합니다 — 시작 주소 통과만으로 허용목록 밖 호스트에 닿지 않게 합니다.
 - 후보는 `full → thumbnail → fallback` (`candidateURLs`, 중복 제거). 모두 실패하면 `ImageFailureView` 로
-  자리만 바꾸고 이야기 본문은 계속 읽을 수 있게 둡니다.
+  자리만 바꾸고 이야기 본문은 계속 읽을 수 있게 둡니다. 실패 화면에는 **`다시 시도` 버튼**이 있고
+  (재시도 횟수를 `.task(id:)` 키 `loadTaskKey(image:retryCount:)` 에 합쳐 같은 작품을 다시 불러옴),
+  안내 문구는 이유 두 갈래(`ImageLoadFailureReason` — `URLError` 오프라인 코드 / 그 외)로 갈립니다(12/20).
+  실패는 캐시에 남기지 않으므로(성공 시에만 기록) 재시도는 실제 요청을 다시 보냅니다.
 - 원본 전체 디코드를 피하려고 `CGImageSourceCopyPropertiesAtIndex` 로 픽셀 수를 먼저 보고,
   `CGImageSourceCreateThumbnailAtIndex`(+`kCGImageSourceCreateThumbnailWithTransform`)로 줄여서 디코드합니다.
 - 디스크 파일은 `SHA256(URL 문자열)` 이름이라 URL 이 바뀌면 다른 파일이 됩니다. 200 MiB 를 넘으면 수정일이
   오래된 파일부터 지웁니다.
 - 라이트박스(`ArtworkLightbox`)는 이미 받아 둔 `UIImage` 를 그대로 씁니다: 핀치 최대 5배, 더블탭 2.4배,
-  이동은 확대 상태에서만, “가로 보기”는 90° 회전, “원래 크기”는 리셋.
+  이동은 확대 상태에서만, “가로 보기”는 90° 회전, “원래 크기”는 리셋. 이미지에는 작품 제목
+  `accessibilityLabel` 과 `.isImage` 가 붙습니다(12/20).
+- `PlateLoadingView` 의 숨 쉬는 호흡 애니메이션은 `accessibilityReduceMotion` 이 켜져 있으면 반복하지 않습니다(12/20).
 
 ### 3.9 딥링크 — `DailyMasterpieceApp.swift` 의 `AppRouter`
 

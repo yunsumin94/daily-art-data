@@ -236,7 +236,7 @@ SWIFT_ART_KEYS = {
     "date_display", "media", "source", "image", "story", "extras",
 }
 SWIFT_EXTRA_KEYS = {
-    "schema_version", "original_title", "medium_ko", "technique", "dimensions",
+    "schema_version", "original_title", "excerpt_label", "medium_ko", "technique", "dimensions",
     "credit_line", "museum", "gallery", "location", "style", "accent_color",
     "background_color", "dominant_color", "focal_point", "genre_label", "translator",
     "text_excerpt", "text_note", "translation_excerpt", "source_edition", "verification",
@@ -553,6 +553,94 @@ def check_image_redirect_guard() -> None:
     }.items():
         if needle not in view:
             errors.append(f"이미지 리다이렉트 홉 가드 누락 — {label}")
+
+
+def check_image_recovery_and_literature_copy() -> None:
+    """12/20·12/21 데일리 디벨롭 — 이미지 실패 복구(12/20 제안 1)와 문학 발췌·도착 문구(12/21 제안 1·2).
+
+    · `ArtworkImageView.swift` — `다시 시도` 버튼(`ImageFailureView(onRetry:)`) → 재시도 카운터를
+      `.task(id:)` 키에 합쳐 다시 불러옴, 실패 이유 두 갈래(오프라인 / 그 외), 로딩 호흡의
+      동작 줄이기(`accessibilityReduceMotion`), 라이트박스 이미지 라벨
+    · `CardDrawView.swift` — `CardDeckReveal` 드래그 복귀의 동작 줄이기 분기
+    · `Models.swift` — 문학 도착 문구는 `오늘의 글 한 편이 도착했어요.` 로 통일, 문학 본문 제목은
+      `extras.excerpt_label`(예: `동백꽃 발췌`) → `원문 · 원제` → 중립 `본문` 순(`excerptHeading`)
+    · `daily-art.json` — 「동백꽃」은 괄호 복원 + 끝 중략(…) + `text_note` 발췌 명시
+    """
+    image_view = (APP_DIR / "ArtworkImageView.swift").read_text(encoding="utf-8")
+    for label, needle in {
+        "실패 이유 두 갈래": "enum ImageLoadFailureReason",
+        "실패 문구": "enum ImageFailureCopy",
+        "다시 시도 버튼 라벨": 'static let retryButton = "다시 시도"',
+        "실패 화면 재시도 콜백": "var onRetry: (() -> Void)?",
+        "재시도 키": "static func loadTaskKey(image: ArtworkImage, retryCount: Int)",
+        "재시도 카운터": "@State private var retryCount = 0",
+        "호흡 동작 줄이기": "accessibilityReduceMotion",
+        "실패 이유 합산": "static func combined(",
+        "라이트박스 이미지 라벨": ".accessibilityLabel(item.title)",
+    }.items():
+        if needle not in image_view:
+            errors.append(f"이미지 실패 복구 누락 — {label}")
+
+    card_view = (APP_DIR / "CardDrawView.swift").read_text(encoding="utf-8")
+    if "} else if reduceMotion {" not in card_view:
+        errors.append("CardDeckReveal 드래그 복귀에 동작 줄이기 분기가 없습니다")
+
+    models = (SHARED_DIR / "Models.swift").read_text(encoding="utf-8")
+    for label, needle in {
+        "문학 도착 문구": r'case .literature: return "오늘의 글 한 편이\n도착했어요."',
+        "발췌 라벨 필드": 'case excerptLabel = "excerpt_label"',
+        "본문 제목 함수": "var excerptHeading: String",
+        "중립 기본 본문": 'return "본문"',
+    }.items():
+        if needle not in models:
+            errors.append(f"문학 문구·발췌 표기 누락 — {label}")
+
+    content = (APP_DIR / "ContentView.swift").read_text(encoding="utf-8")
+    if "entry.excerptHeading" not in content:
+        errors.append("문학 지면이 excerptHeading(발췌 라벨)을 쓰지 않습니다")
+
+    share = (SHARED_DIR / "ArtworkShareText.swift").read_text(encoding="utf-8")
+    if "entry.excerptHeading" not in share:
+        errors.append("공유문이 excerptHeading(발췌 라벨)을 쓰지 않습니다")
+
+    # 12/21 제안 1·2 이전 문구가 코드에 남아 있지 않은지 (문서·CHANGELOG 는 제외)
+    code = all_code()
+    for banned, label in (
+        ('"시 전문"', "문학 기본 제목 '시 전문'"),
+        ("오늘의 시 한 편이", "문학 도착 문구 '시 한 편'"),
+    ):
+        if banned in code:
+            errors.append(f"옛 문구가 코드에 남아 있습니다 — {label}: {banned}")
+
+    dataset_path = SHARED_DIR / "daily-art.json"
+    if dataset_path.exists():
+        try:
+            dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            dataset = None
+        entries = [
+            a for a in (dataset or {}).get("artworks", [])
+            if a.get("artwork_id") == "wikisource-dongbaekkkot"
+        ]
+        if len(entries) != 1:
+            errors.append("daily-art.json 에 wikisource-dongbaekkkot 항목이 하나가 아닙니다")
+        else:
+            extras = entries[0].get("extras") or {}
+            excerpt = extras.get("text_excerpt") or ""
+            if "(은 대강이가 크고 똑 오소리같이 실팍하게 생긴 놈)" not in excerpt:
+                errors.append("「동백꽃」 text_excerpt 에서 누락된 괄호가 복원되지 않았습니다")
+            if not excerpt.endswith("…"):
+                errors.append("「동백꽃」 text_excerpt 끝에 중략 표시(…)가 없습니다")
+            if "발췌" not in (extras.get("text_note") or ""):
+                errors.append("「동백꽃」 text_note 에 발췌임을 명시하지 않았습니다")
+            if extras.get("excerpt_label") != "동백꽃 발췌":
+                errors.append(
+                    f"「동백꽃」 extras.excerpt_label 이 '동백꽃 발췌' 가 아닙니다: {extras.get('excerpt_label')!r}"
+                )
+            if extras.get("original_title") != "동백꽃":
+                errors.append(
+                    f"「동백꽃」 원제는 그대로 '동백꽃' 이어야 합니다(카탈로그 원제 행): {extras.get('original_title')!r}"
+                )
 
 
 # ---------------------------------------------------------------- project.yml
@@ -1567,6 +1655,7 @@ def main() -> int:
     check_dataset()
     check_image_hosts()
     check_image_redirect_guard()
+    check_image_recovery_and_literature_copy()
     check_hardening()
     check_signing()
     check_project_yml()
