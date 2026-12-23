@@ -37,6 +37,7 @@ ios/
 │   ├── ArtworkStoreTests.swift      번들 폴백·resolveEntry(exact/before/gap/after)·지난 전시실·내 서랍
 │   ├── ArtworkShareTextTests.swift  공유문 — 제목·작가·연도·번호·원문·옮김·출처, text_note 제외, 비문학 메타
 │   ├── WidgetAccessibilityTests.swift 위젯 VoiceOver 라벨 — 장르별 도착 문구·번호·날짜·준비 중·힌트
+│   ├── FooterCopyTests.swift        마지막 날 푸터 문구 — 시즌 번호 없는 중립 문구(시즌 2 이어 붙이기 대비)
 │   ├── TestSupport.swift            손으로 만드는 픽스처·번들 접근·검증 단언
 │   └── Fixtures/daily-art.json.sig  루트 서명 파일의 사본(앱 공개키로 실제 검증)
 ├── tools/
@@ -140,7 +141,7 @@ Xcode에서:
 | 수집 경계 | `RemoteFetchPolicy` — `https` 만, 호스트 `raw.githubusercontent.com` 고정(자격증명·비표준 포트 거부), Content-Length 선확인 + 스트리밍 누적 **1 MiB** 상한 |
 | 검증 | `schema_version == 1.0`, 작품 수 1~400, `day` 형식·중복, `artwork_id` 중복 금지, 제목·작가·본문(≤10,000자)·`references`(≤12개) 길이 상한, 색상 `#RRGGBB`, `focal_point` 2값·0~1, `generated_at` ISO 8601 |
 | 캐시 | App Group `Library/Caches/dailyart/daily-art.cache.json` — 임시 파일 → 교체(원자적), `.completeFileProtection…`, `isExcludedFromBackup`. 읽을 때도 같은 검증을 통과해야 쓰고, 실패하면 지우고 번들 폴백 |
-| 이미지 | `URLLinkPolicy.safeImageURL`( https + 이미지 호스트 허용목록 7곳, `raw.githubusercontent.com` 은 `/yunsumin94/daily-art-data/` 경로만, `thumb.wikimedia.org` 는 `/wikipedia/commons/thumb/` 경로만 )만 받고, 리다이렉트는 홉마다 같은 정책으로 다음 주소를 다시 검사(허용 밖이면 차단), 한 장 **12 MB·40 MP** 상한 + ImageIO 다운샘플(**2048px**). 디스크 캐시 200 MB 상한·오래된 순 정리, 백업 제외 |
+| 이미지 | `URLLinkPolicy.safeImageURL`( https + 이미지 호스트 허용목록 8곳, `raw.githubusercontent.com` 은 `/yunsumin94/daily-art-data/` 경로만, `thumb.wikimedia.org` 는 `/wikipedia/commons/thumb/` 경로만, Met 이미지 호스트 `images.metmuseum.org`·`images2.metmuseum.org` 는 `/CRDImages/` 경로만 )만 받고, 리다이렉트는 홉마다 같은 정책으로 다음 주소를 다시 검사(허용 밖이면 차단), 한 장 **12 MB·40 MP** 상한 + ImageIO 다운샘플(**2048px**). 디스크 캐시 200 MB 상한·오래된 순 정리, 백업 제외 |
 | 폴백 | 캐시 → 번들 `daily-art.json` → 빈 데이터 |
 | 원격 실패 사유 | `RemoteFetchResult.detail` — `signature`(서명 불일치)·`signature_missing`·`signature_format`·`rollback`·`validation`·`too_large` 등. 화면에는 기존과 같이 안내 한 줄만 |
 | 위젯 | **네트워크 0회.** App Group 캐시(없으면 번들)만 동기로 읽음 |
@@ -155,8 +156,8 @@ Xcode에서:
 
 - 데이터를 **고치면 루트 `daily-art.json` 과 `ios/Shared/daily-art.json` 을 같은 바이트로** 두고, `daily-art.json.sig` 를 다시 만들어 함께 커밋합니다. `python3 ios/tools/validate_project.py` 가 둘의 일치와 서명 일치를 검사합니다.
 - `generated_at` 은 **데이터를 바꿀 때마다 올립니다**(내림 없음). 롤백 방지는 이 값의 단조 증가에 기대므로, 값이 같으면 앱은 "이미 가진 데이터"로 보고 캐시를 쓰지 않습니다.
-- 작품 이미지 호스트는 `ios/Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 에 있는 것만 받습니다 — 현재 `images.metmuseum.org`·`www.artic.edu`·`commons.wikimedia.org`·`upload.wikimedia.org`·`thumb.wikimedia.org`(Wikimedia Commons 축소판 — `/wikipedia/commons/thumb/` 경로만) 와 시즌 2 용 `openaccess-cdn.clevelandart.org`(클리블랜드 미술관 Open Access CDN)·`raw.githubusercontent.com`(공유마당·국립중앙박물관 자료의 1,600px 리사이즈본 자체 호스팅)입니다. 새 소장처를 추가하면 이 목록에 호스트를 더해야 이미지가 보입니다. `python3 ios/tools/validate_project.py` 가 데이터셋(루트·번들 사본)의 모든 이미지 URL 호스트를 **이 목록에서 직접 읽어** 대조하므로, 목록에 없는 호스트로 데이터를 넣으면 커밋 전에 정적 검증이 실패합니다.
-- 이미지 **리다이렉트도 홉마다** 검사합니다 — `ArtworkImageLoader` 의 `URLSession` 에 `ImageRedirectGuard`(`URLSessionTaskDelegate` `willPerformHTTPRedirection`)를 붙여, 다음 주소를 `URLLinkPolicy.safeImageURL` 로 다시 검증하고 허용 밖이면 `completionHandler(nil)` 로 차단합니다. `commons.wikimedia.org/wiki/Special:FilePath/…` 처럼 리다이렉트가 일어나는 주소(2026-12-22 Wikimedia Commons 축소판)도 시작 주소만 통과하는 것으로 끝나지 않습니다.
+- 작품 이미지 호스트는 `ios/Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 에 있는 것만 받습니다 — 현재 `images.metmuseum.org`·`images2.metmuseum.org`(Met 이미지 CDN — 아래 두 호스트 모두 `/CRDImages/` 경로만)·`www.artic.edu`·`commons.wikimedia.org`·`upload.wikimedia.org`·`thumb.wikimedia.org`(Wikimedia Commons 축소판 — `/wikipedia/commons/thumb/` 경로만) 와 시즌 2 용 `openaccess-cdn.clevelandart.org`(클리블랜드 미술관 Open Access CDN)·`raw.githubusercontent.com`(공유마당·국립중앙박물관 자료의 1,600px 리사이즈본 자체 호스팅)입니다. 새 소장처를 추가하면 이 목록에 호스트를 더해야 이미지가 보입니다. `python3 ios/tools/validate_project.py` 가 데이터셋(루트·번들 사본)의 모든 이미지 URL 호스트를 **이 목록에서 직접 읽어** 대조하므로, 목록에 없는 호스트로 데이터를 넣으면 커밋 전에 정적 검증이 실패합니다.
+- 이미지 **리다이렉트도 홉마다** 검사합니다 — `ArtworkImageLoader` 의 `URLSession` 에 `ImageRedirectGuard`(`URLSessionTaskDelegate` `willPerformHTTPRedirection`)를 붙여, 다음 주소를 `URLLinkPolicy.safeImageURL` 로 다시 검증하고 허용 밖이면 `completionHandler(nil)` 로 차단합니다. `commons.wikimedia.org/wiki/Special:FilePath/…` 처럼 리다이렉트가 일어나는 주소(2026-12-22 Wikimedia Commons 축소판)도, Met 이미지 `images.metmuseum.org` → 302 → `images2.metmuseum.org/CRDImages/…`(2026-12-23)도 시작 주소만 통과하는 것으로 끝나지 않습니다.
 - `raw.githubusercontent.com` 은 GitHub 전체 저장소를 내주는 호스트라 **경로까지** 묶습니다 — 앱도 이 저장소 경로(`/yunsumin94/daily-art-data/`) 아래만 이미지로 받고, 데이터셋 이미지 URL 은 `/yunsumin94/daily-art-data/<40자리 커밋 SHA>/…` 처럼 **커밋 SHA 로 고정**해야 합니다(`/main/` 같은 브랜치 경로는 정적 검증 실패).
 - `story.references[].url` 은 화면에서 `URLLinkPolicy.safeHTTPS` 를 통과할 때만 링크가 되고(그 밖에는 라벨만), 이미지 URL 은 데이터 검증 단계에서 `https` 가 아니면 데이터셋 전체가 거부됩니다.
 - `python3 ios/tools/validate_project.py` 가 위 상한·중복·스킴과 함께, Swift 소스의 `http://`·ATS 예외·토큰 패턴, `docs` 의 `<script>`·CSP 메타, **`daily-art.json.sig` 의 실제 서명 검증·개인키 0건**까지 검사합니다.
@@ -224,7 +225,7 @@ python3 ios/tools/sign_dataset.py selftest
 - **내 서랍**: 별 버튼으로 담기/빼기, 지난 전시실 `전체 / ★ 내 서랍` 탭
 - **한 장 뽑기 (지난 작품)**: 액자 아래 `한 장 뽑기` 카드 더미 줄과 지난 전시실 상단에서 열립니다. 겹친 카드가 좌우 스와이프·탭으로 날아가고, 다음 카드가 88°에서 돌아오며 작품 앞면이 드러납니다. 앞면에서 바로 내 서랍 담기·그 날짜 열기. 한 바퀴를 돌기 전에는 같은 카드가 다시 나오지 않습니다. `동작 줄이기` 를 켜면 카드가 날거나 뒤집히지 않고 바로 앞면을 봅니다(12/17).
 - **지난 전시실**: 최근 30점부터 보여 주고, 지난 작품이 30점을 넘으면 하단 `이전 N점 더 보기`로 30점씩 펼침(한 장 뽑기 풀은 최근 30점 그대로), `?day=` 없이 앱 내 즉시 이동, 앞뒤 날짜(`← 12·09` / `12·11 →`), 미래 날짜 제외
-- **푸터**: `내일 00:00, 새 작품이 도착해요` / 시즌 마지막 날은 `시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요`
+- **푸터**: `내일 00:00, 새 작품이 도착해요` / 시즌 마지막 날은 `이번 시즌의 마지막 작품이에요 · 지난 전시실에서 다시 만나요`(시즌 번호 없음 — 시즌 2를 이어 붙여도 1/31 에 '시즌 1'이 남지 않도록 2026-12-23 중립화)
 - **정보 · 출처 원칙**: 푸터 콜로폰의 `정보 · 출처 원칙`에서 여는 시트(`InfoSheetView`). ① 작품의 권리 — 원본 작품(보호기간·PD)과 이미지 파일 권리를 따로 확인, PD·CC0, 공공누리 제1유형만, 변경 금지(ND) 자료는 원본 그대로 ② 출처·라이선스 확인 — 작품 상세 `출처 · 라이선스`, 명판 대조, `daily-art.json`의 source/image 기록 ③ 오류·권리 문의 — 공개 저장소 이슈(개인 연락처 없음) ④ **홈 화면 위젯** — 홈 화면 길게 누르기 → `＋` → “하루 한 점” → Small/Medium/Large, 옮기기·지우기, 알림 권한과 별개, iOS 18 색조 모드 (12/17) ⑤ 개인정보 처리방침 링크(`PRIVACY.md`). 작품별 `출처 · 라이선스` 표기는 그대로 둡니다.
 - **홈 화면 위젯 안내 (12/17 데일리 디벨롭 제안 2)**: 첫 카드를 뽑아 작품이 드러난 자리에서, 홈 화면 위젯이 **확인되지 않았고 안내한 적이 없을 때만** 한 번 부드럽게 묻습니다 — `설치된 위젯을 확인하지 못했어요.` · `[위젯 추가하는 방법]`(정보 시트의 `홈 화면 위젯` 절로 이동) / `[괜찮아요]`. 빈 배열을 '미설치'로 단정하지 않고, 조회 실패에는 아무것도 띄우지 않으며, 닫으면 `dailyart.widgetGuideShown` 플래그로 다시 뜨지 않습니다. 위젯 1안 디자인·데이터·타임라인은 그대로입니다.
 
@@ -282,7 +283,7 @@ dailyart://today
 python3 ios/tools/validate_project.py   # 저장소 루트에서 (또는 ios/ 안에서 python3 tools/validate_project.py)
 ```
 
-검사 항목: Swift 18개 파일(앱·위젯·공용) + 테스트 7개 파일의 괄호 균형(문자열 보간 인식 렉서)·tree-sitter 문법 트리 · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · **P2 서명**(`daily-art.json.sig` 를 앱 공개키로 실제 검증, 루트/번들 바이트 일치, Swift 의 `Curve25519` 검증·롤백 방어 배선, 저장소 내 개인키·PEM·`*.key` 0건) · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **위젯 색조 모드**(`widgetRenderingMode` 분기·1안 요소 보존) · **`docs/` GitHub Pages 2장**(지원·개인정보 페이지의 이메일·이슈·Pages URL·전화번호 0건, `APP_STORE.md`·`InfoSheetView`·`PRIVACY.md` 의 URL 일관성) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부 · **접근성·위젯 안내**(`check_accessibility`: 한 장 뽑기 시트의 `accessibilityReduceMotion`·`Typography` 의 Dynamic Type 배선·정보 시트 `홈 화면 위젯` 절·위젯 안내 문구·`getCurrentConfigurations`·1회 플래그 키) · **테스트 타깃**(`DailyMasterpieceTests`·`bundle.unit-test`·앱 의존·공유 스킴, 픽스처 `Fixtures/daily-art.json.sig` 가 루트 서명과 같은 바이트, `.github/workflows/ios-ci.yml`·`tools/ci_destination.py` 존재) · **문학 공유·위젯 VoiceOver**(`check_sharing_and_widget_voiceover`: 원문|옮김 세그먼트·`.textSelection(.enabled)`·`ShareLink`·`ArtworkShareText` 의 `text_note` 0건·`WidgetAccessibility` 라벨이 1안 카드와 색조 카드 두 곳에·`.widgetURL` 유지) · **비문학 공유·지난 전시실 더 보기**(`check_nonlit_share_and_past_room_paging`: `FramedPlateView` 번호·전체 전달·`ArtworkShareRow`·`limit: nil` 전체 목록·30점 단위 페이지네이션 함수·한 장 뽑기 풀 30점 보존) · **이미지 리다이렉트 홉 가드**(`check_image_redirect_guard`: `thumb.wikimedia.org`·Commons 축소판 경로 `thumbImagePathPrefix`·`willPerformHTTPRedirection` 홉마다 `safeImageURL` 재검사·`completionHandler(nil)` 차단·세션 delegate 배선).
+검사 항목: Swift 18개 파일(앱·위젯·공용) + 테스트 8개 파일의 괄호 균형(문자열 보간 인식 렉서)·tree-sitter 문법 트리 · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜 · **P2 서명**(`daily-art.json.sig` 를 앱 공개키로 실제 검증, 루트/번들 바이트 일치, Swift 의 `Curve25519` 검증·롤백 방어 배선, 저장소 내 개인키·PEM·`*.key` 0건) · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **위젯 색조 모드**(`widgetRenderingMode` 분기·1안 요소 보존) · **`docs/` GitHub Pages 2장**(지원·개인정보 페이지의 이메일·이슈·Pages URL·전화번호 0건, `APP_STORE.md`·`InfoSheetView`·`PRIVACY.md` 의 URL 일관성) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부 · **접근성·위젯 안내**(`check_accessibility`: 한 장 뽑기 시트의 `accessibilityReduceMotion`·`Typography` 의 Dynamic Type 배선·정보 시트 `홈 화면 위젯` 절·위젯 안내 문구·`getCurrentConfigurations`·1회 플래그 키) · **테스트 타깃**(`DailyMasterpieceTests`·`bundle.unit-test`·앱 의존·공유 스킴, 픽스처 `Fixtures/daily-art.json.sig` 가 루트 서명과 같은 바이트, `.github/workflows/ios-ci.yml`·`tools/ci_destination.py` 존재) · **문학 공유·위젯 VoiceOver**(`check_sharing_and_widget_voiceover`: 원문|옮김 세그먼트·`.textSelection(.enabled)`·`ShareLink`·`ArtworkShareText` 의 `text_note` 0건·`WidgetAccessibility` 라벨이 1안 카드와 색조 카드 두 곳에·`.widgetURL` 유지) · **비문학 공유·지난 전시실 더 보기**(`check_nonlit_share_and_past_room_paging`: `FramedPlateView` 번호·전체 전달·`ArtworkShareRow`·`limit: nil` 전체 목록·30점 단위 페이지네이션 함수·한 장 뽑기 풀 30점 보존) · **이미지 리다이렉트 홉 가드**(`check_image_redirect_guard`: `thumb.wikimedia.org`·Commons 축소판 경로 `thumbImagePathPrefix`·Met 이미지 호스트 `images2.metmuseum.org`·`metImagePathPrefix`(`/CRDImages/`)·`willPerformHTTPRedirection` 홉마다 `safeImageURL` 재검사·`completionHandler(nil)` 차단·세션 delegate 배선) · **마지막 날 푸터 중립 문구**(`check_constants` — `이번 시즌의 마지막 작품이에요 · 지난 전시실에서 다시 만나요`, `시즌 1의 마지막` 0건).
 
 ### 단위 테스트 (`xcodebuild test`)
 
@@ -307,14 +308,15 @@ xcodebuild test -project DailyMasterpiece.xcodeproj -scheme DailyMasterpiece \
 | 테스트 | 확인하는 불변식 |
 | --- | --- |
 | `DatasetSignatureTests` | 저장소에 커밋된 `daily-art.json.sig` 가 **앱에 박힌 공개키**로 번들 데이터셋 원문 바이트를 통과 / 1비트·1바이트 변조, 내용을 고쳐 다시 쓴 JSON, 빈·손상 base64, 63바이트·64바이트 오서명, 상한 초과 서명 파일은 모두 거부 |
-| `RemoteFetchPolicyTests` | 데이터셋·서명 URL 은 `https` + `raw.githubusercontent.com` 만(자격증명·비표준 포트·프래그먼트·유사 호스트 거부), 링크는 `URLLinkPolicy.safeHTTPS`, 이미지는 호스트 허용목록(`raw.githubusercontent.com` 은 자체 호스팅 저장소 경로만, `thumb.wikimedia.org` 는 Commons 축소판 경로만) |
-| `ImageRedirectPolicyTests` | 이미지 리다이렉트 홉마다 다음 주소를 `safeImageURL` 로 검사 — 허용된 Wikimedia 축소판 홉은 따라가고, 허용목록 밖 호스트·http·잘못된 경로·다른 raw 저장소는 차단, 상대 `Location` 은 응답 주소 기준으로 풀고 다른 호스트로 가는 상대 주소도 차단. `ImageRedirectGuard` delegate 가 결정을 한 번에 내림 |
+| `RemoteFetchPolicyTests` | 데이터셋·서명 URL 은 `https` + `raw.githubusercontent.com` 만(자격증명·비표준 포트·프래그먼트·유사 호스트 거부), 링크는 `URLLinkPolicy.safeHTTPS`, 이미지는 호스트 허용목록 8곳(`raw.githubusercontent.com` 은 자체 호스팅 저장소 경로만, `thumb.wikimedia.org` 는 Commons 축소판 경로만, Met `images`·`images2` 는 `/CRDImages/` 경로만 — Met 외 소장처는 경로 제한 없음) |
+| `ImageRedirectPolicyTests` | 이미지 리다이렉트 홉마다 다음 주소를 `safeImageURL` 로 검사 — 허용된 Wikimedia 축소판 홉·Met 홉(`images.metmuseum.org` → `images2.metmuseum.org/CRDImages/…`)은 따라가고, 허용목록 밖 호스트·http·잘못된 경로(Met `/CRDImages/` 밖 포함)·다른 raw 저장소는 차단, 상대 `Location` 은 응답 주소 기준으로 풀고 다른 호스트로 가는 상대 주소도 차단. `ImageRedirectGuard` delegate 가 결정을 한 번에 내림 |
 | `RollbackGuardTests` | `generated_at` 이 기준선보다 과거면 롤백으로 거부, 같으면 캐시가 있을 때 쓰기 생략, 파싱 불가 값 거부, 표기(Z/오프셋)와 무관한 시각 비교 |
 | `DatasetValidationTests` | `schema_version`·작품 수·`day`/`artwork_id` 중복·길이·이미지 `https`·색상 표기·`focal_point` 검증 |
 | `ArtworkResolutionTests` | 번들 데이터셋이 실제로 앱 번들에 실려 검증을 통과 / KST 기준 `resolveEntry` 의 exact·before·gap·after, 과거·미래 날짜 규칙, 지난 전시실·내 서랍·앞뒤 날짜, 45·65점에서 기본 30점 대비 `limit: nil` 전체 조회와 30점 단위 더 보기(확장·남은 개수·안내 문구) |
 | `WidgetGuideTests` | 첫 카드 뒤 위젯 안내가 **위젯이 확인되지 않았고 안내한 적이 없을 때만** 뜨는지, 이미 설치·조회 실패·1회 안내 뒤에는 조용한지, 안내 판단의 `kind` 가 위젯 타깃과 같은지 |
 | `ArtworkShareTextTests` | 공유문이 제목·작가·연도·`NO. X — Y`·원문·옮김·출처/번역자를 담고, 감상·해설인 `text_note` 와 스토리 본문은 빼는지, 번역 없는 작품에서 옮김 절이 사라지는지, 비문학은 메타만 요약하는지, 번들 비문학·호쿠사이 회화가 작품 번호와 출처를 담아 공유되는지 |
 | `WidgetAccessibilityTests` | 위젯 VoiceOver 라벨이 장르별 도착 문구·번호·날짜를 담고 작품 제목·작가를 넣지 않는지, 준비 중에는 번호 없이 날짜만 읽는지, 힌트가 탭 동작을 안내하는지 |
+| `FooterCopyTests` | 마지막 날 푸터가 시즌 번호 없는 중립 문구(`이번 시즌의 마지막 작품이에요 · 지난 전시실에서 다시 만나요`)이고 `시즌 1` 이 박히지 않는지 |
 
 ### GitHub Actions — `.github/workflows/ios-ci.yml`
 

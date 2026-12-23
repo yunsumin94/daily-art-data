@@ -149,6 +149,8 @@ enum URLLinkPolicy {
     /// `ios/README.md` 의 수집 정책 표를 함께 갱신합니다.
     static let imageHosts: Set<String> = [
         "images.metmuseum.org",
+        // Met 이미지 CDN — `images.metmuseum.org` 가 302 로 넘겨주는 곳 (2026-12-23)
+        "images2.metmuseum.org",
         "www.artic.edu",
         "commons.wikimedia.org",
         "upload.wikimedia.org",
@@ -177,6 +179,12 @@ enum URLLinkPolicy {
         return url
     }
 
+    /// Met 이미지 호스트 — `images.metmuseum.org` 는 모든 이미지를 302 로
+    /// `images2.metmuseum.org` 로 넘겨줍니다(2026-12-23 실측, 45 URL 전부).
+    /// 두 호스트 모두 아래 `/CRDImages/` 경로 아래만 받습니다.
+    static let metImageHosts: Set<String> = ["images.metmuseum.org", "images2.metmuseum.org"]
+    static let metImagePathPrefix = "/CRDImages/"
+
     /// `raw.githubusercontent.com` 은 GitHub 전체 저장소의 파일을 내주는 호스트라
     /// 이미지로는 자체 호스팅 저장소(`yunsumin94/daily-art-data`) 경로 아래만 받습니다.
     static let rawImagePathPrefix = "/yunsumin94/daily-art-data/"
@@ -188,15 +196,21 @@ enum URLLinkPolicy {
 
     /// 작품 이미지 전용 — `https` + 이미지 호스트 허용목록.
     /// `raw.githubusercontent.com` 은 호스트 전체가 아니라 이 저장소 경로 아래만,
-    /// `thumb.wikimedia.org` 도 호스트 전체가 아니라 Commons 축소판 경로 아래만 통과합니다.
+    /// `thumb.wikimedia.org` 도 호스트 전체가 아니라 Commons 축소판 경로 아래만,
+    /// Met 이미지 두 호스트(`images`·`images2`)도 `/CRDImages/` 경로 아래만 통과합니다.
     /// (브랜치 대신 커밋 SHA 고정 규칙은 데이터 검증 `validate_project.py` 가 강제합니다)
     static func safeImageURL(_ raw: String?) -> URL? {
         guard let url = safeHTTPS(raw, hosts: imageHosts) else { return nil }
-        if url.host?.lowercased() == "raw.githubusercontent.com",
+        let host = url.host?.lowercased()
+        if let host, metImageHosts.contains(host),
+           !url.path.hasPrefix(metImagePathPrefix) {
+            return nil
+        }
+        if host == "raw.githubusercontent.com",
            !url.path.hasPrefix(rawImagePathPrefix) {
             return nil
         }
-        if url.host?.lowercased() == "thumb.wikimedia.org",
+        if host == "thumb.wikimedia.org",
            !url.path.hasPrefix(thumbImagePathPrefix) {
             return nil
         }

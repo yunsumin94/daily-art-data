@@ -5,7 +5,7 @@
 2. import 위치·중복, 타깃 경계(공용 코드가 앱 전용 타입을 쓰지 않는지)
 3. daily-art.json 파싱 + 스키마 1.0 필드·타입 확인, 모든 작품 이미지 URL 의 호스트가
    `Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 안에 있는지(데이터 → 앱 드리프트 방지,
-   `raw.githubusercontent.com`·`thumb.wikimedia.org` 는 경로 접두어까지)
+   `raw.githubusercontent.com`·`thumb.wikimedia.org`·Met 이미지 호스트(`images`·`images2`) 는 경로 접두어까지)
 4. project.yml YAML 유효성 + 타깃·App Group·딥링크 확인
 5. 확정 카피·팔레트·딥링크·알림 상수가 코드에 실제로 있는지
 6. @main 이 타깃당 하나인지
@@ -404,6 +404,10 @@ RAW_IMAGE_HOST = "raw.githubusercontent.com"
 RAW_IMAGE_PATH_PREFIX = "/yunsumin94/daily-art-data/"
 THUMB_IMAGE_HOST = "thumb.wikimedia.org"
 THUMB_IMAGE_PATH_PREFIX = "/wikipedia/commons/thumb/"
+# 2026-12-23 — Met 이미지는 `images.metmuseum.org` → 302 → `images2.metmuseum.org/CRDImages/…`.
+# 두 호스트 모두 `/CRDImages/` 경로 아래만 받습니다.
+MET_IMAGE_HOSTS = ("images.metmuseum.org", "images2.metmuseum.org")
+MET_IMAGE_PATH_PREFIX = "/CRDImages/"
 # GitHub 의 브랜치(`/main/`)는 나중에 내용이 바뀔 수 있어 이미 서명된 과거 데이터셋의 그림도
 # 함께 바뀝니다. `raw.githubusercontent.com` 이미지 URL 은 40자리 커밋 SHA 로 고정합니다.
 RAW_IMAGE_PINNED_PATH = re.compile(r"^/yunsumin94/daily-art-data/[0-9a-fA-F]{40}/.+")
@@ -504,13 +508,18 @@ def check_image_hosts() -> None:
                         f"{label} {day} image.{key} {THUMB_IMAGE_HOST} 는 "
                         f"`{THUMB_IMAGE_PATH_PREFIX}` 경로만 허용합니다: {raw!r}"
                     )
+                elif host in MET_IMAGE_HOSTS and not parts.path.startswith(MET_IMAGE_PATH_PREFIX):
+                    errors.append(
+                        f"{label} {day} image.{key} {host} 는 "
+                        f"`{MET_IMAGE_PATH_PREFIX}` 경로만 허용합니다: {raw!r}"
+                    )
 
     if checked_urls == 0:
         warnings.append("데이터셋에 검사한 이미지 URL 이 없습니다 (이미지 호스트 가드가 비어 있음)")
 
 
 def check_image_redirect_guard() -> None:
-    """12/22 데일리 디벨롭 — 이미지 리다이렉트 홉 가드(제안 1) + Wikimedia 축소판 호스트.
+    """12/22·12/23 데일리 디벨롭 — 이미지 리다이렉트 홉 가드 + Wikimedia·Met 리다이렉트 호스트.
 
     시작 주소만 허용목록으로 검사하면 리다이렉트 한 번으로 허용목록 밖 호스트에 닿을 수
     있습니다. 앱은 `ArtworkImageLoader` 의 `URLSession` 에 `URLSessionTaskDelegate` 를 붙여
@@ -518,6 +527,7 @@ def check_image_redirect_guard() -> None:
     검사하고, 허용 밖이면 `completionHandler(nil)` 로 차단합니다.
 
     · `Models.swift` — `thumb.wikimedia.org` 는 Commons 축소판 경로(`/wikipedia/commons/thumb/`)만
+    · `Models.swift` — Met 이미지 호스트 `images`·`images2` 는 `/CRDImages/` 경로만(2026-12-23)
     · `ArtworkImageView.swift` — 세션 delegate 배선 + 홉 검사
     """
     models = (SHARED_DIR / "Models.swift").read_text(encoding="utf-8")
@@ -525,6 +535,9 @@ def check_image_redirect_guard() -> None:
         "Wikimedia 축소판 호스트": f'"{THUMB_IMAGE_HOST}"',
         "Wikimedia 축소판 경로 접두어": f'thumbImagePathPrefix = "{THUMB_IMAGE_PATH_PREFIX}"',
         "축소판 경로 가드": "hasPrefix(thumbImagePathPrefix)",
+        "Met 이미지 CDN 호스트": '"images2.metmuseum.org"',
+        "Met 이미지 경로 접두어": f'metImagePathPrefix = "{MET_IMAGE_PATH_PREFIX}"',
+        "Met 경로 가드": "hasPrefix(metImagePathPrefix)",
     }.items():
         if needle not in models:
             errors.append(f"URLLinkPolicy 이미지 리다이렉트 가드 누락 — {label}")
@@ -644,11 +657,16 @@ def check_constants() -> None:
         "원격 URL": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/main/daily-art.json",
         "딥링크 스킴": '"dailyart"',
         "App Group": "group.com.dailyart.masterpiece",
-        "시즌 종료 문구": "시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요",
+        "시즌 종료 문구": "이번 시즌의 마지막 작품이에요 · 지난 전시실에서 다시 만나요",
     }
     for label, needle in required.items():
         if needle not in code:
             errors.append(f"필수 문구/상수 누락 — {label}: {needle!r}")
+
+    # 2026-12-23 — 마지막 날 푸터는 시즌 번호 없는 중립 문구입니다(시즌 2 이어 붙이기 대비).
+    # 문서·주석 설명이 아니라 코드의 문자열 리터럴에 박힌 경우를 막습니다.
+    if '"시즌 1의 마지막' in code:
+        errors.append("푸터에 시즌 번호가 박혀 있습니다 — '이번 시즌의 마지막 작품이에요' 중립 문구를 쓰세요")
 
     palette = ["0xE4DBCD", "0xA2B4C3", "0xF6F0E7", "0x74313B", "0x1C1B18", "0xEEEAE2"]
     for hex_value in palette:

@@ -42,7 +42,7 @@
 | 이미지 크기 | `ImageFetchPolicy.maxBytes` / `maxPixels` | 12 MiB / 40,000,000 px (디코드 전 헤더로 확인) |
 | 이미지 디코드 | `maxPixelSize` | 2,048 px 썸네일(ImageIO), 원본 전체 디코드 회피 |
 | 이미지 캐시 | `diskLimitBytes` / `memoryCostLimit` | 디스크 200 MiB(오래된 순 정리) / 메모리 64 MiB·24장 |
-| 이미지 호스트 | `URLLinkPolicy.imageHosts` | `images.metmuseum.org`, `www.artic.edu`, `commons.wikimedia.org`, `upload.wikimedia.org`, `thumb.wikimedia.org`(Wikimedia Commons 축소판 — `/wikipedia/commons/thumb/` 경로만), `openaccess-cdn.clevelandart.org`(클리블랜드 CC0 CDN), `raw.githubusercontent.com`(1,600px 리사이즈본 자체 호스팅 — `/yunsumin94/daily-art-data/` 경로만, 데이터셋 URL 은 40자리 커밋 SHA 고정) |
+| 이미지 호스트 | `URLLinkPolicy.imageHosts` | `images.metmuseum.org`, `images2.metmuseum.org`(Met 이미지 CDN — 두 호스트 모두 `/CRDImages/` 경로만), `www.artic.edu`, `commons.wikimedia.org`, `upload.wikimedia.org`, `thumb.wikimedia.org`(Wikimedia Commons 축소판 — `/wikipedia/commons/thumb/` 경로만), `openaccess-cdn.clevelandart.org`(클리블랜드 CC0 CDN), `raw.githubusercontent.com`(1,600px 리사이즈본 자체 호스팅 — `/yunsumin94/daily-art-data/` 경로만, 데이터셋 URL 은 40자리 커밋 SHA 고정) |
 | 이미지 리다이렉트 | `ImageRedirectPolicy`·`ImageRedirectGuard` (`URLSessionTaskDelegate`) | `willPerformHTTPRedirection` 홉마다 다음 주소를 `URLLinkPolicy.safeImageURL` 로 다시 검사 — 허용 밖이면 `completionHandler(nil)` 로 차단(상대 `Location` 은 응답 주소 기준으로 푼 뒤 검사) |
 | 외부 링크 | `URLLinkPolicy.safeHTTPS` | `https`만, 길이 2,048자, 자격증명 거부, 포트는 443만 |
 | ATS | `project.yml`·Swift 소스 | `NSAllowsArbitraryLoads`·`NSExceptionDomains` 없음, 평문 `http://` 리터럴 0건 |
@@ -53,7 +53,9 @@
 GitHub 전체 저장소를 내주므로 호스트 일치만으로는 부족합니다 — 앱은 자체 호스팅 저장소 경로
 (`/yunsumin94/daily-art-data/`) 아래만 받고, 데이터셋에 넣는 이미지 URL 은 브랜치(`/main/`) 대신
 40자리 커밋 SHA 로 고정합니다(정적 검증이 강제). `thumb.wikimedia.org`(Wikimedia Commons 축소판)도
-호스트만 맞추지 않고 `/wikipedia/commons/thumb/` 경로 아래만 받습니다. 주소 검사는 첫 요청에만
+호스트만 맞추지 않고 `/wikipedia/commons/thumb/` 경로 아래만 받습니다. Met 이미지 호스트는
+`images.metmuseum.org` 가 302 로 넘겨주는 `images2.metmuseum.org` 까지 두 곳을 허용하되, 두 호스트 모두
+`/CRDImages/` 경로 아래만 받습니다(`metImagePathPrefix`, 2026-12-23). 주소 검사는 첫 요청에만
 적용하지 않습니다 — 리다이렉트 응답의 `Location` 마다 `safeImageURL` 을 다시 통과해야 하며, 허용 밖
 호스트·스킴·경로면 그 홉에서 끊습니다(`ArtworkImageView.swift` 의 `ImageRedirectGuard`).
 

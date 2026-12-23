@@ -248,5 +248,5 @@ Small · Medium · Large 세 가지 크기, 자정에 새 작품으로 바뀝니
 - [ ] 지원 URL·개인정보 처리방침 URL 이 공개 상태인지 확인(HTTP 200) — `https://yunsumin94.github.io/daily-art-data/` , `https://yunsumin94.github.io/daily-art-data/privacy.html`
 - [ ] GitHub Pages 활성화 확인 — Settings > Pages 의 Source 가 `Deploy from a branch` / `main` / `/docs` 인지. 2026-12-12 에 `docs/` 를 푸시했으므로, API 토큰에 pages 권한이 없어 자동으로 켜지지 않았다면 Settings 에서 1클릭으로 켭니다.
 - [ ] 홈 화면 색조 모드 확인(아이폰 iOS 18 이상) — 홈 화면 길게 누르기 > 편집 > 사용자 설정/색조에서 위젯이 불투명 덩어리로 뭉개지지 않고 글자와 선으로 읽히는지
-- [ ] 심사 제출 전 시즌 데이터가 2027-01-01 이후로 이어지는지 확인(시즌 2 주입 전이면 "시즌 1의 마지막 작품" 문구가 정상 노출되는지 확인)
+- [ ] 심사 제출 전 시즌 데이터가 2027-01-01 이후로 이어지는지 확인(시즌 1 마지막 날이면 "이번 시즌의 마지막 작품이에요" 문구가 정상 노출되는지 확인)
 - [ ] 알림 권한 거부 상태, 네트워크 차단 상태에서 각각 실행해 보기

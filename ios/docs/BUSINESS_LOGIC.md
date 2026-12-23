@@ -122,7 +122,7 @@
 | --- | --- |
 | 지난 작품 | `지난 전시 · 12.10 (수)` |
 | 준비 중 | `새 작품이 도착하면 다시 열어 주세요` |
-| 오늘 항목이 데이터의 마지막 | `시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요` |
+| 오늘 항목이 데이터의 마지막 | `이번 시즌의 마지막 작품이에요 · 지난 전시실에서 다시 만나요` |
 | 그 외 | `내일 00:00, 새 작품이 도착해요` |
 
 ---
@@ -295,7 +295,8 @@ full → thumbnail → fallback → ImageFailureView
 다운로드 세션은 `ImageRedirectGuard`(`URLSessionTaskDelegate`)를 붙여 리다이렉트 홉마다 다음 주소를
 `URLLinkPolicy.safeImageURL` 로 다시 검사합니다. 허용목록 밖이면 `completionHandler(nil)` 로 그 홉을 따르지
 않고 다음 후보(fallback)로 넘어갑니다. (`commons.wikimedia.org/wiki/Special:FilePath/…` → `thumb.wikimedia.org`
-축소판처럼 정상 체인도 있는 만큼, 첫 주소가 아니라 홉마다 같은 정책을 적용합니다)
+축소판, `images.metmuseum.org` → 302 → `images2.metmuseum.org/CRDImages/…` 처럼 정상 체인도 있는 만큼,
+첫 주소가 아니라 홉마다 같은 정책을 적용합니다)
 
 ### 7.3 새 데이터가 화면에 닿는 시점
 
@@ -328,7 +329,7 @@ full → thumbnail → fallback → ImageFailureView
 - 태그라인 `매일 한 점. 회화도 사진도, 문학도.`
 - 원격 실패 안내 `최신 작품을 불러오지 못해 저장된 내용을 보여드립니다.`
 - 알림 제목 `오늘의 작품이 도착했어요`
-- 시즌 종료 `시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요`
+- 시즌 종료 `이번 시즌의 마지막 작품이에요 · 지난 전시실에서 다시 만나요` (시즌 번호 없음 — `FooterCopy.lastDay`, 2026-12-23 중립화)
 - 원격 URL, 딥링크 스킴 `dailyart`, App Group `group.com.dailyart.masterpiece`
 - 위젯 문구 `A new piece has arrived`, `haru han jeom`, `NO. `, 장르별 도착 문구(`Genre.arrivalMain`)
 - 위젯 안내 `홈 화면 위젯`, `설치된 위젯을 확인하지 못했어요.` (`check_accessibility`)
