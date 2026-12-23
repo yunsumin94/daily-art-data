@@ -215,10 +215,10 @@ ArtworkImageView(image:title:onOpen:)
             → 12 MiB · 40 MP 검사 → ImageIO 썸네일 2048px
 ```
 
-- 주소는 `URLLinkPolicy.safeImageURL` 통과분만: `https` + `imageHosts` 7곳
-  (`images.metmuseum.org`·`www.artic.edu`·`commons.wikimedia.org`·`upload.wikimedia.org`·`thumb.wikimedia.org`·
+- 주소는 `URLLinkPolicy.safeImageURL` 통과분만: `https` + `imageHosts` 8곳
+  (`images.metmuseum.org`·`images2.metmuseum.org`·`www.artic.edu`·`commons.wikimedia.org`·`upload.wikimedia.org`·`thumb.wikimedia.org`·
   `openaccess-cdn.clevelandart.org`·`raw.githubusercontent.com`). `raw.githubusercontent.com` 은 자체 저장소 경로,
-  `thumb.wikimedia.org` 는 `/wikipedia/commons/thumb/` 경로만 통과합니다.
+  `thumb.wikimedia.org` 는 `/wikipedia/commons/thumb/` 경로만, Met 이미지 두 호스트(`images`·`images2`)는 `/CRDImages/` 경로만 통과합니다(2026-12-23).
 - 리다이렉트 홉마다 다음 주소를 `URLLinkPolicy.safeImageURL` 로 다시 검사합니다(`ImageRedirectPolicy`·
   `ImageRedirectGuard` = `URLSessionTaskDelegate` `willPerformHTTPRedirection`). 허용 밖이면 `completionHandler(nil)`
   로 리다이렉트를 따르지 않고(task 취소) 차단합니다 — 시작 주소 통과만으로 허용목록 밖 호스트에 닿지 않게 합니다.

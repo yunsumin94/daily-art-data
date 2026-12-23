@@ -107,7 +107,7 @@
 
 | 출처 | 라이선스 | 확인 방법 | 이미지 호스트 |
 | --- | --- | --- | --- |
-| The Metropolitan Museum of Art | Open Access CC0 1.0 | `collectionapi.metmuseum.org/public/collection/v1/objects/{id}` 의 `isPublicDomain` 이 `true` | `images.metmuseum.org` ✅ |
+| The Metropolitan Museum of Art | Open Access CC0 1.0 | `collectionapi.metmuseum.org/public/collection/v1/objects/{id}` 의 `isPublicDomain` 이 `true` | `images.metmuseum.org`, `images2.metmuseum.org`(리다이렉트 도착지 — 둘 다 `/CRDImages/` 경로만) ✅ |
 | Art Institute of Chicago | Public domain 이미지 | `api.artic.edu/api/v1/artworks/{id}` 의 `artwork.is_public_domain`·`image_id` | `www.artic.edu` ✅ |
 | Wikimedia Commons | 파일별 (PD·CC0·CC BY-SA 등) | 파일 페이지의 Licensing 절 | `commons.wikimedia.org`, `upload.wikimedia.org`, `thumb.wikimedia.org`(축소판 — `/wikipedia/commons/thumb/` 경로만) ✅ |
 | Wikisource | 원문 PD (저본·판본 확인) | 문서의 라이선스 틀(예: `{{PD-old-70}}`) | (텍스트만) |
@@ -126,6 +126,11 @@
 > 는 301 로 `thumb.wikimedia.org/wikipedia/commons/thumb/…`(축소판)로 넘어갑니다(2026-12-22 실측).
 > 앱은 이 호스트를 허용목록에 두되 Commons 축소판 경로만 받고, 리다이렉트 홉마다 다음 주소를
 > `URLLinkPolicy.safeImageURL` 로 다시 검사해 허용 밖이면 끊습니다.
+>
+> **Met 이미지는 `images2.metmuseum.org` 로 리다이렉트됩니다.** `images.metmuseum.org/CRDImages/…` 는
+> 302 로 `images2.metmuseum.org/CRDImages/…` 로 넘어갑니다(2026-12-23 실측 — 시즌 1 Met 45 URL 전부).
+> 앱은 두 호스트를 모두 허용목록에 두되 `/CRDImages/` 경로 아래만 받습니다(`metImagePathPrefix`).
+> 데이터셋 URL 은 `images.metmuseum.org` 그대로 두어도 되고(리다이렉트 홉 검사를 유지), 정규화하려면 별도로 합니다.
 >
 > **공유마당·국립중앙박물관 자료**는 원본 호스트(`gongu.copyright.or.kr` 등) 대신 긴 변 1,600px
 > 리사이즈본을 저장소(`yunsumin94/daily-art-data`)에 올려 `raw.githubusercontent.com` 으로 받습니다
@@ -321,8 +326,8 @@ git push origin main
 
 ### 3.4 시즌 경계
 
-- 시즌 1 은 `2027-01-01` 에 끝납니다. 마지막 날 푸터는 `시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요` 로
-  바뀝니다. 시즌 2 는 `2027-01-02` 부터입니다.
+- 시즌 1 은 `2027-01-01` 에 끝납니다. 마지막 날 푸터는 시즌 번호 없이 `이번 시즌의 마지막 작품이에요 · 지난 전시실에서 다시 만나요` 로
+  바뀝니다(2026-12-23 중립화 — 시즌 2 30점을 이어 붙여도 1/31 에 '시즌 1'이 오기되지 않도록). 시즌 2 는 `2027-01-02` 부터입니다.
 - 데이터를 새 시즌 30점으로 **교체**하면 이전 시즌 작품은 지난 전시실·내 서랍 목록에서 사라집니다
   (목록은 데이터에 있는 날짜만 그립니다). 내 서랍의 날짜 키는 기기에 남지만 그릴 작품이 없어 표시되지 않습니다.
   이전 시즌을 계속 보여 주고 싶으면 데이터에 함께 넣어야 하고, 그러면 작품 수·`range`·`day` 정렬도 함께

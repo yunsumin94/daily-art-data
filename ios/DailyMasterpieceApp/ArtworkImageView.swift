@@ -37,7 +37,8 @@ enum ImageFetchPolicy {
 
 /// 이미지 리다이렉트 홉 정책 — 데이터의 첫 주소만 허용목록으로 검사하면 리다이렉트를 따라
 /// 허용목록 밖 호스트에 닿을 수 있습니다. (2026-12-22: Wikimedia Commons
-/// `commons.wikimedia.org/wiki/Special:FilePath/…` → `thumb.wikimedia.org`)
+/// `commons.wikimedia.org/wiki/Special:FilePath/…` → `thumb.wikimedia.org`,
+/// 2026-12-23: Met `images.metmuseum.org` → `images2.metmuseum.org`)
 /// 그래서 홉마다 다음 주소를 `URLLinkPolicy.safeImageURL` 로 다시 검사합니다.
 enum ImageRedirectPolicy {
     /// 리다이렉트로 따라갈 다음 요청. `Location` 이 상대 주소면 응답 주소 기준으로 풀고,

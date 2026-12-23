@@ -10,6 +10,18 @@
 
 ## [Unreleased] — 다음
 
+### 수정 — Met 이미지 리다이렉트 홉 허용 + 마지막 날 푸터 중립화 (2026-12-23, 12/23 데일리 디벨롭 제안 1·2)
+
+12/22 에 머지한 리다이렉트 홉 가드가 Met 이미지 15점(시즌 1의 절반)을 전부 차단할 수 있게 됐고,
+시즌 2 30점을 이어 붙이면 1/31 푸터에 '시즌 1'이 남는 문제가 있었습니다. 두 가지 모두 최소 수정(ⓑ)으로 반영했습니다.
+
+- **`images2.metmuseum.org` 허용목록 추가(7→8곳)** — Met 이미지는 `images.metmuseum.org` → 302 → `images2.metmuseum.org/CRDImages/…` 로 넘어갑니다(2026-12-23 실측, 45 URL 전부).
+  두 Met 이미지 호스트(`images`·`images2`) 모두 호스트 전체가 아니라 HTTPS + `/CRDImages/` 경로 아래만 통과합니다(`URLLinkPolicy.metImagePathPrefix`, `metImageHosts`). 리다이렉트 홉 검사는 그대로 유지하며 데이터셋 URL은 바꾸지 않았습니다(재서명 없음)
+- **`validate_project.py`** — `check_image_hosts()` 에 Met `/CRDImages/` 경로 가드 추가, `check_image_redirect_guard()` 에 Met 호스트·경로 접두어·경로 가드 검사 추가, `check_constants()` 에 `이번 시즌의 마지막 작품이에요 …` 문구와 `시즌 1의 마지막` 0건 검사 추가
+- **마지막 날 푸터 중립화** — `ContentView.swift` `footerNote()` 의 하드코딩 `시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요` → `이번 시즌의 마지막 작품이에요 · 지난 전시실에서 다시 만나요`(`FooterCopy.lastDay`). 시즌 판별 `season` 필드는 당장 추가하지 않음
+- **문서** — `SECURITY.md`·`ios/README.md`·`ios/docs/POLICIES_AND_SECURITY.md`·`CURATION_GUIDE.md`·`ARCHITECTURE.md`·`BUSINESS_LOGIC.md`·`APP_STORE.md` 허용목록 8곳·Met 경로 가드·중립 푸터 반영
+- **테스트** — `RemotePolicyTests` 에 Met 호스트 경로 가드·Met 리다이렉트 홉·Met 외 호스트 무영향 5건, `FooterCopyTests` 1건 추가 (102 → 108)
+
 ### 수정 — 이미지 리다이렉트 홉 가드 + Wikimedia 축소판 호스트 · 「이주민의 어머니」 표현·명판 정정 (2026-12-22, 12/22 데일리 디벨롭 제안 1·2)
 
 12/22 「이주민의 어머니」가 시즌 1 첫 Wikimedia Commons 주 이미지로 들어오면서 두 가지가 드러났습니다.

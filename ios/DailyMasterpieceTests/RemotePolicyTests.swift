@@ -5,7 +5,8 @@
 //  ① `RemoteFetchPolicy.validated` — 데이터셋 URL 은 https + `raw.githubusercontent.com`
 //     고정, 자격증명·비표준 포트·프래그먼트 거부, 그리고 서명 URL 도 같은 정책
 //  ② `URLLinkPolicy` — 화면이 여는 링크/이미지 URL 의 https·호스트 허용목록·길이·색상 표기
-//     (호스트 허용목록은 소장처 4곳 + Wikimedia Commons 축소판·시즌 2 의 Cleveland CDN·자체 호스팅 raw,
+//     (호스트 허용목록 8곳 — Met 이미지 `images`·`images2`(둘 다 `/CRDImages/` 경로만) +
+//      `www.artic.edu`·`commons.wikimedia.org`·`upload.wikimedia.org` + Wikimedia Commons 축소판 + 시즌 2 의 Cleveland CDN·자체 호스팅 raw,
 //      raw 는 자체 호스팅 저장소 경로 `/yunsumin94/daily-art-data/` 아래만,
 //      thumb.wikimedia.org 는 Commons 축소판 경로 `/wikipedia/commons/thumb/` 아래만)
 //  ②' `ImageRedirectPolicy`·`ImageRedirectGuard` — 리다이렉트 홉마다 다음 주소를 `safeImageURL` 로 다시 검사
@@ -177,7 +178,7 @@ final class URLLinkPolicyTests: XCTestCase {
     func testWikimediaThumbHostIsAllowedOnlyOnCommonsThumbPath() {
         // 2026-12-22 — Wikimedia Commons `Special:FilePath` 가 301 로 넘겨주는 축소판 호스트.
         XCTAssertTrue(URLLinkPolicy.imageHosts.contains("thumb.wikimedia.org"))
-        XCTAssertEqual(URLLinkPolicy.imageHosts.count, 7, "허용목록은 7곳입니다 (문서의 '7곳' 서술과 함께 갱신)")
+        XCTAssertEqual(URLLinkPolicy.imageHosts.count, 8, "허용목록은 8곳입니다 (문서의 '8곳' 서술과 함께 갱신)")
         let thumb = "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Migrant_Mother_%28LOC_fsa.8b29516%29.jpg/1280px-Migrant_Mother_%28LOC_fsa.8b29516%29.jpg?utm_source=commons.wikimedia.org"
         XCTAssertEqual(
             URLLinkPolicy.safeImageURL(thumb)?.host,
@@ -201,6 +202,55 @@ final class URLLinkPolicyTests: XCTestCase {
         )
     }
 
+    func testMetImageHostsAreAllowedOnlyOnCRDImagesPath() {
+        // 2026-12-23 — Met 의 모든 이미지가 `images.metmuseum.org` → 302 → `images2.metmuseum.org/CRDImages/…`.
+        XCTAssertTrue(URLLinkPolicy.imageHosts.contains("images.metmuseum.org"))
+        XCTAssertTrue(URLLinkPolicy.imageHosts.contains("images2.metmuseum.org"))
+        XCTAssertEqual(
+            URLLinkPolicy.safeImageURL("https://images.metmuseum.org/CRDImages/ad/original/DP-29006-001.jpg")?.host,
+            "images.metmuseum.org",
+            "Met 시작 주소(HTTPS·`/CRDImages/` 경로)는 허용되어야 합니다"
+        )
+        XCTAssertEqual(
+            URLLinkPolicy.safeImageURL("https://images2.metmuseum.org/CRDImages/ad/web-large/DP-29006-001.jpg")?.host,
+            "images2.metmuseum.org",
+            "Met 리다이렉트 도착지(HTTPS·`/CRDImages/` 경로)는 허용되어야 합니다"
+        )
+        XCTAssertNil(
+            URLLinkPolicy.safeImageURL("http://images2.metmuseum.org/CRDImages/ad/original/DP-29006-001.jpg"),
+            "평문 http 는 거부합니다"
+        )
+        XCTAssertNil(
+            URLLinkPolicy.safeImageURL("https://images2.metmuseum.org/ad/original/DP-29006-001.jpg"),
+            "호스트가 같아도 `/CRDImages/` 경로가 아니면 거부합니다"
+        )
+        XCTAssertNil(
+            URLLinkPolicy.safeImageURL("https://images.metmuseum.org/ad/original/DP-29006-001.jpg"),
+            "최초 호스트 `images.metmuseum.org` 에도 같은 경로 제한을 적용합니다"
+        )
+        XCTAssertNil(
+            URLLinkPolicy.safeImageURL("https://images2.metmuseum.org.example.com/CRDImages/ad/original/x.jpg"),
+            "유사 호스트는 거부합니다"
+        )
+    }
+
+    func testNonMetImageHostsAreUnaffectedByTheMetPathGuard() {
+        // Met 경로 가드가 다른 소장처까지 좁히지 않는지 — `www.artic.edu` 등은 경로 제한 없이 그대로 동작합니다.
+        XCTAssertEqual(
+            URLLinkPolicy.safeImageURL("https://www.artic.edu/iiif/2/1adf2696-8489-499b-cad2-821d7fde4b33/full/843,/0/default.jpg")?.host,
+            "www.artic.edu",
+            "시카고 미술관 IIIF 주소는 `/CRDImages/` 없이도 허용되어야 합니다"
+        )
+        XCTAssertEqual(
+            URLLinkPolicy.safeImageURL("https://upload.wikimedia.org/wikipedia/commons/4/4c/Vincent_van_Gogh_%281853-1890%29_-_Sunflowers_-_VGM_F458.jpg")?.host,
+            "upload.wikimedia.org"
+        )
+        XCTAssertNil(
+            URLLinkPolicy.safeImageURL("https://example.com/CRDImages/image.jpg"),
+            "허용목록 밖 호스트는 Met 경로를 흉내 내도 거부합니다"
+        )
+    }
+
     func testUnregisteredHostIsStillBlocked() {
         // 허용목록은 호스트 '전체 일치'만 통과합니다 — 접미사·유사 호스트·다른 소장처는 거부됩니다.
         XCTAssertNil(URLLinkPolicy.safeImageURL("https://openaccess-cdn.clevelandart.org.example.com/1997.148_print.jpg"))
@@ -219,6 +269,8 @@ final class URLLinkPolicyTests: XCTestCase {
                 raw = "https://\(host)/yunsumin94/daily-art-data/0123456789abcdef0123456789abcdef01234567/image.jpg"
             case "thumb.wikimedia.org":
                 raw = "https://\(host)/wikipedia/commons/thumb/b/bc/image.jpg"
+            case "images.metmuseum.org", "images2.metmuseum.org":
+                raw = "https://\(host)/CRDImages/ad/original/image.jpg"
             default:
                 raw = "https://\(host)/image.jpg"
             }
@@ -277,10 +329,11 @@ final class ImageRedirectPolicyTests: XCTestCase {
     private let thumb = URL(string: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Migrant_Mother_%28LOC_fsa.8b29516%29.jpg/1280px-Migrant_Mother_%28LOC_fsa.8b29516%29.jpg?utm_source=commons.wikimedia.org")!
 
     /// `ImageRedirectGuard` 의 실제 delegate 메서드를 불러 결정(따를 요청 / nil)을 돌려받습니다.
-    private func guardDecision(for url: URL) -> URLRequest? {
+    private func guardDecision(for url: URL, from origin: URL? = nil) -> URLRequest? {
+        let source = origin ?? start
         let session = URLSession.shared
-        let task = session.dataTask(with: start)
-        let response = HTTPURLResponse(url: start, statusCode: 301, httpVersion: nil, headerFields: nil)!
+        let task = session.dataTask(with: source)
+        let response = HTTPURLResponse(url: source, statusCode: 301, httpVersion: nil, headerFields: nil)!
         var decided: URLRequest?
         var calls = 0
         ImageRedirectGuard().urlSession(
@@ -319,6 +372,42 @@ final class ImageRedirectPolicyTests: XCTestCase {
         XCTAssertNil(guardDecision(for: URL(string: "http://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/x.jpg")!))
         XCTAssertNil(guardDecision(for: URL(string: "https://thumb.wikimedia.org/image.jpg")!))
         XCTAssertNil(guardDecision(for: URL(string: "https://thumb.wikimedia.org/w/index.php?title=Special:Redirect/file/x.jpg")!))
+    }
+
+    func testAllowedMetRedirectHopIsFollowed() {
+        // 2026-12-23 실제 체인: images.metmuseum.org → (302) → images2.metmuseum.org/CRDImages/…
+        let metStart = URL(string: "https://images.metmuseum.org/CRDImages/ad/original/DP-29006-001.jpg")!
+        let met2 = URL(string: "https://images2.metmuseum.org/CRDImages/ad/original/DP-29006-001.jpg")!
+        XCTAssertEqual(guardDecision(for: met2, from: metStart)?.url, met2)
+        XCTAssertEqual(
+            ImageRedirectPolicy.followedRequest(for: URLRequest(url: met2), responseURL: metStart)?.url,
+            met2
+        )
+        // 반대 방향(images2 → images)도 같은 두 호스트 안이면 따라갑니다.
+        XCTAssertEqual(guardDecision(for: metStart, from: met2)?.url, metStart)
+    }
+
+    func testMetRedirectToOutsideCRDImagesPathIsBlocked() {
+        let metStart = URL(string: "https://images.metmuseum.org/CRDImages/ad/original/DP-29006-001.jpg")!
+        let wrongPath = URL(string: "https://images2.metmuseum.org/ad/original/DP-29006-001.jpg")!
+        XCTAssertNil(guardDecision(for: wrongPath, from: metStart), "Met 리다이렉트라도 `/CRDImages/` 밖 경로는 차단합니다")
+        XCTAssertNil(
+            ImageRedirectPolicy.followedRequest(for: URLRequest(url: wrongPath), responseURL: metStart)
+        )
+        XCTAssertNil(
+            guardDecision(for: URL(string: "https://images.metmuseum.org/other/DP-29006-001.jpg")!, from: metStart)
+        )
+        XCTAssertNil(
+            guardDecision(for: URL(string: "http://images2.metmuseum.org/CRDImages/ad/original/DP-29006-001.jpg")!, from: metStart)
+        )
+    }
+
+    func testNonMetRedirectsAreUnaffectedByTheMetPathGuard() {
+        // Met 가 아닌 허용 호스트는 같은 가드로 막히지 않아야 합니다. (www.artic.edu → 200 직접, 경로 제한 없음)
+        let artic = URL(string: "https://www.artic.edu/iiif/2/1adf2696-8489-499b-cad2-821d7fde4b33/full/843,/0/default.jpg")!
+        XCTAssertEqual(guardDecision(for: artic)?.url, artic)
+        // 허용목록 밖 호스트 리다이렉트는 여전히 차단합니다.
+        XCTAssertNil(guardDecision(for: URL(string: "https://example.com/CRDImages/image.jpg")!))
     }
 
     func testRelativeRedirectIsResolvedAgainstResponseURL() {

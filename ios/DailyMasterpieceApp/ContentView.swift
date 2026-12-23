@@ -18,6 +18,13 @@ private enum AnchorID {
     static let past = "past-room"
 }
 
+/// 푸터 문구 (2026-12-23 데일리 디벨롭 제안 2) — 시즌 번호를 문구에 박지 않습니다.
+/// 시즌 2 30점을 이어 붙이면 1/31 은 데이터의 마지막 항목(`index == total - 1`)이라
+/// 시즌 번호를 박은 문구는 그날 오기됩니다. `season` 필드 없이 데이터 끝을 '이번 시즌'으로만 표시합니다.
+enum FooterCopy {
+    static let lastDay = "이번 시즌의 마지막 작품이에요 · 지난 전시실에서 다시 만나요"
+}
+
 struct ContentView: View {
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var model: DailyArtModel
@@ -638,7 +645,7 @@ private struct MuseumPage: View {
         if isPast { return "지난 전시 · \(KST.shortDateLabel(resolved.shownDay))" }
         if isPending { return "새 작품이 도착하면 다시 열어 주세요" }
         if resolved.index == resolved.total - 1 {
-            return "시즌 1의 마지막 작품이에요 · 지난 전시실에서 다시 만나요"
+            return FooterCopy.lastDay
         }
         return "내일 00:00, 새 작품이 도착해요"
     }
