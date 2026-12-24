@@ -5,7 +5,8 @@
 2. import 위치·중복, 타깃 경계(공용 코드가 앱 전용 타입을 쓰지 않는지)
 3. daily-art.json 파싱 + 스키마 1.0 필드·타입 확인, 모든 작품 이미지 URL 의 호스트가
    `Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 안에 있는지(데이터 → 앱 드리프트 방지,
-   `raw.githubusercontent.com`·`thumb.wikimedia.org`·Met 이미지 호스트(`images`·`images2`) 는 경로 접두어까지)
+   `raw.githubusercontent.com`·`thumb.wikimedia.org`·Met 이미지 호스트(`images`·`images2`) 는 경로 접두어까지),
+   `source.api_record` 의 URL 형식·artwork_id 숫자 ID 일치(실제 응답 200 은 보장하지 않음 — 네트워크 확인은 별도)
 4. project.yml YAML 유효성 + 타깃·App Group·딥링크 확인
 5. 확정 카피·팔레트·딥링크·알림 상수가 코드에 실제로 있는지
 6. @main 이 타깃당 하나인지
@@ -270,6 +271,47 @@ def is_iso8601(value: object) -> bool:
     return True
 
 
+# ---------------------------------------------------------------- 출처 API 레코드
+# 2026-12-24 — AIC(시카고 미술관) API 는 `/api/v1/artworks/{id}/{slug}` 처럼 슬러그를 붙이면 404 이고
+# `/api/v1/artworks/{숫자 id}` 만 200 을 줍니다(12/7 추가 4점이 슬러그 때문에 전부 404 였음). Met 도
+# `/objects/{숫자 id}` 만 받습니다. `source.api_record` 는 소장처의 정식 API 레코드 주소여야 합니다.
+#
+# 여기서 보는 것은 **주소 형식과 artwork_id 의 숫자 ID 일치**뿐입니다. 형식이 맞아도 실제 응답이 200 인지는
+# 보장하지 않으므로(네트워크 200 확인과는 구분), 새 작품을 넣을 때는 GET 으로 한 번 더 확인해 결과를
+# `source.verification` 에 남깁니다.
+AIC_API_RECORD_PREFIX = "https://api.artic.edu/api/v1/artworks/"
+MET_API_RECORD_PREFIX = "https://collectionapi.metmuseum.org/public/collection/v1/objects/"
+NUMERIC_ID = re.compile(r"^[0-9]+$")
+
+
+def api_record_error(artwork_id: str, api_record: object) -> str | None:
+    """`source.api_record` 의 URL 형식과 `artwork_id` 숫자 ID 일치를 봅니다 (네트워크 200 확인 아님)."""
+    if not isinstance(api_record, str) or not api_record.strip():
+        return "가 비어 있거나 문자열이 아닙니다"
+    parsed = urllib.parse.urlsplit(api_record)
+    if parsed.scheme != "https" or not parsed.netloc or parsed.query or parsed.fragment:
+        return f"가 https URL 형식이 아닙니다: {api_record!r}"
+
+    if artwork_id.startswith("aic-"):
+        numeric = artwork_id[len("aic-"):]
+        if not NUMERIC_ID.fullmatch(numeric):
+            return f"를 검사하려면 artwork_id `{artwork_id}` 의 AIC ID 가 숫자여야 합니다"
+        expected = f"{AIC_API_RECORD_PREFIX}{numeric}"
+        if api_record != expected:
+            return (
+                f"가 AIC 정식 API 주소 `{expected}` 와 다릅니다 "
+                f"(`/api/v1/artworks/{{숫자 id}}/{{슬러그}}` 처럼 슬러그를 붙이면 404): {api_record!r}"
+            )
+    elif artwork_id.startswith("met-"):
+        numeric = artwork_id[len("met-"):]
+        if not NUMERIC_ID.fullmatch(numeric):
+            return f"를 검사하려면 artwork_id `{artwork_id}` 의 Met ID 가 숫자여야 합니다"
+        expected = f"{MET_API_RECORD_PREFIX}{numeric}"
+        if api_record != expected:
+            return f"가 Met 정식 API 주소 `{expected}` 와 다릅니다: {api_record!r}"
+    return None
+
+
 def check_dataset() -> None:
     path = SHARED_DIR / "daily-art.json"
     if not path.exists():
@@ -323,6 +365,15 @@ def check_dataset() -> None:
         elif artwork_id in artwork_ids:
             errors.append(f"artworks[{index}] artwork_id 중복: {artwork_id}")
         artwork_ids.add(artwork_id)
+
+        source = item.get("source") or {}
+        api_record = source.get("api_record")
+        if api_record is not None:
+            problem = api_record_error(artwork_id, api_record)
+            if problem:
+                errors.append(f"artworks[{index}] source.api_record {problem}")
+        elif artwork_id.startswith(("aic-", "met-")):
+            errors.append(f"artworks[{index}] source.api_record 가 없습니다 (소장처 API 레코드 주소 필요)")
 
         for key, limit in (
             ("title", 200), ("creator", 200), ("date_display", 200), ("media", 200),

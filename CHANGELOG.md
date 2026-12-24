@@ -10,6 +10,20 @@
 
 ## [Unreleased] — 다음
 
+### 수정 — AIC 4점 `api_record` 404·「루브시엔의 눈」 사조 정정·검증기 추가 + 「황량한 한겨울」 판본 표기 정정 (2026-12-24, 12/24 제안 1·2)
+
+12/7 에 추가한 AIC 4점의 `source.api_record` 끝에 슬러그가 붙어 전부 404였고, 「루브시엔의 눈」의 사조는
+"인상주의 이전 (프루아사르 풍)"으로 적혀 있었습니다. 「황량한 한겨울」은 1904년 판본 본문을 1872년 초판과
+동일하다고 적고 있었습니다. 모두 GPT 합의 ⓑ 최소 수정으로 반영했습니다(화면 코드 변경 없음).
+
+- **AIC `api_record` 4점(12/24·12/26·12/29·12/30)** — `/api/v1/artworks/{id}/{slug}` → **`/api/v1/artworks/{id}`** (슬러그 제거, AIC API 는 슬러그가 붙으면 404). 네 점 모두 `GET 200` 확인, 데이터셋 `api_record` 22개 전수 `200`
+- **「루브시엔의 눈」 사조** — `extras.style` 을 `인상주의 이전 (프루아사르 풍)` → **`인상주의`**(AIC `style_title` Impressionism). `date_start`/`date_end` 는 1870/1870 현행 유지(GPT 합의)
+- **`validate_project.py`** — `check_dataset()` 에 `source.api_record` 형식·ID 일치 검사 추가(`api_record_error`): https URL 형식, `aic-…` 은 `https://api.artic.edu/api/v1/artworks/{숫자 id}`, `met-…` 은 `https://collectionapi.metmuseum.org/public/collection/v1/objects/{숫자 id}` 와 정확히 일치. 주소 형식 검사이며 실제 응답 200 을 보장하지 않음(네트워크 확인과 구분)을 주석에 명시
+- **「황량한 한겨울」 판본 표기(1904년 판본 본문 유지)** — `source.verification` 의 "Scribner's 1872년 1월 초판과 동일" 삭제, 위키문헌 본문이 1904년 《The Poetical Works of Christina Georgina Rossetti》 제426편 'A Christmas Carol'(p. 246) 판본임을 명시. `extras.source_edition` 을 같은 1904년 판본으로 정정. `story.facts` 에 1875년 시집 《Goblin Market, The Prince's Progress and Other Poems》(Macmillan) 첫 단행본 수록과 1904년 전집의 'A Christmas Carol' 제목, 'In the Bleak Midwinter' 는 첫 구절에서 굳어진 통칭임을 반영. `date_display` → `1872년 1월 《스크라이브너스 먼슬리》 초판 발표`. `text_excerpt`·`translation_excerpt`·`body` 는 그대로
+- **데이터** — `generated_at` 2026-12-24T08:33:36 → 2026-12-24T10:26:23, `daily-art.json`·`ios/Shared/daily-art.json` 동일 바이트(149,559 B) · `daily-art.json.sig`·테스트 픽스처 재서명
+- **문서** — `ios/docs/CURATION_GUIDE.md`(api_record 정식 주소 규칙)
+- **테스트** — 화면·Swift 코드 변경 없음(115건 그대로)
+
 ### 수정 — 이미지 실패 `다시 시도`·동작 줄이기 + 「동백꽃」 발췌 표기·문학 도착 문구 (2026-12-24, 12/20 제안 1 · 12/21 제안 1·2)
 
 이미지를 끝내 받지 못한 화면에는 다시 불러올 방법이 없었고, 「동백꽃」은 앞 두 문단(258자, 전문의 3.6%)만
