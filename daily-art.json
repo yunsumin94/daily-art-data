@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-24T08:33:36+09:00",
+  "generated_at": "2026-12-24T10:26:23+09:00",
   "timezone": "Asia/Seoul",
   "range": {
     "start": "2026-12-03",
@@ -1512,7 +1512,7 @@
         "verified_at": "2026-12-07",
         "image_license": "CC0 1.0",
         "image_rights_url": "https://www.artic.edu/open-access",
-        "api_record": "https://api.artic.edu/api/v1/artworks/45838/snow-at-louveciennes",
+        "api_record": "https://api.artic.edu/api/v1/artworks/45838",
         "verification": "is_public_domain=true, image HTTP 200 image/jpeg (1200 370,390 / 600 94,034 / 843 219,197 bytes)"
       },
       "image": {
@@ -1561,7 +1561,7 @@
         "accent_color": "#8C8E8F",
         "genre_label": "회화",
         "medium_ko": "목판에 유채",
-        "style": "인상주의 이전 (프루아사르 풍)"
+        "style": "인상주의"
       }
     },
     {
@@ -1575,7 +1575,7 @@
       "creator": "크리스티나 로제티 (Christina Rossetti)",
       "date_start": 1872,
       "date_end": 1872,
-      "date_display": "1872년작, 1872년 1월 출판",
+      "date_display": "1872년 1월 《스크라이브너스 먼슬리》 초판 발표",
       "media": "시 (Scribner's Monthly 1872년 1월호, 'A Christmas Carol')",
       "source": {
         "provider": "영어 위키문헌 (Wikisource)",
@@ -1585,13 +1585,13 @@
         "verified_at": "2026-12-07",
         "image_license": null,
         "image_rights_url": null,
-        "verification": "'In the Bleak Midwinter' 위키문헌 문서 HTTP 200, 본문 5연 확인 (Scribner's 1872년 1월 초판과 동일)"
+        "verification": "'In the Bleak Midwinter' 위키문헌 문서 HTTP 200, 본문 5연 확인 — 위키문헌 본문은 1904년 유고 시집 《The Poetical Works of Christina Georgina Rossetti》(제426편 'A Christmas Carol', p. 246) 판본. 1872년 1월 Scribner's Monthly 초판(p. 278)과는 어순·철자·구두점이 달라 초판과 동일하지 않음"
       },
       "image": null,
       "story": {
         "teaser_hint": "한겨울, 마구간에 스며든 서리 바람",
         "headline": "시인이 받은 10파운드와 잘린 한 연",
-        "facts": "크리스티나 로제티, 1872년. 미국 잡지 <스크라이브너스 먼슬리>의 청탁을 받아 써서 1872년 1월호에 'A Christmas Carol'이라는 제목으로 실렸고, 당시로는 후한 원고료 10파운드를 받았다. 1904년 유고 시집에서 'In the Bleak Midwinter'라는 제목으로 다시 실렸고, 1906년 구스타프 홀스트가 'Cranham'이라는 곡을, 1909년 해럴드 다크가 합창곡을 붙였다(1911년 출판).",
+        "facts": "크리스티나 로제티, 1872년. 미국 잡지 <스크라이브너스 먼슬리>의 청탁을 받아 써서 1872년 1월호에 'A Christmas Carol'이라는 제목으로 실렸고, 당시로는 후한 원고료 10파운드를 받았다. 1875년 시집 《Goblin Market, The Prince's Progress and Other Poems》(Macmillan)에 처음 단행본으로 수록됐고, 1894년 세상을 떠난 뒤인 1904년 윌리엄 마이클 로제티가 엮은 유고 시집 《The Poetical Works of Christina Georgina Rossetti》에도 'A Christmas Carol'이라는 제목(제426편)으로 실렸다. 'In the Bleak Midwinter'는 첫 구절에서 굳어진 통칭이다. 1906년 구스타프 홀스트가 'Cranham'이라는 곡을, 1909년 해럴드 다크가 합창곡을 붙였다(1911년 출판).",
         "body": "수민님, 이 시는 청탁받고 쓴 시예요. 1872년 미국 잡지 <스크라이브너스 먼슬리>가 크리스마스 시를 하나 부탁했고, 로제티는 마구간의 추위부터 시작했어요. '땅은 쇠처럼 굳고 물은 돌이 되었다'로 시작해서, 마지막에는 '내가 무엇을 드릴까, 가난한 나인데' 하고 자기 마음을 드리겠다고 끝나죠. 재미있는 건 이 시가 노래가 되면서 겪은 일이에요. 1909년 스물한 살의 오르간 연주자 해럴드 다크가 곡을 붙였는데, 4연을 통째로 잘라냈어요. 어머니가 아기를 입맞춤으로 경배하는 장면이 너무 노골적이라고 생각한 거죠. '한 가슴 가득한 젖(A breastful of milk)'이라는 구절도 '가슴 가득한 기쁨(A heart full of mirth)'으로 바꿨어요. 지금도 다크 판으로 부르는 합창단은 그 바뀐 가사로 불러요. 나중에 원래 가사가 돌아왔지만요. 수민님, 이 시의 마지막 한 줄은 그래서 더 세요. '내가 드릴 수 있는 건, 내 마음'이라고요. 오늘 크리스마스, 이 말을 건네고 싶은 사람이 있나요.",
         "author": "피클",
         "reviewed": true,
@@ -1620,7 +1620,7 @@
         "translator": "피클 (자체 번역)",
         "text_excerpt": "In the bleak mid-winter\nFrosty wind made moan,\nEarth stood hard as iron,\nWater like a stone;\nSnow had fallen, snow on snow,\nSnow on snow,\nIn the bleak mid-winter\nLong ago.\n\nOur God, Heaven cannot hold Him\nNor earth sustain;\nHeaven and earth shall flee away\nWhen He comes to reign:\nIn the bleak mid-winter\nA stable-place sufficed\nThe Lord God Almighty,\nJesus Christ.\n\nEnough for Him, whom cherubim\nWorship night and day,\nA breastful of milk\nAnd a mangerful of hay;\nEnough for Him, whom angels\nFall down before,\nThe ox and ass and camel\nWhich adore.\n\nAngels and archangels\nMay have gathered there,\nCherubim and seraphim\nThronged the air;\nBut only His mother\nIn her maiden bliss,\nWorshipped the Beloved\nWith a kiss.\n\nWhat can I give Him,\nPoor as I am?\nIf I were a shepherd\nI would bring a lamb,\nIf I were a wise man\nI would do my part,\nYet what I can I give Him,\nGive my heart.",
         "translation_excerpt": "황량한 한겨울에\n서리 바람이 울부짖고\n땅은 쇠처럼 굳어\n물은 돌이 되었네.\n눈 위에 눈이 내리고, 눈 위에 눈이,\n눈 위에 눈이,\n황량한 한겨울에\n아주 오래전.\n\n우리 하느님, 하늘도 그를 담지 못하고\n땅도 그를 받들지 못하네.\n그가 다스리러 오시는 날\n하늘과 땅은 달아나리.\n황량한 한겨울에\n마구간 하나로 충분했네\n전능하신 주 하느님,\n예수 그리스도께는.\n\n그분께는 충분했네, 그룹들이\n밤낮으로 경배하는 분께\n한 가슴 가득한 젖과\n한 구유 가득한 건초가.\n그분께는 충분했네, 천사들이\n엎드려 절하는 분께\n황소와 나귀와 낙타가\n경배하는 것으로.\n\n천사들과 대천사들이\n그곳에 모였을 것이고\n그룹과 세라핌이\n허공을 채웠을 것이다.\n그러나 오직 그의 어머니만이\n처녀의 복된 자리에서\n사랑하는 아기를\n입맞춤으로 경배했네.\n\n나는 무엇을 그분께 드릴까,\n가난한 나인데?\n내가 목자라면\n어린 양을 드렸을 텐데.\n내가 동방박사라면\n내 몫을 다했을 텐데.\n그렇다면 내가 드릴 수 있는 것,\n내 마음을 드리리.",
-        "source_edition": "Scribner's Monthly, 1872년 1월호 'A Christmas Carol' (후에 In the Bleak Midwinter)",
+        "source_edition": "The Poetical Works of Christina Georgina Rossetti (Macmillan, 1904), 제426편 'A Christmas Carol' (p. 246)",
         "accent_color": "#9FB3C8",
         "background_color": "#16202C",
         "genre_label": "문학"
@@ -1647,7 +1647,7 @@
         "verified_at": "2026-12-07",
         "image_license": "CC0 1.0",
         "image_rights_url": "https://www.artic.edu/open-access",
-        "api_record": "https://api.artic.edu/api/v1/artworks/60126/full-moon",
+        "api_record": "https://api.artic.edu/api/v1/artworks/60126",
         "verification": "is_public_domain=true, image HTTP 200 image/jpeg (1200 238,180 / 600 63,871 / 843 118,093 bytes)"
       },
       "image": {
@@ -1874,7 +1874,7 @@
         "verified_at": "2026-12-07",
         "image_license": "CC0 1.0",
         "image_rights_url": "https://www.artic.edu/open-access",
-        "api_record": "https://api.artic.edu/api/v1/artworks/126485/cloudy-sky-mediterranean-sea",
+        "api_record": "https://api.artic.edu/api/v1/artworks/126485",
         "verification": "is_public_domain=true, image HTTP 200 image/jpeg (1200 294,660 / 600 81,196 / 843 154,551 bytes)"
       },
       "image": {
@@ -1944,7 +1944,7 @@
         "verified_at": "2026-12-07",
         "image_license": "CC0 1.0",
         "image_rights_url": "https://www.artic.edu/open-access",
-        "api_record": "https://api.artic.edu/api/v1/artworks/81545/stacks-of-wheat-sunset-snow-effect",
+        "api_record": "https://api.artic.edu/api/v1/artworks/81545",
         "verification": "is_public_domain=true, image HTTP 200 image/jpeg (1200 296,595 / 600 74,849 / 843 150,899 bytes)"
       },
       "image": {

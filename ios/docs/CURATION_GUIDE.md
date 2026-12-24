@@ -209,7 +209,9 @@
   고르지 않는 편이 낫습니다.
 - 소장처 기록과 통설이 다르면 **소장처 기록**을 따르고, 다르다는 사실을 `source.verification` 에 적습니다.
 - `source.api_record` 에 API 응답 URL, `source.verification` 에 확인한 값(예: `isPublicDomain=true, image
-  HTTP 200 image/jpeg`)을 남깁니다. 나중에 심사·권리 문의에서 근거가 됩니다.
+  HTTP 200 image/jpeg`)을 남깁니다. 나중에 심사·권리 문의에서 근거가 됩니다. AIC 는 슬러그를 붙인
+  `/api/v1/artworks/{id}/{slug}` 가 404 이므로 슬러그 없는 `https://api.artic.edu/api/v1/artworks/{숫자 id}` 를
+  적습니다(Met 은 `…/objects/{숫자 id}`). `validate_project.py` 가 이 형식과 `artwork_id` 숫자 ID 일치를 검사합니다.
 - `source.verified_at` 은 **실제로 확인한 날짜**(`YYYY-MM-DD`)입니다. 만든 날짜를 적지 않습니다.
 
 ### 2.4 필수 표기 5요소
