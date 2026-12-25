@@ -80,9 +80,10 @@
 | 순위 | 라이선스 | 조건 | 사용 |
 | --- | --- | --- | --- |
 | 1 | 퍼블릭 도메인 · CC0 | 조건 없음(출처 표기는 관행) | ✅ |
-| 2 | 공공누리 **제1유형** | 출처 표시 | ✅ |
-| 3 | 공공누리 제3유형 | 출처 표시 + **변경 금지** | ⚠️ 원본 그대로일 때만 |
-| 4 | 공공누리 제2·제4유형 | **상업적 이용 금지** 포함 | ❌ 무료 앱이라도 쓰지 않음 |
+| 2 | **CC BY 4.0** | 출처 표시 + **변경 표시**(라이선스 이름·링크) | ✅ 조건을 지키면 변경·상업 이용 가능 |
+| 3 | 공공누리 **제1유형** | 출처 표시 | ✅ |
+| 4 | 공공누리 제3유형 | 출처 표시 + **변경 금지** | ⚠️ 원본 그대로일 때만 |
+| 5 | 공공누리 제2·제4유형 | **상업적 이용 금지** 포함 | ❌ 무료 앱이라도 쓰지 않음 |
 | — | CC BY-NC, CC BY-ND, "All rights reserved", 라이선스 불명 | — | ❌ |
 
 공공누리 유형 정리:
@@ -101,7 +102,27 @@
 - 데이터의 `dominant_color` 는 이미지 파일을 바꾸지 않고 화면 배색에만 쓰는 값이므로 ND 자료에도 쓸 수 있습니다
 - 리사이즈도 원칙적으로 피하고, 소장처가 제공하는 축소판을 사용합니다
 
-크롭·색보정·프레임 합성은 **퍼블릭 도메인·CC0·공공누리 제1유형** 자료에만 적용합니다.
+크롭·색보정·프레임 합성은 **퍼블릭 도메인·CC0·CC BY 4.0·공공누리 제1유형** 자료에만 적용합니다.
+
+**CC BY 4.0 표시 규칙 (2026-12-26, 시즌 2 대비)** — CC BY 4.0 은 출처 표시와 함께 **변경 표시**가
+조건입니다. 긴 변 1,600px 리사이즈는 저작물의 표현을 바꾸는 편집이므로 **변경으로 적고**, 자르기·색 보정 등
+다른 편집이 있으면 그것도 함께 적습니다. 표시 위치는 앱 안 네 곳입니다.
+
+| 표시할 것 | 데이터 | 앱 화면 위치 |
+| --- | --- | --- |
+| 작품명 · 작가 | `title`, `creator` | 명판 (`ContentView.swift` `PlacardView`) |
+| 제공처 · 원본 페이지 링크 | `source.provider`, `source.object_url`, `story.references` 링크 | 작품 상세 `출처 · 라이선스` (`ContentView.sources`) |
+| `CC BY 4.0` · 라이선스 링크 | `source.license`(화면 표시) · `source.image_license` = `CC BY 4.0`, `source.image_rights_url` = `https://creativecommons.org/licenses/by/4.0/`, `story.references` 중 라이선스 링크 | 작품 상세 `출처 · 라이선스` (`licenseText`·참고 링크), 정보 시트 `작품의 권리` (`InfoSheetView.rights`) |
+| 변경 여부 | `image.credit` — 예: `공유마당(한국저작권위원회) — CC BY 4.0 · 원본 이미지를 긴 변 1,600px로 축소` | 작품 상세 `출처 · 라이선스` (`licenseText` 아래 크레딧 줄) |
+
+- `source.license` 는 화면에 그대로 나가는 한 줄이라 작품 권리와 이미지 조건을 함께 적습니다 — 예:
+  `Public Domain (저자 사후 70년 경과) · 이미지 CC BY 4.0 (출처 표시, 변경 시 표시)`.
+- `story.references` 에 원본 페이지(=`source.object_url`)와 라이선스 링크(`creativecommons.org/licenses/by/4.0`)를
+  둡니다 — `출처 · 라이선스` 절의 링크 목록이 이 배열을 그대로 보여 줍니다.
+- `validate_project.py` `check_dataset()` 이 CC BY 4.0 자료에만(라이선스 문자열에 `CC BY 4.0` 이 있을 때)
+  위 요건을 검사합니다: 제공처 · `object_url` · 라이선스 링크(`image_rights_url`) · `image.credit` 의 `CC BY 4.0` 과
+  변경 표시(축소·리사이즈·자르기·색 보정 등) · `references` 의 라이선스 링크와 원본 페이지 링크. 시즌 1 30점에는
+  CC BY 4.0 자료가 없어 그대로 통과합니다.
 
 ### 1.4 소장처별 확인 창구
 
@@ -113,7 +134,7 @@
 | Wikisource | 원문 PD (저본·판본 확인) | 문서의 라이선스 틀(예: `{{PD-old-70}}`) | (텍스트만) |
 | Library of Congress | 연방정부 저작물, "No known restrictions" | 항목의 Rights 문구 | `commons.wikimedia.org` 경유 ✅ |
 | Cleveland Museum of Art | Open Access CC0 1.0 | `openaccess-api.clevelandart.org/api/artworks/{id}` 의 `share_license_status == "CC0"` | `openaccess-cdn.clevelandart.org` ✅ |
-| 국립중앙박물관·한국저작권위원회 공유마당 | 공공누리 유형별 | 자료 페이지의 공공누리 마크 | ⚠️ **원본 호스트는 목록 밖 — 아래 주의(자체 호스팅)** |
+| 국립중앙박물관·한국저작권위원회 공유마당 | 공공누리 유형별 · **CC BY 4.0** | 자료 페이지의 공공누리 마크·이용조건 원문 | ⚠️ **원본 호스트는 목록 밖 — 아래 주의(자체 호스팅)** |
 
 > **새 소장처를 쓰려면 앱 코드를 고쳐야 합니다.** 앱은 `URLLinkPolicy.imageHosts`
 > (`ios/Shared/Models.swift`)에 있는 호스트의 이미지만 받습니다. 목록에 없는 새 호스트를 쓰려면
@@ -139,7 +160,8 @@
 > `https://raw.githubusercontent.com/yunsumin94/daily-art-data/<40자리 커밋 SHA>/images/…` 처럼
 > **커밋 SHA 로 고정**합니다. `/main/` 같은 브랜치 경로는 파일이 나중에 바뀌면 이미 서명된 과거
 > 데이터셋의 그림도 바뀌므로 정적 검증에서 거부됩니다(2026-12-16).
-> 리사이즈는 공공누리 제1유형·CC0 자료에만 하고, 변경금지(ND) 자료는 원본 비율
+> 리사이즈는 공공누리 제1유형·CC0·CC BY 4.0 자료에만 하고(CC BY 4.0 은 `image.credit` 에 변경 표시),
+> 변경금지(ND) 자료는 원본 비율
 > 그대로 두며, 출처 표기는 원자료 페이지를 가리킵니다.
 > 새 호스트 없이 가려면 Wikimedia Commons 에 같은 작품의 자유 라이선스 파일이 있는지 먼저 확인합니다.
 >
@@ -247,8 +269,8 @@
   URL 을 씁니다. 앱이 알아서 줄이므로 원본이 2,048 px 보다 커도 동작합니다. 다만 수십 MB 원본은
   이용자 데이터를 낭비하므로 소장처의 `web-large`·`width=1200` 같은 축소판을 우선합니다.
 - **직접 리사이즈한 파일을 올리는 경우** — 긴 변 **1,600 px 내외**(최대 2,048 px), JPEG 품질 80~85,
-  sRGB, 원본 비율 유지, EXIF·GPS 제거. 퍼블릭 도메인·CC0·공공누리 제1유형 자료에만 적용하고,
-  변경 금지(ND) 자료는 리사이즈하지 않습니다.
+  sRGB, 원본 비율 유지, EXIF·GPS 제거. 퍼블릭 도메인·CC0·CC BY 4.0·공공누리 제1유형 자료에만 적용하고
+  (CC BY 4.0 은 `image.credit` 에 변경 표시), 변경 금지(ND) 자료는 리사이즈하지 않습니다.
 - `image` 객체는 `full`·`thumbnail`·`fallback` 세 URL 을 가집니다. `thumbnail` 은 목록·위젯용,
   `full` 은 액자·라이트박스용, `fallback` 은 앞의 둘이 실패했을 때 쓸 마지막 URL(보통 `thumbnail` 과 같은 축소판)입니다.
 - 모든 이미지 URL 은 **`https`** 이고 호스트가 `URLLinkPolicy.imageHosts` 안에 있어야 합니다. 하나라도

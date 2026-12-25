@@ -10,6 +10,21 @@
 
 ## [Unreleased] — 다음
 
+### 수정 — 시즌 2 대비 CC BY 4.0 표기·변경 표시 보강 + 개인정보 처리방침 네트워크 절 정정 (2026-12-26, 12/26 제안 1·2)
+
+12/11 확정 시즌 2 한국 5점 중 김홍도 「씨름」의 공유마당 이미지가 **CC BY 4.0**(출처 표시 + 변경 시 표시)인데도
+앱 정보 시트·스토어 설명·지원 페이지·큐레이션 가이드는 "퍼블릭 도메인(PD/CC0)"만 적고 있었고,
+`docs/privacy.html`·`ios/PRIVACY.md` 의 네트워크 절은 12/25 AIC 6점 이미지 자체 호스팅 이후와 어긋났습니다.
+GPT 합의(ⓑ + 변경 표시)대로 문서·앱 문구·정적 검증만 고쳤습니다(데이터 JSON·서명 변경 없음).
+
+- **`InfoSheetView.swift` `작품의 권리`** — `CC BY 4.0` 항목 추가: `출처 표시(변경 시 함께 표시)`가 조건이고 바꾼 내용(예: 원본을 긴 변 1,600px로 축소)을 작품 상세에 함께 표기한다는 설명. `출처 표기` 위치에 `한국저작권위원회 공유마당` 추가
+- **"모두 PD/CC0" 문구 정정** — `APP_STORE.md` 설명·심사 메모, `docs/index.html` About, `POLICIES_AND_SECURITY.md` §4.1~4.3·§7.2, `ios/README.md` §3·§5·§6 를 `PD · CC0 · CC BY 4.0 · 공공누리 제1유형` 으로. CC BY 4.0 은 출처·변경 표시, 크롭·색보정 허용 범위(제1유형·CC0·CC BY 4.0)에도 반영
+- **`CURATION_GUIDE.md` §1.3·§1.4·§3.1** — 라이선스 우선순위 표에 **CC BY 4.0** 행(조건: 출처 표시 + 변경 표시, 변경·상업 이용 가능), §1.4 공유마당 행에 `CC BY 4.0` 추가. CC BY 4.0 표시 규칙 표 추가: 작품명·작가(`title`·`creator` → 명판 `PlacardView`) / 제공처·원본 페이지 링크(`source.provider`·`source.object_url`·`story.references` → `ContentView.sources`) / `CC BY 4.0`·라이선스 링크(`source.license`·`source.image_license`·`source.image_rights_url`·`references` → `licenseText`·참고 링크·`InfoSheetView.rights`) / 변경 여부(`image.credit` 예: `원본 이미지를 긴 변 1,600px로 축소`)
+- **`validate_project.py`** — `ccby_attribution_problems()` 추가: `source.license`·`source.image_license` 에 `CC BY 4.0` 이 있는 작품에만 제공처·`object_url`·라이선스 링크(`image_rights_url`)·`image.credit` 의 `CC BY 4.0` 과 변경 표시·`references` 의 라이선스 링크와 원본 페이지 링크를 검사. `check_info_sheet()` 에 `CC BY 4.0` 항목·조건 문구 가드, `check_pages()` 에 `docs/index.html`·`APP_STORE.md` 의 CC BY 4.0·공공누리 제1유형 문구와 옛 `PD/CC0` 금지 가드, `docs/privacy.html`·`ios/PRIVACY.md` 의 이미지 GitHub 자체 호스팅 문구·호스트·영문 요약 가드 추가. 기존 시즌 1 30점은 그대로 통과(경고 0)
+- **개인정보 처리방침 네트워크 절** — `docs/privacy.html` §3·English summary 와 `ios/PRIVACY.md` §3: 작품 이미지가 소장처 서버(The Met, Art Institute of Chicago, Wikimedia 등) 주소 또는 **공개 GitHub 저장소(`raw.githubusercontent.com/yunsumin94/daily-art-data`)의 이미지 파일**이고 일부 작품 이미지는 그 저장소에서 제공된다고 명시. 출처 링크는 외부 사이트로 열림, 각 서버 처리 방식은 해당 기관(또는 GitHub) 정책. **최종 갱신일 2026-12-12 → 2026-12-26**(`docs/index.html` 푸터 포함)
+- **`ios/README.md` 체크리스트 4번·`APP_STORE.md` 심사 메모·`POLICIES_AND_SECURITY.md` §5** — 네트워크 `② 작품 이미지(소장처 서버 또는 공개 GitHub 저장소 raw.githubusercontent.com)`, 심사 메모에 이미지 GitHub 경로 한 줄 추가. App Store 개인정보 라벨은 수집 0 이라 "데이터를 수집하지 않음" 그대로
+- **데이터·서명** — `daily-art.json`·`daily-art.json.sig` 변경 없음(151,540 B 그대로, 재서명 없음), Swift 화면 동작 변경은 정보 시트 문구 1항목뿐. 테스트 119건 그대로
+
 ### 수정 — AIC 6점 이미지 자체 호스팅(SHA 고정 URL) (2026-12-25)
 
 `www.artic.edu` 앞 Cloudflare WAF 가 비브라우저 요청에 `HTTP 403` 을 돌려줘 iPhone 실기에서 AIC 6점

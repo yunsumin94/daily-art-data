@@ -95,8 +95,9 @@ Small · Medium · Large 세 가지 크기, 자정에 새 작품으로 바뀝니
 작품 데이터는 공개 저장소의 JSON 한 파일에서 받아 옵니다.
 
 ■ 작품과 라이선스
-작품은 모두 퍼블릭 도메인(PD/CC0)이며, 각 작품마다 출처와 라이선스 링크를 앱 안에 적어 두었습니다.
-(The Met, Art Institute of Chicago, Wikidata, Wikisource 등)
+작품은 퍼블릭 도메인(PD)이거나 CC0 · CC BY 4.0 · 공공누리 제1유형 조건으로 자유롭게 쓸 수 있는 작품만 싣습니다.
+각 작품마다 출처와 라이선스 링크를 앱 안에 적어 두었고, CC BY 4.0 작품은 원본을 바꾼 내용도 함께 밝힙니다.
+(The Met, Art Institute of Chicago, Wikimedia Commons, Wikidata, Wikisource, 한국저작권위원회 공유마당 등)
 
 매일 한 점. 회화도 사진도, 문학도.
 ```
@@ -214,7 +215,8 @@ Small · Medium · Large 세 가지 크기, 자정에 새 작품으로 바뀝니
 ```
 하루 한 점은 계정·광고·추적이 없는 감상 앱입니다.
 · 작품 데이터: 공개 GitHub 저장소의 daily-art.json (schema 1.0) 과 그 Ed25519 서명 daily-art.json.sig 를 실행 시 받아 서명·스키마를 검증한 뒤 로컬 캐시. 실패하면 앱에 들어 있는 같은 JSON 으로 동작합니다(서명이 맞지 않는 데이터는 받지 않습니다).
-· 모든 작품은 퍼블릭 도메인(PD/CC0)이며, 작품별 출처·라이선스 링크가 앱 안에 표시됩니다.
+· 작품 이미지: 일부(AIC·한국 공유마당 등)는 공개 GitHub 저장소(yunsumin94/daily-art-data)의 공개 파일(raw.githubusercontent.com)에서, 나머지는 소장처 서버(The Met, Wikimedia Commons 등)에서 받습니다.
+· 모든 작품은 퍼블릭 도메인(PD) · CC0 · CC BY 4.0 · 공공누리 제1유형 라이선스이며, 작품별 출처·라이선스 링크가 앱 안에 표시됩니다. CC BY 4.0 작품은 변경 여부도 함께 표기합니다.
 · 07:30 알림은 선택 사항입니다. 권한을 거부해도 앱은 정상 동작합니다(로컬 알림만 사용, 서버 푸시 없음). 알림 권한은 앱을 켜자마자 묻지 않고, 이용자가 오늘의 카드를 뽑아 작품을 본 뒤 화면 안에서 맥락과 함께 제안할 때만 시스템 다이얼로그가 뜹니다. 거부한 뒤에는 iOS 설정으로 가는 안내만 남깁니다.
 · 위젯은 네트워크 요청을 하지 않고 App Group 캐시만 읽습니다.
 · App Group(group.com.dailyart.masterpiece)은 앱과 위젯이 데이터를 공유하기 위한 것입니다.
