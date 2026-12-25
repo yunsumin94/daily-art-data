@@ -25,8 +25,8 @@
 작품의 날짜는 각 항목의 `schedule.day` 입니다. 데이터셋 최상위 `timezone`(`Asia/Seoul`)과 항목별
 `schedule.timezone` 은 기록용이며, 앱의 날짜 계산은 위의 고정 KST 달력만 씁니다.
 
-**데이터 불변식**: `artworks[]` 는 **day 오름차순**이어야 합니다. `resolveEntry` 의 “오늘 이전 마지막 작품”
-계산과 화면의 `NO.` 번호가 배열 순서를 그대로 쓰기 때문입니다. 정적 검증은 날짜 중복까지만 검사합니다.
+**데이터 불변식**: `artworks[]` 는 **day 엄격 오름차순**이고 하루씩 이어져야 하며 `range` 가 첫·마지막 `day` 와 같아야 합니다. `resolveEntry` 의 “오늘 이전 마지막 작품”
+계산과 화면의 `NO.` 번호가 배열 순서를 그대로 쓰기 때문입니다. 정적 검증(`validate_project.py`)과 앱의 원격 검증(`DatasetValidator.validate`)이 역순·빈 날·`range` 불일치를 모두 오류로 거부합니다(2026-12-25).
 
 ---
 

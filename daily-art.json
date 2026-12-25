@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-24T10:26:23+09:00",
+  "generated_at": "2026-12-25T11:08:00+09:00",
   "timezone": "Asia/Seoul",
   "range": {
     "start": "2026-12-03",
@@ -1813,7 +1813,7 @@
       "story": {
         "teaser_hint": "낫을 든 노인이 지구를 안고 있다",
         "headline": "로댕의 스승이 만든 시간",
-        "facts": "알베르-에르네스트 카리에르-벨뢰즈(1824~1887) 설계, 1863, 월넛·유리·청동·강철, 52.7 × 41.3 × 20.3cm. 파리의 목공소 게레 형제가 목재를, 뱅상티 에 시가 시계를 맡았다. 낫을 든 시간의 신이 지구의 모양을 한 문자판을 끌어안고 있고, 등 뒤에는 푸토(어린 천사)가 매달려 있다. 받침에는 밤을 뜻하는 올빼미와 새벽을 뜻하는 수탉이 앉아 있다. 1991년 메트로폴리탄 미술관 입수(1991.261).",
+        "facts": "알베르-에르네스트 카리에르-벨뢰즈(1824~1887) 설계, 1863, 월넛·유리·청동·강철, 52.7 × 41.3 × 20.3cm. 파리의 목공소 게레 형제(Guéret Frères)가 목재를, 까르띠에(Cartier)와 뱅상티 에 시(Vincenti et Cie)가 시계를 맡았다. 낫을 든 시간의 신이 지구의 모양을 한 문자판을 끌어안고 있고, 등 뒤에는 푸토(어린 천사)가 매달려 있다. 받침에는 밤을 뜻하는 올빼미와 새벽을 뜻하는 수탉이 앉아 있다. 1991년 메트로폴리탄 미술관 입수(1991.261).",
         "body": "수민님, 이 사람 이름은 몰라도, 그의 제자 이름은 아실 거예요. 카리에르-벨뢰즈는 1864년, 스물셋이던 오귀스트 로댕을 자기 작업실 조수로 들였어요. 로댕은 그 밑에서 6년을 일했고, 1871년에는 그의 뒤를 따라 브뤼셀까지 갔죠. 12월 20일에 보신 <생각하는 사람>을 만든 젊은 로댕이 밥벌이를 하던 곳이, 바로 이 사람 작업실이었어요. 카리에르-벨뢰즈는 파리 오페라 극장과 루브르의 벽을 장식하는 조각을 만들면서, 이런 값비싼 실내 장식품도 대량으로 만들었어요. 이 시계를 보세요. 시간의 신이 낫을 들고 지구를 안고 있어요. 보통 시간은 우리를 데려가는 존재로 그려지는데, 여기서는 시간이 세상을 들고 있는 쪽이에요. 발밑에는 올빼미와 수탉이 앉아 있고요. 밤과 새벽을 발로 딛고 서 있는 셈이죠. 수민님, 한 해의 끝에 이 시계를 보면, 시간이 나를 끌고 가는 게 아니라 내가 시간을 안고 가는 쪽으로 한번 생각해 보고 싶어져요. 오늘 하루는 어땠나요.",
         "author": "피클",
         "reviewed": true,
@@ -1831,8 +1831,8 @@
             "url": "https://en.wikipedia.org/wiki/Albert-Ernest_Carrier-Belleuse"
           },
           {
-            "label": "V&A — Auguste Rodin: working methods",
-            "url": "https://www.vam.ac.uk/articles/august-rodin-working-methods"
+            "label": "V&A — Auguste Rodin: production techniques (카리에르-벨뢰즈 작업실 1864–70)",
+            "url": "https://www.vam.ac.uk/articles/rodin-production-techniques/"
           }
         ]
       },
@@ -2013,7 +2013,7 @@
         "verified_at": "2026-12-07",
         "image_license": null,
         "image_rights_url": null,
-        "verification": "위키문헌 Canto 104 문서 HTTP 200, 8연 본문 확인 (1850년 초판 표기 CIV)"
+        "verification": "위키문헌 1850년 초판 Canto CIV(HTTP 200) 8연 32행 대조 — 데이터 본문은 초판과 구두점 2곳이 다름: 1연 'Ring out wild bells to the wild sky,'(초판) vs 'Ring out, wild bells, to the wild sky,'(데이터) / 7연 'Ring out old shapes of foul disease,'(초판) vs 'Ring out old shapes of foul disease;'(데이터). 데이터 본문은 현대 표기로 Victorian Web CVI·kalliope.org CVI 와 일치, Poetry Foundation 106 은 3연 1행 '…saps the mind'·5연 3행 '…mournful rhymes' 2곳에 쉼표가 없음"
       },
       "image": null,
       "story": {
@@ -2044,7 +2044,7 @@
         "translator": "피클 (자체 번역)",
         "text_excerpt": "Ring out, wild bells, to the wild sky,\nThe flying cloud, the frosty light:\nThe year is dying in the night;\nRing out, wild bells, and let him die.\n\nRing out the old, ring in the new,\nRing, happy bells, across the snow:\nThe year is going, let him go;\nRing out the false, ring in the true.\n\nRing out the grief that saps the mind,\nFor those that here we see no more;\nRing out the feud of rich and poor,\nRing in redress to all mankind.\n\nRing out a slowly dying cause,\nAnd ancient forms of party strife;\nRing in the nobler modes of life,\nWith sweeter manners, purer laws.\n\nRing out the want, the care, the sin,\nThe faithless coldness of the times;\nRing out, ring out my mournful rhymes,\nBut ring the fuller minstrel in.\n\nRing out false pride in place and blood,\nThe civic slander and the spite;\nRing in the love of truth and right,\nRing in the common love of good.\n\nRing out old shapes of foul disease;\nRing out the narrowing lust of gold;\nRing out the thousand wars of old,\nRing in the thousand years of peace.\n\nRing in the valiant man and free,\nThe larger heart, the kindlier hand;\nRing out the darkness of the land,\nRing in the Christ that is to be.",
         "translation_excerpt": "울려라, 거친 종이여, 거친 하늘로\n흐르는 구름과 서릿빛으로:\n한 해가 밤 속에서 죽어 간다\n울려라, 거친 종이여, 그를 보내 죽게 하라.\n\n묵은 해를 울려 보내고 새해를 울려 맞으라\n울려라, 기쁜 종이여, 눈밭을 가로질러:\n한 해가 가고 있으니 보내 주라\n거짓을 울려 보내고 참을 울려 맞으라.\n\n마음을 갉아먹는 슬픔을 울려 보내라\n이제 더 볼 수 없는 이들을 위하여\n부자와 가난한 자의 다툼을 울려 보내고\n온 인류의 구제를 울려 맞으라.\n\n서서히 죽어가는 대의를 울려 보내라\n당파 다툼의 낡은 형식도\n더 고귀한 삶의 방식을 울려 맞으라\n더 온화한 예절, 더 순수한 법을.\n\n결핍과 근심과 죄를 울려 보내라\n시대의 믿음 없는 차가움도\n울려 보내라, 나의 구슬픈 노래여\n그러나 더 충만한 음유시인을 울려 맞으라.\n\n지위와 혈통의 거짓 자존을 울려 보내라\n도시의 중상과 악의도\n진리와 정의의 사랑을 울려 맞으라\n선에 대한 보편의 사랑을 울려 맞으라.\n\n추한 질병의 낡은 모습을 울려 보내라\n황금에 대한 옹졸한 욕망을 울려 보내라\n오랜 수천의 전쟁을 울려 보내고\n천 년의 평화를 울려 맞으라.\n\n용감하고 자유로운 사람을 울려 맞으라\n더 넓은 마음, 더 따뜻한 손을\n이 땅의 어둠을 울려 보내고\n오실 그리스도를 울려 맞으라.",
-        "source_edition": "In Memoriam A.H.H. (London: Edward Moxon, 1850), 제104곡 (표준 표기 제106곡)",
+        "source_edition": "In Memoriam A.H.H. (London: Edward Moxon, 1850), 제104곡 (표준 표기 제106곡) — 본문 구두점은 현대 표기",
         "accent_color": "#A6A08F",
         "background_color": "#1A1A18",
         "genre_label": "문학"
@@ -2071,7 +2071,7 @@
         "verified_at": "2026-12-07",
         "image_license": null,
         "image_rights_url": null,
-        "verification": "위키문헌 Pippa Passes 1910년판 pp.20–21 원문 확인(제1막 '아침', 피파 퇴장 무대지시 포함), 1841년 초판 서지 대조"
+        "verification": "위키문헌 Pippa Passes 1910년판 pp.20–21(djvu/28·29) 원문 확인(제1막 '아침', 피파 퇴장 무대지시 포함), Pippa Passes/I 본문 대조, 1841년 초판 서지 대조"
       },
       "image": null,
       "story": {
@@ -2087,12 +2087,16 @@
             "url": "https://en.wikisource.org/wiki/Pippa_Passes"
           },
           {
-            "label": "영어 위키문헌 — Pippa Passes/Introduction",
-            "url": "https://en.wikisource.org/wiki/Pippa_Passes/Introduction"
+            "label": "영어 위키문헌 — Pippa Passes/I (제1막 '아침', 피파의 노래)",
+            "url": "https://en.wikisource.org/wiki/Pippa_Passes/I"
           },
           {
-            "label": "영어 위키문헌 — 피파의 노래 원문 (1910년판, pp. 20–21)",
+            "label": "영어 위키문헌 — 피파의 노래 원문 (1910년판, p. 20)",
             "url": "https://en.wikisource.org/wiki/Page:Pippa_Passes_1910.djvu/28"
+          },
+          {
+            "label": "영어 위키문헌 — 피파의 노래 원문 (1910년판, p. 21)",
+            "url": "https://en.wikisource.org/wiki/Page:Pippa_Passes_1910.djvu/29"
           },
           {
             "label": "Wikipedia — Pippa Passes",

@@ -11,6 +11,7 @@
 //      thumb.wikimedia.org 는 Commons 축소판 경로 `/wikipedia/commons/thumb/` 아래만)
 //  ②' `ImageRedirectPolicy`·`ImageRedirectGuard` — 리다이렉트 홉마다 다음 주소를 `safeImageURL` 로 다시 검사
 //  ③ `DatasetValidator.freshness` — `generated_at` 이 기준선보다 과거면 롤백으로 거부
+//  ④ `DatasetValidator.validate` — `day` 엄격 오름차순·하루씩 연속(빈 날 없음)·`range` 일치 (2026-12-25)
 //  모두 순수 함수라 네트워크·저장소 없이 결정적으로 돕니다.
 //
 
@@ -518,6 +519,66 @@ final class DatasetValidationTests: XCTestCase {
         TestAssertions.datasetIsRejected(dataset)
         dataset.artworks[1].schedule.day = "2026-12-11"
         TestAssertions.datasetIsValid(dataset)
+    }
+
+    // MARK: - 2026-12-25 — day 순서·연속·range 일치 (GPT 합의 ⓑ: 자동 정렬 없이 거부)
+
+    /// `DatasetValidator.validate` 가 던진 사유(`ValidationError.reason`)를 돌려줍니다. 통과하면 실패합니다.
+    private func validationReason(
+        _ dataset: Dataset,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> String? {
+        do {
+            try DatasetValidator.validate(dataset)
+            XCTFail("검증이 이 데이터셋을 거부해야 합니다", file: file, line: line)
+            return nil
+        } catch let error as DatasetValidator.ValidationError {
+            return error.reason
+        } catch {
+            XCTFail("DatasetValidator.ValidationError 가 아닌 오류: \(error)", file: file, line: line)
+            return nil
+        }
+    }
+
+    func testOutOfOrderDaysAreRejected() {
+        // 12/10·12/11 을 뒤바꾼 역순 — 정렬해 고치지 않고 거부합니다.
+        var dataset = TestData.dataset(["2026-12-10", "2026-12-11", "2026-12-12"])
+        dataset.artworks[0].schedule.day = "2026-12-11"
+        dataset.artworks[1].schedule.day = "2026-12-10"
+        XCTAssertEqual(validationReason(dataset), "day_order_1")
+        TestAssertions.datasetIsRejected(dataset, "12/10·12/11 이 뒤바뀐 역순 데이터")
+    }
+
+    func testDayGapIsRejected() {
+        // range 는 첫·마지막 day 와 맞지만 12/11 이 빠졌습니다 (빈 날).
+        let gapped = TestData.dataset(["2026-12-10", "2026-12-12"])
+        XCTAssertEqual(validationReason(gapped), "day_gap_1")
+        TestAssertions.datasetIsRejected(gapped, "12/11 이 빠진 빈 날")
+    }
+
+    func testRangeMustMatchFirstAndLastDay() {
+        var startMismatch = TestData.dataset(["2026-12-10", "2026-12-11"])
+        startMismatch.range.start = "2026-12-09"
+        XCTAssertEqual(validationReason(startMismatch), "range_mismatch")
+
+        var endMismatch = TestData.dataset(["2026-12-10", "2026-12-11"])
+        endMismatch.range.end = "2026-12-12"
+        XCTAssertEqual(validationReason(endMismatch), "range_mismatch")
+
+        var reversedRange = TestData.dataset(["2026-12-10", "2026-12-11"])
+        reversedRange.range = Dataset.DateRange(start: "2026-12-11", end: "2026-12-10")
+        XCTAssertEqual(validationReason(reversedRange), "range")
+
+        TestAssertions.datasetIsValid(TestData.dataset(["2026-12-10", "2026-12-11"]))
+    }
+
+    func testSixtyDaySeasonPassesValidation() {
+        // 시즌 2 를 이어 붙인 60점(하루씩 연속, range 일치)도 그대로 통과해야 합니다.
+        let days = TestData.days(endingAt: "2027-01-31", count: 60)
+        let dataset = TestData.dataset(days)
+        XCTAssertEqual(days.count, 60)
+        TestAssertions.datasetIsValid(dataset, "60점 시즌 2 이어 붙이기")
     }
 
     func testDuplicateArtworkIDIsRejected() {

@@ -3,7 +3,8 @@
 
 1. 모든 Swift 파일의 괄호 균형 (문자열·주석은 건너뛰는 간이 렉서)
 2. import 위치·중복, 타깃 경계(공용 코드가 앱 전용 타입을 쓰지 않는지)
-3. daily-art.json 파싱 + 스키마 1.0 필드·타입 확인, 모든 작품 이미지 URL 의 호스트가
+3. daily-art.json 파싱 + 스키마 1.0 필드·타입 확인, `schedule.day` 엄격 오름차순·하루씩 연속·`range` 일치,
+   모든 작품 이미지 URL 의 호스트가
    `Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 안에 있는지(데이터 → 앱 드리프트 방지,
    `raw.githubusercontent.com`·`thumb.wikimedia.org`·Met 이미지 호스트(`images`·`images2`) 는 경로 접두어까지),
    `source.api_record` 의 URL 형식·artwork_id 숫자 ID 일치(실제 응답 200 은 보장하지 않음 — 네트워크 확인은 별도)
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import datetime
 import json
 import pathlib
 import re
@@ -312,6 +314,40 @@ def api_record_error(artwork_id: str, api_record: object) -> str | None:
     return None
 
 
+# ---------------------------------------------------------------- 날짜 순서·연속성·range
+# 2026-12-25 — 데이터셋의 전제는 "하루 1점·날짜 구멍 없음·day 오름차순" 입니다(CURATION_GUIDE §1.5·§3.2).
+# 앱의 `ArtworkStore.resolveEntry`(lastIndex 루프)와 위젯 `NO.`(index + 1), 마지막 날 푸터가 모두 배열
+# 순서를 그대로 쓰므로 역순·빈 날·range 불일치는 화면을 조용히 어긋나게 합니다. GPT 합의(12/25 ⓑ)대로
+# 두 검증기(이 파일 `check_dataset` · `RemoteFetcher.swift` `DatasetValidator.validate`)가 같은 세 가지를
+# 오류로 거부합니다. Swift 는 자동 정렬 사본을 만들어 고치지 않고 받은 데이터를 거부하며, 그때 앱은
+# 마지막 정상 캐시 데이터를 유지합니다.
+def day_sequence_problems(ordered_days: list[tuple[int, str]]) -> list[str]:
+    """입력 순서대로 나열한 (index, day) 가 엄격 오름차순이고 하루씩 이어지는지 봅니다.
+
+    같은 날짜(중복)는 `check_dataset` 의 중복 검사가 따로 보고하므로 여기서는 건너뜁니다.
+    날짜 형식이 틀린 항목은 호출 쪽에서 걸러 전달하지 않습니다.
+    """
+    problems: list[str] = []
+    for (prev_index, prev_day), (index, day) in zip(ordered_days, ordered_days[1:]):
+        prev_date = datetime.date.fromisoformat(prev_day)
+        date = datetime.date.fromisoformat(day)
+        if date < prev_date:
+            problems.append(
+                f"artworks[{index}] schedule.day {day} 가 앞 항목 artworks[{prev_index}] {prev_day} 보다 앞입니다 "
+                "(day 는 입력 순서대로 엄격 오름차순이어야 합니다)"
+            )
+            continue
+        if date == prev_date:
+            continue  # 중복 오류는 check_dataset 의 days 집합 검사가 보고합니다.
+        gap = (date - prev_date).days - 1
+        if gap > 0:
+            problems.append(
+                f"artworks[{index}] schedule.day {day} 와 앞 항목 {prev_day} 사이에 빈 날 {gap}일이 있습니다 "
+                "(하루 1점·날짜 구멍 없음 — 하루씩 이어져야 합니다)"
+            )
+    return problems
+
+
 def check_dataset() -> None:
     path = SHARED_DIR / "daily-art.json"
     if not path.exists():
@@ -338,11 +374,15 @@ def check_dataset() -> None:
 
     artworks = dataset.get("artworks") or []
     if len(artworks) != 30:
-        warnings.append(f"작품 수 {len(artworks)} (시즌 1 은 30점)")
+        warnings.append(
+            f"작품 수 {len(artworks)} — 참고: 시즌 1 단독은 30점입니다 "
+            "(시즌 2 이어 붙이기로 늘어난 것이라면 정상 · 검증 오류 아님)"
+        )
     if not 1 <= len(artworks) <= MAX_ARTWORKS:
         errors.append(f"작품 수 {len(artworks)} 가 상한(1~{MAX_ARTWORKS})을 벗어났습니다")
 
     days = set()
+    ordered_days: list[tuple[int, str]] = []
     artwork_ids = set()
     for index, item in enumerate(artworks):
         missing = SWIFT_ART_KEYS - set(item)
@@ -351,6 +391,10 @@ def check_dataset() -> None:
         day = (item.get("schedule") or {}).get("day", "")
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
             errors.append(f"artworks[{index}] schedule.day 형식 오류: {day!r}")
+        elif not is_day_key(day):
+            errors.append(f"artworks[{index}] schedule.day 가 존재하지 않는 날짜입니다: {day!r}")
+        else:
+            ordered_days.append((index, day))
         if day in days:
             errors.append(f"schedule.day 중복: {day}")
         days.add(day)
@@ -435,6 +479,19 @@ def check_dataset() -> None:
             if (not isinstance(focal, list) or len(focal) != 2
                     or not all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in focal)):
                 errors.append(f"artworks[{index}] {label} 값 오류")
+
+    # 하루 1점·날짜 구멍 없음·day 엄격 오름차순·range 정확 일치 (2026-12-25, GPT 합의 ⓑ)
+    errors.extend(day_sequence_problems(ordered_days))
+    if ordered_days and ordered_days[0][0] == 0 and data_range.get("start") != ordered_days[0][1]:
+        errors.append(
+            f"daily-art.json range.start {data_range.get('start')!r} 가 "
+            f"첫 작품 schedule.day {ordered_days[0][1]!r} 와 다릅니다"
+        )
+    if ordered_days and ordered_days[-1][0] == len(artworks) - 1 and data_range.get("end") != ordered_days[-1][1]:
+        errors.append(
+            f"daily-art.json range.end {data_range.get('end')!r} 가 "
+            f"마지막 작품 schedule.day {ordered_days[-1][1]!r} 와 다릅니다"
+        )
 
     if not dataset.get("range", {}).get("start") or not dataset.get("range", {}).get("end"):
         errors.append("daily-art.json range.start/end 가 비었습니다")
