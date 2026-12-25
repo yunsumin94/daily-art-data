@@ -10,6 +10,20 @@
 
 ## [Unreleased] — 다음
 
+### 수정 — 시즌 2 대비 날짜·범위 검증기 보강 + 연말 3점 참고 링크·판본 표기 (2026-12-25, 12/25 제안 1·2)
+
+12/24 실측에서 `day` 역순·빈 날·`range` 불일치 데이터가 검증을 그대로 통과하는 공백이 있었고, 연말 3점(12/28·12/31·1/1)에는
+404 참고 링크·제작자 누락·판본 표기 오차·반쪽짜리 페이지 링크가 남아 있었습니다. GPT 합의 ⓑ 최소 수정으로 반영했습니다(화면 코드·데이터 본문 변경 없음).
+
+- **`validate_project.py`** — `check_dataset()` 에 날짜·범위 오류 검사 추가: 입력 순서 기준 `day` 엄격 오름차순(역순 거부), 하루씩 연속(빈 날 거부), `range.start`/`range.end` 가 첫·마지막 `day` 와 정확히 일치. 작품 수 경고는 시즌 2 이어 붙이기(60점)에서 오해 없게 문구 정리. 존재하지 않는 날짜(예: 2026-02-30)도 오류
+- **`RemoteFetcher.swift` `DatasetValidator.validate`** — 같은 세 가지 검사를 `day_order_…`·`day_gap_…`·`range_mismatch` 사유로 추가. 자동 정렬 사본은 만들지 않고 잘못된 데이터를 거부하며, 그때 앱은 마지막 정상 캐시 데이터를 유지(기존 동작 그대로)
+- **테스트** — `RemotePolicyTests` 의 `DatasetValidationTests` 에 역순·빈 날·`range` 불일치 거부와 60점 연속 시즌 통과 4건 추가 (115 → 119)
+- **12/28 「시간의 신이 있는 시계」(`met-208018`)** — 404 였던 참고 링크를 V&A `Auguste Rodin: production techniques`(HTTP 200, 카리에르-벨뢰즈 작업실 1864–70 서술)로 교체하고 라벨도 새 문서 제목에 맞춤. `story.facts` 제작자에 Met 레코드의 시계 제작자 **Cartier** 누락을 채워 `까르띠에(Cartier)`·`뱅상티 에 시(Vincenti et Cie)`·`게레 형제(Guéret Frères)` 로마자 병기
+- **12/31 「울려라, 거친 종이여」(`wikisource-tennyson-bells`)** — `text_excerpt` 는 유지하고 `source.verification` 을 실제 대조 결과에 맞게 정정: 1850년 초판 Canto CIV와 구두점 2곳(1연 `Ring out wild bells…` · 7연 `…foul disease,`)이 다르고, 데이터 본문은 Victorian Web CVI·kalliope.org CVI 와 일치하며 Poetry Foundation 106 은 3연 1행·5연 3행 끝 쉼표 2곳이 다름. `extras.source_edition` 에 "본문 구두점은 현대 표기" 명시
+- **1/1 「한 해는 봄에 있고」(`wikisource-browning-spring`)** — 참고 링크 `Pippa Passes/Introduction` → 제1막 `Pippa Passes/I` 로 교체(노래가 있는 곳), 1910년판 원문 링크를 p. 20(`djvu/28`)·p. 21(`djvu/29`) 두 개로 나눠 pp. 20–21 전체를 확인할 수 있게 함. `source.verification` 갱신
+- **데이터** — `generated_at` 2026-12-24T10:26:23 → 2026-12-25T11:08:00, `daily-art.json`·`ios/Shared/daily-art.json` 동일 바이트, `daily-art.json.sig`·테스트 픽스처 재서명
+- **문서** — `CURATION_GUIDE.md`·`ARCHITECTURE.md`·`BUSINESS_LOGIC.md`·`ios/README.md` 의 검증 규칙 현행화
+
 ### 수정 — AIC 4점 `api_record` 404·「루브시엔의 눈」 사조 정정·검증기 추가 + 「황량한 한겨울」 판본 표기 정정 (2026-12-24, 12/24 제안 1·2)
 
 12/7 에 추가한 AIC 4점의 `source.api_record` 끝에 슬러그가 붙어 전부 404였고, 「루브시엔의 눈」의 사조는

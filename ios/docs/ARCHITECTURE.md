@@ -147,8 +147,9 @@ daily-art.json.sig ┴─→ RemoteFetcher.fetchAndCache
 서명을 통과한 바이트에만 적용합니다.
 
 - `schema_version == "1.0"`, 작품 수 1~`maxArtworks`(400), `generated_at` ISO 8601,
-  `range.start ≤ range.end` 이고 둘 다 `YYYY-MM-DD`.
-- 각 작품: `day` 형식·중복 없음, `artwork_id` 1~80자·중복 없음, 제목 1~200자, 작가·연도표기·재료 각 200자 이내,
+  `range.start ≤ range.end` 이고 둘 다 `YYYY-MM-DD`, `range.start`/`range.end` 는 첫·마지막 `day` 와 정확히 일치(`range_mismatch`).
+- 각 작품: `day` 형식·중복 없음·입력 순서대로 엄격 오름차순(`day_order_…`)·하루씩 연속(빈 날 없음, `day_gap_…`),
+  `artwork_id` 1~80자·중복 없음, 제목 1~200자, 작가·연도표기·재료 각 200자 이내,
   `story.body` **20자 이상**~10,000자, `headline`/`teaser_hint` 400자, `facts` 4,000자,
   `references` 12개 이하(라벨 120자·빈 라벨 금지·URL 2,048자 이내), `extras` 텍스트 4,000자,
   색상 `#RRGGBB`, `focal_point` 정확히 2개 값·0~1.
@@ -301,6 +302,7 @@ python3 tools/validate_project.py          # ios/ 안에서
 - 오프라인 번들(`Shared/daily-art.json`)은 시즌 1 의 30점이고, 원격 데이터와 **바이트가 같아야** 검증을 통과합니다.
   시즌 2 를 넣으면 두 파일을 함께 갱신해야 폴백도 새 시즌을 보여 줍니다.
 - `resolveEntry` 의 `lastIndex` 계산과 화면 번호(`NO.`)는 `artworks[]` 가 **day 오름차순**이라는 전제 위에 있습니다.
-  정적 검증은 날짜 중복까지만 보므로, 데이터를 넣을 때 정렬을 사람이 지켜야 합니다.
+  정적 검증(`validate_project.py`)과 앱의 원격 검증(`DatasetValidator.validate`)이 역순·빈 날·`range` 불일치를 오류로 거부합니다(2026-12-25).
+  앱은 자동 정렬 사본을 만들지 않고 데이터를 거부하며 마지막 정상 캐시를 유지합니다.
 - 위젯 색조 모드는 실기·시뮬레이터에서만 눈으로 확인할 수 있습니다. 정적 검증은 분기 구조와 1안 요소 보존만 봅니다.
 - 서명 키를 잃으면 기존 서명을 갱신할 수 없어 키 교체가 필요합니다([POLICIES_AND_SECURITY.md](POLICIES_AND_SECURITY.md) §3).

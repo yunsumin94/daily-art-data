@@ -17,6 +17,11 @@
 //     틀리면 `.invalid` 로 거부하고 캐시·번들은 건드리지 않습니다 — 서명 필수.
 //   · `generated_at` 이 현재 캐시·번들보다 과거인 데이터셋은 거부합니다(다운그레이드/롤백 차단).
 //
+//  날짜 불변식(2026-12-25, GPT 합의 ⓑ):
+//   · `schedule.day` 는 입력 순서대로 엄격 오름차순, 하루씩 연속(빈 날 없음), `range.start/end` 는
+//     첫·마지막 `day` 와 정확히 일치해야 합니다. 잘못된 데이터는 자동 정렬로 고치지 않고 거부하며,
+//     그때 앱은 마지막 정상 캐시 데이터를 유지합니다(RemoteFetcher invalid → 캐시 보존).
+//
 
 import Foundation
 
@@ -118,6 +123,7 @@ enum DatasetValidator {
 
         var seenDays = Set<String>()
         var seenIDs = Set<String>()
+        var previousDay: String?
         for (index, item) in dataset.artworks.enumerated() {
             guard KST.isValidDayKey(item.day) else {
                 throw ValidationError(reason: "day_\(index)")
@@ -125,6 +131,16 @@ enum DatasetValidator {
             guard seenDays.insert(item.day).inserted else {
                 throw ValidationError(reason: "duplicate_day_\(item.day)")
             }
+            // 2026-12-25 — 입력 순서 기준 엄격 오름차순·하루씩 연속. `YYYY-MM-DD` 고정 폭이라 문자열 비교가 날짜 순서와 같습니다.
+            if let previousDay {
+                guard item.day > previousDay else {
+                    throw ValidationError(reason: "day_order_\(index)")
+                }
+                guard KST.dayDiff(from: previousDay, to: item.day) == 1 else {
+                    throw ValidationError(reason: "day_gap_\(index)")
+                }
+            }
+            previousDay = item.day
 
             let artworkID = item.artworkID.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !artworkID.isEmpty, artworkID.count <= RemoteFetchPolicy.maxArtworkIDLength else {
@@ -205,6 +221,14 @@ enum DatasetValidator {
                   focalPointFits(item.extras?.focalPoint) else {
                 throw ValidationError(reason: "focal_point_\(index)")
             }
+        }
+
+        // `range` 는 첫 `day` 와 마지막 `day` 와 정확히 같아야 합니다 (2026-12-25).
+        guard let firstDay = dataset.artworks.first?.day,
+              let lastDay = dataset.artworks.last?.day,
+              dataset.range.start == firstDay,
+              dataset.range.end == lastDay else {
+            throw ValidationError(reason: "range_mismatch")
         }
     }
 
