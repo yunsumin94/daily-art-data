@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-25T11:08:00+09:00",
+  "generated_at": "2026-12-25T21:05:00+09:00",
   "timezone": "Asia/Seoul",
   "range": {
     "start": "2026-12-03",
@@ -100,9 +100,9 @@
         "verification": "is_public_domain=true, image HTTP 200 image/jpeg; fallback Wikimedia Commons (Google Art Project) HTTP 200 image/jpeg 915KB"
       },
       "image": {
-        "full": "https://www.artic.edu/iiif/2/e9bddf43-8c16-7a8d-a59b-858909c8cad9/full/1200,/0/default.jpg",
-        "thumbnail": "https://www.artic.edu/iiif/2/e9bddf43-8c16-7a8d-a59b-858909c8cad9/full/600,/0/default.jpg",
-        "fallback": "https://commons.wikimedia.org/wiki/Special:FilePath/Alfred%20Stieglitz%20-%20The%20Flatiron%20Building%20-%20Google%20Art%20Project.jpg?width=1200",
+        "full": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/e9bddf43-8c16-7a8d-a59b-858909c8cad9/full.jpg",
+        "thumbnail": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/e9bddf43-8c16-7a8d-a59b-858909c8cad9/thumbnail.jpg",
+        "fallback": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/e9bddf43-8c16-7a8d-a59b-858909c8cad9/fallback.jpg",
         "credit": "Art Institute of Chicago, Alfred Stieglitz Collection — CC0",
         "dominant_color": "#8A857C",
         "focal_point": [
@@ -240,9 +240,9 @@
         "verification": "is_public_domain=true, image HTTP 200 image/jpeg; fallback Wikimedia Commons 1280px HTTP 200 image/jpeg 306KB"
       },
       "image": {
-        "full": "https://www.artic.edu/iiif/2/50034c7f-ce51-00f1-430e-a6f7efc233fc/full/1200,/0/default.jpg",
-        "thumbnail": "https://www.artic.edu/iiif/2/50034c7f-ce51-00f1-430e-a6f7efc233fc/full/600,/0/default.jpg",
-        "fallback": "https://commons.wikimedia.org/wiki/Special:FilePath/James%20McNeill%20Whistler%20-%20Nocturne%2C%20Blue%20and%20Gold%E2%80%94Southampton%20Water%20-%201900.52%20-%20Art%20Institute%20of%20Chicago.jpg?width=1200",
+        "full": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/50034c7f-ce51-00f1-430e-a6f7efc233fc/full.jpg",
+        "thumbnail": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/50034c7f-ce51-00f1-430e-a6f7efc233fc/thumbnail.jpg",
+        "fallback": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/50034c7f-ce51-00f1-430e-a6f7efc233fc/fallback.jpg",
         "credit": "Art Institute of Chicago — CC0",
         "dominant_color": "#46544F",
         "focal_point": [
@@ -1516,9 +1516,9 @@
         "verification": "is_public_domain=true, image HTTP 200 image/jpeg (1200 370,390 / 600 94,034 / 843 219,197 bytes)"
       },
       "image": {
-        "full": "https://www.artic.edu/iiif/2/d4e43d76-594b-ce65-c1a3-45c865624f70/full/1200,/0/default.jpg",
-        "thumbnail": "https://www.artic.edu/iiif/2/d4e43d76-594b-ce65-c1a3-45c865624f70/full/600,/0/default.jpg",
-        "fallback": "https://www.artic.edu/iiif/2/d4e43d76-594b-ce65-c1a3-45c865624f70/full/843,/0/default.jpg",
+        "full": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/d4e43d76-594b-ce65-c1a3-45c865624f70/full.jpg",
+        "thumbnail": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/d4e43d76-594b-ce65-c1a3-45c865624f70/thumbnail.jpg",
+        "fallback": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/d4e43d76-594b-ce65-c1a3-45c865624f70/fallback.jpg",
         "credit": "Art Institute of Chicago — CC0",
         "dominant_color": "#8C8E8F",
         "focal_point": [
@@ -1651,9 +1651,9 @@
         "verification": "is_public_domain=true, image HTTP 200 image/jpeg (1200 238,180 / 600 63,871 / 843 118,093 bytes)"
       },
       "image": {
-        "full": "https://www.artic.edu/iiif/2/3dc3ed9f-d8b5-8ebc-d9b8-3de9d497c7a3/full/1200,/0/default.jpg",
-        "thumbnail": "https://www.artic.edu/iiif/2/3dc3ed9f-d8b5-8ebc-d9b8-3de9d497c7a3/full/600,/0/default.jpg",
-        "fallback": "https://www.artic.edu/iiif/2/3dc3ed9f-d8b5-8ebc-d9b8-3de9d497c7a3/full/843,/0/default.jpg",
+        "full": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/3dc3ed9f-d8b5-8ebc-d9b8-3de9d497c7a3/full.jpg",
+        "thumbnail": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/3dc3ed9f-d8b5-8ebc-d9b8-3de9d497c7a3/thumbnail.jpg",
+        "fallback": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/3dc3ed9f-d8b5-8ebc-d9b8-3de9d497c7a3/fallback.jpg",
         "credit": "Art Institute of Chicago — CC0",
         "dominant_color": "#B19C81",
         "focal_point": [
@@ -1878,9 +1878,9 @@
         "verification": "is_public_domain=true, image HTTP 200 image/jpeg (1200 294,660 / 600 81,196 / 843 154,551 bytes)"
       },
       "image": {
-        "full": "https://www.artic.edu/iiif/2/03911f46-250d-79f7-5cbb-37cfabc37c09/full/1200,/0/default.jpg",
-        "thumbnail": "https://www.artic.edu/iiif/2/03911f46-250d-79f7-5cbb-37cfabc37c09/full/600,/0/default.jpg",
-        "fallback": "https://www.artic.edu/iiif/2/03911f46-250d-79f7-5cbb-37cfabc37c09/full/843,/0/default.jpg",
+        "full": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/03911f46-250d-79f7-5cbb-37cfabc37c09/full.jpg",
+        "thumbnail": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/03911f46-250d-79f7-5cbb-37cfabc37c09/thumbnail.jpg",
+        "fallback": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/03911f46-250d-79f7-5cbb-37cfabc37c09/fallback.jpg",
         "credit": "Art Institute of Chicago — CC0",
         "dominant_color": "#918470",
         "focal_point": [
@@ -1948,9 +1948,9 @@
         "verification": "is_public_domain=true, image HTTP 200 image/jpeg (1200 296,595 / 600 74,849 / 843 150,899 bytes)"
       },
       "image": {
-        "full": "https://www.artic.edu/iiif/2/be0d3e50-a600-6f33-ea8f-16a34d892442/full/1200,/0/default.jpg",
-        "thumbnail": "https://www.artic.edu/iiif/2/be0d3e50-a600-6f33-ea8f-16a34d892442/full/600,/0/default.jpg",
-        "fallback": "https://www.artic.edu/iiif/2/be0d3e50-a600-6f33-ea8f-16a34d892442/full/843,/0/default.jpg",
+        "full": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/be0d3e50-a600-6f33-ea8f-16a34d892442/full.jpg",
+        "thumbnail": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/be0d3e50-a600-6f33-ea8f-16a34d892442/thumbnail.jpg",
+        "fallback": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/be0d3e50-a600-6f33-ea8f-16a34d892442/fallback.jpg",
         "credit": "Art Institute of Chicago — CC0",
         "dominant_color": "#8D7F8B",
         "focal_point": [

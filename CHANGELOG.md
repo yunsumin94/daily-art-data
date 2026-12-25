@@ -10,6 +10,21 @@
 
 ## [Unreleased] — 다음
 
+### 수정 — AIC 6점 이미지 자체 호스팅(SHA 고정 URL) (2026-12-25)
+
+`www.artic.edu` 앞 Cloudflare WAF 가 비브라우저 요청에 `HTTP 403` 을 돌려줘 iPhone 실기에서 AIC 6점
+이미지가 `이미지를 불러오지 못했어요`로 실패했습니다(12/24 「루브시엔의 눈」, `다시 시도`도 동일).
+AIC CC0 퍼블릭 도메인 6점의 이미지를 저장소 자체 호스팅으로 옮겼습니다(화면·Swift 코드 변경 없음).
+
+- **이미지 18개 추가** — `images/artic/<IIIF image id>/{full,thumbnail,fallback}.jpg` = AIC IIIF 가 내주는
+  1200 / 600 / 843px JPEG(EXIF 없음, 최대 624 KB, 합계 3.6 MB). 대상은 12/04 「플래티런 빌딩」, 12/06 「녹턴」,
+  12/24 「루브시엔의 눈」, 12/26 「보름달」, 12/29 「구름 낀 하늘, 지중해」, 12/30 「밀더미 — 노을, 눈」
+- **`daily-art.json` 이미지 URL** — 6점 `image.full`·`thumbnail`·`fallback` 을
+  `https://raw.githubusercontent.com/yunsumin94/daily-art-data/08bb29deac39d916439808b3c0070527553a9019/images/artic/<id>/…`
+  로 교체(40자리 커밋 SHA 고정, 이미지 커밋이 `main` 계보에 영구 보존됨). 12/04·12/06 의 Wikimedia Commons `fallback` 도 자체 호스팅 843px 로 통일
+- **데이터** — `generated_at` 2026-12-25T11:08:00 → `2026-12-25T21:05:00+09:00`, 루트·`ios/Shared` 동일 바이트(151,540 B), `daily-art.json.sig`·테스트 픽스처 재서명
+- **문서** — `CURATION_GUIDE.md` 자체 호스팅 절에 AIC IIIF 1200/600/843px 경로·커밋 SHA 고정 규칙 추가
+
 ### 수정 — 시즌 2 대비 날짜·범위 검증기 보강 + 연말 3점 참고 링크·판본 표기 (2026-12-25, 12/25 제안 1·2)
 
 12/24 실측에서 `day` 역순·빈 날·`range` 불일치 데이터가 검증을 그대로 통과하는 공백이 있었고, 연말 3점(12/28·12/31·1/1)에는
