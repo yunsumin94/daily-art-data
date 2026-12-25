@@ -7,7 +7,8 @@
    모든 작품 이미지 URL 의 호스트가
    `Shared/Models.swift` 의 `URLLinkPolicy.imageHosts` 안에 있는지(데이터 → 앱 드리프트 방지,
    `raw.githubusercontent.com`·`thumb.wikimedia.org`·Met 이미지 호스트(`images`·`images2`) 는 경로 접두어까지),
-   `source.api_record` 의 URL 형식·artwork_id 숫자 ID 일치(실제 응답 200 은 보장하지 않음 — 네트워크 확인은 별도)
+   `source.api_record` 의 URL 형식·artwork_id 숫자 ID 일치(실제 응답 200 은 보장하지 않음 — 네트워크 확인은 별도),
+   CC BY 4.0 자료(시즌 2 공유마당 등)의 출처·변경 표시 필수 필드(시즌 1 30점은 CC BY 4.0 이 없어 그대로 통과)
 4. project.yml YAML 유효성 + 타깃·App Group·딥링크 확인
 5. 확정 카피·팔레트·딥링크·알림 상수가 코드에 실제로 있는지
 6. @main 이 타깃당 하나인지
@@ -348,6 +349,48 @@ def day_sequence_problems(ordered_days: list[tuple[int, str]]) -> list[str]:
     return problems
 
 
+# ---------------------------------------------------------------- CC BY 4.0 표시 요건
+# 2026-12-26 — 시즌 2 한국 작품(김홍도 「씨름」 등 공유마당 CC BY 4.0)을 대비합니다. GPT 합의(12/26)대로
+# CC BY 4.0 은 출처 표시와 함께 "변경 시 표시"가 조건이고, 긴 변 1,600px 리사이즈도 변경으로 적습니다.
+# 앱은 작품 상세 `출처 · 라이선스`(ContentView.sources — story.references 링크 + provider · license +
+# image.credit)와 명판(PlacardView — 작품명·작가)에만 데이터를 그대로 보여 주므로, 그 자리에 닿는 필드가
+# 비면 검증 오류로 처리합니다. 라이선스 문자열에 `CC BY 4.0` 이 없는 작품(시즌 1 30점 전부)은 빈 목록.
+CCBY_LICENSE_PATTERN = re.compile(r"CC[\s-]*BY\s*4\.0", re.I)
+CCBY_LICENSE_URL = "creativecommons.org/licenses/by/4.0"
+CCBY_CHANGE_MARKERS = ("축소", "리사이즈", "잘라", "자르기", "크롭", "색 보정", "색보정", "변경")
+
+
+def ccby_attribution_problems(item: dict) -> list[str]:
+    """CC BY 4.0 자료에만 적용 — 출처 표시 + 변경 표시 요건. 다른 라이선스는 빈 목록."""
+    source = item.get("source") or {}
+    image = item.get("image") or {}
+    license_text = " ".join(str(source.get(key) or "") for key in ("license", "image_license"))
+    if not CCBY_LICENSE_PATTERN.search(license_text):
+        return []
+
+    problems: list[str] = []
+    if not str(source.get("provider") or "").strip():
+        problems.append("CC BY 4.0 자료인데 source.provider(제공처)가 없습니다")
+    object_url = str(source.get("object_url") or "")
+    if not object_url.startswith("https://"):
+        problems.append("CC BY 4.0 자료인데 source.object_url(원본 페이지 링크)이 https 주소가 아닙니다")
+    rights_urls = " ".join(str(source.get(key) or "") for key in ("image_rights_url", "rights_url"))
+    if CCBY_LICENSE_URL not in rights_urls:
+        problems.append("CC BY 4.0 자료인데 source.image_rights_url 에 CC BY 4.0 라이선스 링크가 없습니다")
+    credit = str(image.get("credit") or "")
+    if "CC BY 4.0" not in credit:
+        problems.append("CC BY 4.0 자료인데 image.credit 에 'CC BY 4.0' 표기가 없습니다")
+    if not any(marker in credit for marker in CCBY_CHANGE_MARKERS):
+        problems.append("CC BY 4.0 자료인데 image.credit 에 변경 표시(예: 긴 변 1,600px로 축소)가 없습니다")
+    references = (item.get("story") or {}).get("references") or []
+    reference_urls = [str(reference.get("url") or "") for reference in references]
+    if not any(CCBY_LICENSE_URL in url for url in reference_urls):
+        problems.append("CC BY 4.0 자료인데 story.references 에 라이선스 링크(creativecommons.org/licenses/by/4.0)가 없습니다")
+    if not any(url.rstrip("/") == object_url.rstrip("/") for url in reference_urls):
+        problems.append("CC BY 4.0 자료인데 story.references 에 원본 페이지(object_url) 링크가 없습니다")
+    return problems
+
+
 def check_dataset() -> None:
     path = SHARED_DIR / "daily-art.json"
     if not path.exists():
@@ -457,6 +500,8 @@ def check_dataset() -> None:
                     errors.append(f"artworks[{index}] image.{key} URL 길이 오류")
                 if value and not value.startswith("https://"):
                     errors.append(f"artworks[{index}] image.{key} 가 https 가 아닙니다: {value!r}")
+        for problem in ccby_attribution_problems(item):
+            errors.append(f"artworks[{index}] {problem}")
         extras = item.get("extras") or {}
         unknown = set(extras) - SWIFT_EXTRA_KEYS
         if unknown:
@@ -998,6 +1043,8 @@ def check_info_sheet() -> None:
         "시트 제목": "정보 · 출처 원칙",
         "① 작품의 권리": "작품의 권리",
         "공공누리 유형": "공공누리",
+        "CC BY 4.0 라이선스 항목": 'label: "CC BY 4.0"',
+        "CC BY 4.0 조건(출처 표시·변경 시 함께 표시)": "출처 표시(변경 시 함께 표시)",
         "② 출처·라이선스 확인": "출처 · 라이선스 확인",
         "③ 오류·권리 문의": "오류 · 권리 문의",
         "이슈 링크": "github.com/yunsumin94/daily-art-data/issues",
@@ -1263,9 +1310,14 @@ def check_pages() -> None:
         "운영 주체": "개인 개발자",
         "GitHub Pages 호스팅 표기": "GitHub Pages",
         "언어 표기": 'lang="ko"',
+        "CC BY 4.0 라이선스 표기": "CC BY 4.0",
+        "공공누리 제1유형 표기": "공공누리 제1유형",
     }.items():
         if needle not in index_source:
             errors.append(f"docs/index.html 누락 — {label}")
+
+    if "PD/CC0" in index_source:
+        errors.append("docs/index.html 에 'PD/CC0'(시즌 2 CC BY 4.0 누락) 문구가 남아 있습니다")
 
     for label, needle in {
         "방침 제목": "개인정보 처리방침",
@@ -1279,6 +1331,9 @@ def check_pages() -> None:
         "정식 주소": privacy_url,
         "이슈 링크": issues,
         "영문 요약": "English summary",
+        "작품 이미지 GitHub 자체 호스팅 안내": "일부 작품 이미지는 공개 GitHub 저장소에서 제공됩니다",
+        "작품 이미지 자체 호스팅 호스트": "raw.githubusercontent.com/yunsumin94/daily-art-data",
+        "영문 요약 이미지 GitHub 안내": "public GitHub repository",
     }.items():
         if needle not in privacy_source:
             errors.append(f"docs/privacy.html 누락 — {label}")
@@ -1296,11 +1351,15 @@ def check_pages() -> None:
         for label, needle in {
             "지원 URL": support_url,
             "개인정보 처리방침 URL": privacy_url,
+            "CC BY 4.0 라이선스 범위": "CC BY 4.0",
+            "작품 이미지 GitHub 안내(심사 메모)": "raw.githubusercontent.com",
         }.items():
             if needle not in store_source:
-                errors.append(f"APP_STORE.md 의 {label} 이 GitHub Pages 주소가 아닙니다")
+                errors.append(f"APP_STORE.md 누락 — {label}: {needle!r}")
         if "blob/main/ios/PRIVACY.md" in store_source:
             errors.append("APP_STORE.md 에 예전 PRIVACY.md blob URL 이 남아 있습니다")
+        if "PD/CC0" in store_source:
+            errors.append("APP_STORE.md 에 'PD/CC0'(시즌 2 CC BY 4.0 누락) 문구가 남아 있습니다")
 
     # 앱 코드 어디에도 예전 blob URL 이 남지 않도록(정보 시트 외 화면 포함).
     for paths in swift_files().values():
@@ -1309,10 +1368,19 @@ def check_pages() -> None:
             if "blob/main/ios/PRIVACY.md" in source:
                 errors.append(f"{path.relative_to(ROOT)}: 예전 PRIVACY.md blob URL 이 남아 있습니다")
 
-    # 방침 원본(ios/PRIVACY.md)도 같은 주소를 안내해야 합니다.
+    # 방침 원본(ios/PRIVACY.md)도 같은 주소·같은 네트워크 안내를 유지해야 합니다(2026-12-26).
     markdown = ROOT / "PRIVACY.md"
-    if markdown.exists() and privacy_url not in markdown.read_text(encoding="utf-8"):
-        errors.append("ios/PRIVACY.md 에 GitHub Pages 주소가 없습니다")
+    if markdown.exists():
+        markdown_source = markdown.read_text(encoding="utf-8")
+        if privacy_url not in markdown_source:
+            errors.append("ios/PRIVACY.md 에 GitHub Pages 주소가 없습니다")
+        for label, needle in {
+            "작품 이미지 GitHub 자체 호스팅 안내": "일부 작품 이미지는 공개 GitHub 저장소에서 제공됩니다",
+            "작품 이미지 자체 호스팅 호스트": "raw.githubusercontent.com/yunsumin94/daily-art-data",
+            "영문 요약 이미지 GitHub 안내": "public GitHub repository",
+        }.items():
+            if needle not in markdown_source:
+                errors.append(f"ios/PRIVACY.md 누락 — {label}")
 
 
 def check_tree_sitter() -> None:
