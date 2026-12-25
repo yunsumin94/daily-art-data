@@ -142,6 +142,11 @@
 > 리사이즈는 공공누리 제1유형·CC0 자료에만 하고, 변경금지(ND) 자료는 원본 비율
 > 그대로 두며, 출처 표기는 원자료 페이지를 가리킵니다.
 > 새 호스트 없이 가려면 Wikimedia Commons 에 같은 작품의 자유 라이선스 파일이 있는지 먼저 확인합니다.
+>
+> **시카고 미술관(AIC) 이미지**도 2026-12-25 부터 같은 방식으로 자체 호스팅합니다 — `www.artic.edu`
+> 앞 Cloudflare WAF 가 비브라우저 요청에 `HTTP 403` 을 돌려줘 앱에서 로드되지 않았습니다. AIC IIIF 가
+> 내주는 CC0 JPEG 를 그대로 받아 `images/artic/<IIIF image id>/{full,thumbnail,fallback}.jpg`
+> (1200 / 600 / 843px, EXIF 없음) 로 두고, URL 은 40자리 커밋 SHA 로 고정합니다.
 
 ### 1.5 시즌 구성
 
