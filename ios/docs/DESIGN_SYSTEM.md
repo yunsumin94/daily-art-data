@@ -18,7 +18,7 @@
 5. **위젯은 봉투 — 뽑은 뒤에만 작품을 보여 준다.** 오늘의 카드를 뽑기 전에는 위젯에 작품 이미지·제목·작가명을
    넣지 않습니다. “한 점이 도착했다”만 알리고, 내용은 앱에서 카드를 뽑아 확인합니다.
    한 번 뽑은 뒤(`drawnDay == dayKey`)에는 그날 하루 동안 작품을 최소한으로만 보여 줍니다 —
-   그림은 꽉 차게 + 아래에 작게 제목만(미니멀), 문학은 발췌 1~2줄 + 아래에 작게 제목만 (2026-12-26 사용자 선택).
+   그림은 자르지 않고 비율대로 맞추고(`scaledToFit`) + 아래에 작게 제목만(미니멀), 문학은 발췌 1~2줄 + 아래에 작게 제목만 (2026-12-26 사용자 선택 → 2차: 잘림 제거).
 
 ---
 
@@ -246,7 +246,7 @@
 
 | 렌더링 모드 | 구성 | 배경 |
 | --- | --- | --- |
-| `.fullColor` (기본) | `HoyFullColorCard` — 봉투면 `HoyWidgetCard` 1안 오리지널 그대로(색·Canvas·테이프·글꼴 불변), 열렸으면 `HoyOpenedCard` 미니멀 프리뷰 | 봉투 `hoyCream` · 열린 문학 `hoyCard` |
+| `.fullColor` (기본) | `HoyFullColorCard` — 봉투면 `HoyWidgetCard` 1안 오리지널 그대로(색·Canvas·테이프·글꼴 불변), 열렸으면 `HoyOpenedCard` 미니멀 프리뷰 | 봉투 `hoyCream` · 열린 프리뷰(그림·문학) `hoyCard` |
 | `.accented` (색조) | `HoyTintedCard` — Canvas 없이 글자·얇은 선 심볼만 | `Color.clear` |
 
 `HoyTintedCard` 규칙:
@@ -271,13 +271,16 @@
 | 발췌 `lineLimit` | 3 | 3 | 5 |
 | 좌우 여백 / 아래 여백 / 위 여백 | 12 / 12 / 14 | 20 / 14 / 18 | 26 / 24 / 28 |
 | 발췌–제목 간격 (`quoteTitleSpacing`) | 5 | 8 | 12 |
-| 하단 그라데이션 높이 (`scrimFraction`) | 0.36 | 0.36 | 0.36 |
-| 그라데이션 끝 어둡기 (`scrimOpacity`) | 0.58 | 0.58 | 0.58 |
+| 그림 둘레 여백 (`artworkInset`) | 8 | 12 | 14 |
+| 그림–제목 간격 (`artworkTitleSpacing`) | 4 | 7 | 10 |
 
 - **회화·사진·조각 (`artwork`)** — App Group `Library/Caches/dailyart/widget_previews/{day}.jpg`(앱이 이미 받은 그림을
-  긴 변 900px 이하·JPEG 0.82·300KB 이하로 줄여 저장)을 `scaledToFill` + `clipped` 로 가장자리까지 꽉 채우고,
-  아래쪽 36% 높이의 그라데이션(`Color.clear` → `Color.black.opacity(0.58)`) 위에 흰 제목
-  (`Color.white.opacity(0.94)` · `lineLimit(1)` · `.truncationMode(.tail)` · 은은한 그림자)만 둡니다.
+  긴 변 900px 이하·JPEG 0.82·300KB 이하로 줄여 저장)을 **`scaledToFit`** 으로 자르지 않고 비율 그대로 위젯 안에
+  맞춥니다 — 가로로 긴 작품은 가로 너비가, 세로로 긴 작품은 세로 높이가 fit 되고 남는 자리는 코튼지 바탕입니다.
+  그림은 코튼지 한 장(`Palette.hoyCard`, 위젯 컨테이너 배경도 `hoyCard`) 안에 작은 여백(`artworkInset`)만 두고
+  들어가며, 제목은 사진 위가 아니라 그림 아래 코튼지 위에 `Palette.hoyInkSoft` 세리프 · `lineLimit(1)` ·
+  `.truncationMode(.tail)` 로만 둡니다. 어두운 그라데이션·사진 위 흰 글씨·`clipped` 는 없습니다
+  (2026-12-26 「보름달」 입체사진 좌우 잘림 제보 → 2차 수정).
 - **문학 (`literature`)** — 코튼지 한 장(`Palette.hoyCard`) 위에 `WidgetExcerpt.snippet` 으로 꺼낸 `text_excerpt` 앞 1~2줄을
   가운데 두고(세리프 · `Palette.hoyInk` · 가운데 정렬), 맨 아래에 작게 제목만(`Palette.hoyInkSoft`).
   발췌가 길면 `lineLimit` + `.truncationMode(.tail)` 로 … 말줄임 — 글자를 줄이지 않아 시의 호흡이 유지됩니다.
