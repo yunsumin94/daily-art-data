@@ -9,8 +9,9 @@
 //  그래서 `HoyWidgetCard`·`HoyTintedCard` 에 `.accessibilityElement(children: .ignore)` 와
 //  아래 라벨·힌트를 붙입니다. 위젯은 커스텀 접근성 액션이 동작하지 않아(WWDC24) 라벨·힌트만 씁니다.
 //
-//  봉투 톤 유지 — 작품 제목·작가명은 절대 넣지 않고, 도착 안내 + 작품 번호·날짜만 읽습니다.
-//  문구 생성은 순수 함수라 단위 테스트(`WidgetAccessibilityTests`)로 고정합니다.
+//  봉투 톤 유지 — 봉투(아직 안 뽑은 상태)에서는 작품 제목·작가명 없이 도착 안내 + 작품 번호·날짜만 읽습니다.
+//  2026-12-26 — 오늘의 카드를 뽑아 위젯이 작품을 보여 주는 '열린 상태'에서는 `openedLabel` 로
+//  작품 제목과 장르를 읽습니다. 문구 생성은 순수 함수라 단위 테스트(`WidgetAccessibilityTests`)로 고정합니다.
 //
 
 import Foundation
@@ -37,6 +38,15 @@ enum WidgetAccessibility {
         var sentence = parts.joined(separator: " ")
         if !sentence.hasSuffix(".") { sentence += "." }
         return sentence
+    }
+
+    /// 열린 상태(오늘의 카드를 뽑은 뒤) VoiceOver 가 한 번에 읽는 라벨 — 도착 안내 대신 작품 제목과 장르.
+    ///  예) `하루 한 점. 회화 「별이 빛나는 밤」.`
+    /// 제목이 비어 있으면 도착 안내로 조용히 되돌아갑니다.
+    static func openedLabel(title: String, genre: Genre) -> String {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return brand + ". " + arrivalSentence(for: genre) }
+        return "\(brand). \(genre.koreanLabel) 「\(trimmed)」."
     }
 
     /// 장르별 도착 문구 (`Genre.arrivalMain` 의 두 줄을 한 문장으로 폅니다).

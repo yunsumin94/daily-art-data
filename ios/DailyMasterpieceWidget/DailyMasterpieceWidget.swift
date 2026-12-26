@@ -9,11 +9,19 @@
 //    · small / medium / large 3종, 자정(KST) 갱신 타임라인
 //
 //  위젯은 네트워크를 쓰지 않습니다. App Group 캐시(없으면 번들)만 동기로 읽고
-//  작품 이미지·제목·작가명은 보여 주지 않습니다(봉투 톤 유지).
+//  아직 오늘의 카드를 뽑지 않았을 때(봉투)는 작품 이미지·제목·작가명을 보여 주지 않습니다(봉투 톤 유지).
+//
+//  열린 상태 미니멀 프리뷰 — 2026-12-26 사용자 선택 '✨ 미니멀 — 작품 사진이 카드 꽉 차게 + 하단에 작게 제목만'
+//    · 오늘의 카드를 한 번 뽑으면(`drawnDay == dayKey`) 위젯이 봉투 대신 오늘 작품을 최소한으로 보여 줍니다.
+//    · 회화·사진·조각 — App Group 의 프리뷰 이미지(`WidgetPreviewStore`)가 위젯을 꽉 채우고,
+//      아래쪽 어두운 그라데이션 위에 작게 제목만(한 줄, … 말줄임).
+//    · 문학 — 코튼지 한 장에 발췌 앞 1~2줄을 가운데 두고, 아래에 작게 제목만(줄 수를 넘으면 … 말줄임).
+//    · 아직 안 뽑았거나 준비 중이거나 보여 줄 그림·발췌가 없으면 1안 오리지널 봉투(`HoyWidgetCard`) 그대로.
+//    · 다음 날 자정(KST)이 지나면 새 날짜의 작품은 아직 뽑지 않았으므로 저절로 봉투로 돌아갑니다.
 //
 //  iOS 18 홈 화면 색조(Tinted / .accented) 모드 — 12/12 합의 ②
-//    · .fullColor(기본)는 위 1안 오리지널을 그대로 유지합니다.
-//    · .accented 에서만 Canvas 없이 전경 글자·선 심볼만 남긴 단순 구성으로 분기합니다.
+//    · .fullColor(기본)는 위 1안 오리지널(열렸으면 미니멀 프리뷰)을 그대로 유지합니다.
+//    · .accented 에서는 Canvas 없이 전경 글자·선 심볼만 남긴 단순 구성으로 분기합니다.
 //
 
 import WidgetKit
@@ -28,6 +36,32 @@ struct DailyArtWidgetEntry: TimelineEntry {
     let artworkNumber: Int
     let total: Int
     let pending: Bool
+    /// 작품 제목 — 열린 상태(미니멀 프리뷰·색조 모드)에서만 보여 줍니다. 봉투는 쓰지 않습니다.
+    var title: String = ""
+    /// 문학 발췌 1~2줄(`WidgetExcerpt.snippet`). 문학이 아니면 빈 문자열.
+    var excerpt: String = ""
+    /// 오늘의 카드를 뽑아 열린 상태인지 — `WidgetPreviewStore.isOpened` 로 정합니다.
+    var isOpened: Bool = false
+    /// App Group 에 줄여 저장한 프리뷰 이미지(회화·사진·조각, 열린 상태에서만).
+    var previewImage: UIImage? = nil
+}
+
+extension DailyArtWidgetEntry {
+    /// 열린 상태에서 그릴 프리뷰의 종류 — 열렸어도 그림·발췌가 없으면 `.sealed`(봉투).
+    var openedPreviewKind: WidgetOpenedPreviewKind {
+        WidgetPreviewStore.openedPreviewKind(
+            isOpened: isOpened && !pending,
+            genre: genre,
+            hasPreviewImage: previewImage != nil,
+            excerpt: excerpt
+        )
+    }
+
+    /// 봉투 대신 미니멀 프리뷰를 그리는지.
+    var showsOpenedPreview: Bool { openedPreviewKind != .sealed }
+
+    /// 열린 문학 프리뷰 — 코튼지 한 장이 위젯 전체를 채웁니다.
+    var openedPaperFill: Bool { openedPreviewKind == .literature }
 }
 
 // MARK: - 타임라인 제공자
@@ -66,6 +100,7 @@ struct DailyArtProvider: TimelineProvider {
     }
 
     private func makeEntry(for date: Date, dataset: Dataset) -> DailyArtWidgetEntry {
+        let drawnDay = ArtworkStore.drawnDay()
         guard let resolved = ArtworkStore.resolveEntry(in: dataset, now: date) else {
             return DailyArtWidgetEntry(
                 date: date,
@@ -76,13 +111,33 @@ struct DailyArtProvider: TimelineProvider {
                 pending: true
             )
         }
+        let pending = !resolved.exact
+        let opened = WidgetPreviewStore.isOpened(
+            drawnDay: drawnDay,
+            dayKey: resolved.shownDay,
+            pending: pending,
+            now: date
+        )
+        let entry = resolved.entry
+        // 문학은 발췌 앞 1~2줄, 시각 장르는 App Group 의 프리뷰 이미지를 열린 상태에서만 씁니다.
+        let excerpt = entry.isLiterature ? WidgetExcerpt.snippet(from: entry.extras?.textExcerpt) : ""
+        let previewImage: UIImage?
+        if opened, WidgetPreviewStore.usesPreviewImage(for: entry.genre) {
+            previewImage = WidgetPreviewStore.loadPreview(for: resolved.shownDay)
+        } else {
+            previewImage = nil
+        }
         return DailyArtWidgetEntry(
             date: date,
             dayKey: resolved.shownDay,
-            genre: resolved.entry.genre,
+            genre: entry.genre,
             artworkNumber: resolved.index + 1,
             total: resolved.total,
-            pending: !resolved.exact
+            pending: pending,
+            title: entry.title,
+            excerpt: excerpt,
+            isOpened: opened,
+            previewImage: previewImage
         )
     }
 }
@@ -120,10 +175,10 @@ struct DailyArtWidgetView: View {
             if #available(iOS 18.0, *) {
                 HoyAdaptiveWidget(entry: entry)
             } else {
-                HoyWidgetCard(entry: entry)
+                HoyFullColorCard(entry: entry)
                     .widgetURL(URL(string: "dailyart://day/\(entry.dayKey)"))
                     .containerBackground(for: .widget) {
-                        Palette.hoyCream
+                        entry.openedPaperFill ? Palette.hoyCard : Palette.hoyCream
                     }
             }
         }
@@ -138,8 +193,9 @@ struct DailyArtWidgetView: View {
 
 /// iOS 18 홈 화면 색조(Tinted) 모드 대응.
 ///
-///  · `.fullColor` — 기본 모드. 1안 오리지널(`HoyWidgetCard`)을 그대로 씁니다.
-///    스트라이프·코튼지 카드·버건디 테이프·손그림·AppleMyungjo 모두 불변입니다.
+///  · `.fullColor` — 기본 모드. 아직 뽑지 않았으면 1안 오리지널(`HoyWidgetCard`)을 그대로,
+///    오늘의 카드를 뽑았으면 미니멀 프리뷰(`HoyOpenedCard`)를 그립니다(`HoyFullColorCard`).
+///    봉투의 스트라이프·코튼지 카드·버건디 테이프·손그림·AppleMyungjo는 불변입니다.
 ///  · `.accented` — 홈 화면이 아이콘과 위젯에 한 가지 색을 입히는 모드입니다.
 ///    이때 Canvas 는 시스템이 색을 걷어 내 한 장의 불투명한 덩어리처럼 보이므로,
 ///    배경을 비우고 전경 글자·선 심볼만 남긴 단순 구성(`HoyTintedCard`)으로 바꿉니다.
@@ -154,7 +210,7 @@ struct HoyAdaptiveWidget: View {
         Group {
             switch renderingMode {
             case .fullColor:
-                HoyWidgetCard(entry: entry)
+                HoyFullColorCard(entry: entry)
             default:
                 HoyTintedCard(entry: entry)
             }
@@ -163,12 +219,13 @@ struct HoyAdaptiveWidget: View {
         .containerBackground(for: .widget) { containerFill }
     }
 
-    /// 기본 모드는 1안의 크림 바탕 그대로, 색조 모드는 시스템 색이 드러나도록 투명하게 둡니다.
+    /// 기본 모드는 열린 문학 프리뷰면 코튼지 한 장, 아니면 1안의 크림 바탕 그대로.
+    /// 색조 모드는 시스템 색이 드러나도록 투명하게 둡니다.
     @ViewBuilder
     private var containerFill: some View {
         switch renderingMode {
         case .fullColor:
-            Palette.hoyCream
+            entry.openedPaperFill ? Palette.hoyCard : Palette.hoyCream
         default:
             Color.clear
         }
@@ -199,13 +256,24 @@ struct HoyTintedCard: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
 
-            VStack(alignment: .leading, spacing: spec.lineSpacing) {
-                ForEach(shown.indices, id: \.self) { index in
-                    Text(shown[index])
-                        .font(Typography.serif(spec.mainSize))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+            if entry.isOpened {
+                // 열린 상태 — 봉투 문구 대신 작품 제목만 깔끔하게 (Canvas 없이, 넘치면 … 말줄임).
+                Text(entry.title)
+                    .font(Typography.serif(spec.mainSize))
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(spec.openedTitleLineLimit)
+                    .truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                VStack(alignment: .leading, spacing: spec.lineSpacing) {
+                    ForEach(shown.indices, id: \.self) { index in
+                        Text(shown[index])
+                            .font(Typography.serif(spec.mainSize))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                    }
                 }
             }
 
@@ -255,7 +323,10 @@ struct HoyTintedCard: View {
     }
 
     private var voiceOverLabel: String {
-        WidgetAccessibility.label(
+        if entry.isOpened {
+            return WidgetAccessibility.openedLabel(title: entry.title, genre: entry.genre)
+        }
+        return WidgetAccessibility.label(
             genre: entry.genre,
             number: entry.artworkNumber,
             dayKey: entry.dayKey,
@@ -304,6 +375,8 @@ struct HoyTintSpec {
     var cupWidth: CGFloat = 18
     var showsRule: Bool = true
     var showsCup: Bool = true
+    /// 열린 상태 제목의 줄 수 — 넘치면 `truncationMode(.tail)` 로 … 말줄임.
+    var openedTitleLineLimit: Int = 2
 
     static func spec(for family: WidgetFamily) -> HoyTintSpec {
         switch family {
@@ -390,6 +463,175 @@ struct HoyTintCup: Shape {
             control: CGPoint(x: body.midX - body.width * 0.2, y: body.minY - rect.height * 0.06)
         )
         return path
+    }
+}
+
+// MARK: - 전체 색(기본) 카드 — 봉투 또는 열린 미니멀 프리뷰
+
+/// `.fullColor`(그리고 iOS 17 이하) 기본 모드의 카드.
+/// 아직 안 뽑았거나 보여 줄 그림·발췌가 없으면 1안 오리지널 봉투(`HoyWidgetCard`)를 한 픽셀도 바꾸지 않고,
+/// 오늘의 카드를 뽑았으면 작품을 최소한으로 보여 주는 `HoyOpenedCard`를 그립니다.
+struct HoyFullColorCard: View {
+    let entry: DailyArtWidgetEntry
+
+    var body: some View {
+        if entry.showsOpenedPreview {
+            HoyOpenedCard(entry: entry)
+        } else {
+            HoyWidgetCard(entry: entry)
+        }
+    }
+}
+
+// MARK: - 열린 상태 미니멀 프리뷰 (2026-12-26, 사용자 선택 '✨ 미니멀')
+
+/// 열린 상태 위젯의 크기별 글자·여백. 글자를 억지로 줄이지 않고 `lineLimit` 과
+/// `truncationMode(.tail)` 로 말줄임합니다 — 제목·발췌 모두 같은 규칙입니다.
+struct HoyOpenedSpec {
+    var titleSize: CGFloat = 14
+    var excerptSize: CGFloat = 14
+    var excerptLineLimit: Int = 3
+    var excerptLineSpacing: CGFloat = 5
+    var horizontalPadding: CGFloat = 20
+    var bottomPadding: CGFloat = 14
+    var topPadding: CGFloat = 18
+    var quoteTitleSpacing: CGFloat = 8
+    /// 아래쪽 어두운 그라데이션 높이 — 위젯 높이의 약 36%.
+    var scrimFraction: CGFloat = 0.36
+    /// 그라데이션 끝(맨 아래)의 어둡기 — 밝은 작품·어두운 작품 모두에서 흰 제목이 읽히게.
+    var scrimOpacity: Double = 0.58
+
+    static func spec(for family: WidgetFamily) -> HoyOpenedSpec {
+        switch family {
+        case .systemSmall:
+            var spec = HoyOpenedSpec()
+            spec.titleSize = 12.5
+            spec.excerptSize = 11.5
+            spec.excerptLineLimit = 3
+            spec.excerptLineSpacing = 4
+            spec.horizontalPadding = 12
+            spec.bottomPadding = 12
+            spec.topPadding = 14
+            spec.quoteTitleSpacing = 5
+            return spec
+
+        case .systemLarge:
+            var spec = HoyOpenedSpec()
+            spec.titleSize = 18
+            spec.excerptSize = 16
+            spec.excerptLineLimit = 5
+            spec.excerptLineSpacing = 8
+            spec.horizontalPadding = 26
+            spec.bottomPadding = 24
+            spec.topPadding = 28
+            spec.quoteTitleSpacing = 12
+            return spec
+
+        default:
+            return HoyOpenedSpec()
+        }
+    }
+}
+
+/// 오늘의 카드를 한 번 뽑은 뒤(=`drawnDay == dayKey`)의 위젯 — 봉투 없이 작품만 최소한으로.
+///  · 회화·사진·조각 — 프리뷰 이미지가 가장자리까지 꽉 차게(`scaledToFill` + `clipped`),
+///    아래 36%의 어두운 그라데이션 위에 작게 제목만(한 줄, … 말줄임).
+///    스트라이프·마스킹 테이프·코튼지 테두리 없음.
+///  · 문학 — 코튼지 한 장(`Palette.hoyCard`) 에 발췌 1~2줄을 가운데 두고, 아래에 작게 제목만.
+///    발췌가 길면 `lineLimit` 과 `truncationMode(.tail)` 로 … 말줄임(글자를 줄이지 않음).
+struct HoyOpenedCard: View {
+    let entry: DailyArtWidgetEntry
+
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        let spec = HoyOpenedSpec.spec(for: family)
+        Group {
+            switch entry.openedPreviewKind {
+            case .artwork:
+                if let image = entry.previewImage {
+                    artworkPreview(image, spec: spec)
+                }
+            case .literature:
+                literaturePreview(spec: spec)
+            case .sealed:
+                EmptyView()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(voiceOverLabel)
+        .accessibilityHint(WidgetAccessibility.hint)
+    }
+
+    /// 열린 상태 VoiceOver — 도착 안내 대신 작품 제목과 장르를 읽습니다.
+    private var voiceOverLabel: String {
+        WidgetAccessibility.openedLabel(title: entry.title, genre: entry.genre)
+    }
+
+    // MARK: 회화·사진·조각 — 꽉 찬 작품 + 하단 제목
+
+    private func artworkPreview(_ image: UIImage, spec: HoyOpenedSpec) -> some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .bottom) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .clipped()
+
+                // 아래쪽 어두운 그라데이션 — 밝은 작품·어두운 작품 모두에서 흰 제목이 읽히게.
+                LinearGradient(
+                    colors: [Color.clear, Color.black.opacity(spec.scrimOpacity)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(width: proxy.size.width, height: proxy.size.height * spec.scrimFraction)
+
+                Text(entry.title)
+                    .font(Typography.serif(spec.titleSize))
+                    .foregroundStyle(Color.white.opacity(0.94))
+                    .shadow(color: Color.black.opacity(0.35), radius: 2, x: 0, y: 1)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.horizontal, spec.horizontalPadding)
+                    .padding(.bottom, spec.bottomPadding)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .clipped()
+    }
+
+    // MARK: 문학 — 코튼지 한 장 + 발췌 + 하단 제목
+
+    private func literaturePreview(spec: HoyOpenedSpec) -> some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: spec.topPadding)
+
+            Text(entry.excerpt)
+                .font(Typography.serif(spec.excerptSize))
+                .foregroundStyle(Palette.hoyInk)
+                .multilineTextAlignment(.center)
+                .lineSpacing(spec.excerptLineSpacing)
+                .lineLimit(spec.excerptLineLimit)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity)
+
+            Spacer(minLength: spec.quoteTitleSpacing)
+
+            Text(entry.title)
+                .font(Typography.serif(spec.titleSize))
+                .foregroundStyle(Palette.hoyInkSoft)
+                .multilineTextAlignment(.center)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.bottom, spec.bottomPadding)
+        }
+        .padding(.horizontal, spec.horizontalPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Palette.hoyCard)
     }
 }
 

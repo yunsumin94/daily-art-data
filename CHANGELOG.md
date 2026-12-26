@@ -10,6 +10,43 @@
 
 ## [Unreleased] — 다음
 
+### 추가 — 위젯 열린 상태 미니멀 프리뷰 (2026-12-26, 사진 홈 화면 제보 → 선택 카드 `✨ 미니멀`)
+
+오늘의 카드를 뽑은 뒤에도 홈 화면 위젯이 봉투(`A new piece has arrived / 오늘의 사진 한 장이 도착했어요.`)
+그대로라 작품을 다시 보려면 앱을 열어야 했습니다. 이제 그날 하루 동안 위젯이 봉투 대신 오늘 작품을
+최소한으로 보여 줍니다 — 사용자가 고른 `✨ 미니멀 — 작품 사진이 카드 꽉 차게 + 하단에 작게 제목만`.
+아직 안 뽑았거나 준비 중이거나 보여 줄 그림·발췌가 없으면 1안 오리지널 봉투는 한 픽셀도 바뀌지 않았습니다.
+**`daily-art.json`·`daily-art.json.sig` 변경 없음(재서명 없음)**, `.github/workflows/ios-ci.yml` 변경 없음.
+
+- **열림 판정(`Shared/WidgetPreviewStore.swift`)** — `isOpened(drawnDay:dayKey:pending:now:)` = `drawnDay == dayKey` 이고
+  준비 중(`pending`)이 아니며 그 날짜가 지금(KST) 오늘일 때만. `drawnDay` 는 날짜 키 하나라 다음 날 자정(KST)에
+  저절로 봉투로 돌아갑니다. `openedPreviewKind` 가 `sealed` / `artwork` / `literature` 를 가르고,
+  그림·발췌가 없으면 `.sealed`(봉투)로 되돌립니다
+- **App Group 프리뷰 저장소(`Shared/WidgetPreviewStore.swift`)** — `Library/Caches/dailyart/widget_previews/{day}.jpg`
+  (백업 제외). 앱이 이미 받아 둔 그림을 긴 변 900px 이하·JPEG 0.82(300KB 를 넘으면 0.72·0.62·0.5 로 낮춤)·300KB 상한으로
+  저장하고 새 날짜를 저장할 때 지난 날짜 `.jpg` 를 지워 하루치만 남깁니다. 위젯은 ImageIO 썸네일로만 읽고
+  `URLSession`·이미지 로더를 쓰지 않습니다(위젯 네트워크 0회 원칙 그대로)
+- **문학 발췌(`Shared/WidgetExcerpt.swift`)** — `text_excerpt` 앞 1~2줄(빈 줄 건너뛰고 줄바꿈 유지, 한 줄이 길면 120자에서 `…`).
+  위젯 `Text` 는 글자를 억지로 줄이지 않고 `lineLimit`(Small 3·Medium 3·Large 5)·`.truncationMode(.tail)` 로 말줄임합니다 —
+  2026-12-26 사용자 지침 "문학같은건 길면 말줄임되게" 반영. 제목도 모든 장르에서 `lineLimit(1)` + `.truncationMode(.tail)`
+- **위젯 (`DailyMasterpieceWidget.swift`)** — `HoyFullColorCard` 가 `showsOpenedPreview` 로 봉투(`HoyWidgetCard`)와
+  `HoyOpenedCard` 를 가릅니다. 회화·사진·조각은 `scaledToFill`+`clipped` 로 꽉 채우고 아래 36% 어두운 그라데이션
+  (`Color.clear` → `Color.black.opacity(0.58)`) 위에 `Color.white.opacity(0.94)` 제목만(스트라이프·테이프·코튼지 테두리 없음).
+  문학은 코튼지 한 장(`Palette.hoyCard`)에 발췌를 가운데 두고 아래에 `Palette.hoyInkSoft` 제목만. iOS 18 색조
+  `HoyTintedCard` 는 열렸을 때 Canvas 없이 제목만 깔끔하게 보여 줍니다(봉투 색조 레이아웃 그대로)
+- **앱 훅 (`WidgetPreviewSync.swift` 신설)** — `DailyArtModel.markDrawn` → `markOpened`(카드를 뽑은 순간 이미 받아 둔 이미지로
+  프리뷰 저장, 문학은 글만으로 열림), `ArtworkImageView.onLoaded` → `ContentView` 액자가 `cacheIfOpened`(카드를 뽑기 전에
+  그림이 먼저 도착해 있던 경우에도 한 번 저장)를 부르고 새로 쓸 때만 `WidgetCenter.shared.reloadAllTimelines()`.
+  `ArtworkImageLoader.cachedImage(for:)` 는 메모리 → 디스크 캐시만 보고 네트워크를 쓰지 않습니다
+- **접근성(`Shared/WidgetAccessibility.swift`)** — 열린 상태 `openedLabel(title:genre:)` — `하루 한 점. 회화 「별이 빛나는 밤」.`
+  (제목·장르만, 제목이 비면 도착 안내로 폴백). 봉투 VoiceOver 문구·힌트는 그대로
+- **정적 검증 (`ios/tools/validate_project.py`)** — `check_widget_design` 의 "`entry.title` 금지" 를 봉투 한정으로 좁히고,
+  `check_opened_widget_preview()` 신설: 저장소 제약(900px·0.82·300KB·하루치 정리·`isOpened`·`openedPreviewKind`),
+  `WidgetExcerpt`(2줄·120자·…), `openedLabel`, `WidgetPreviewSync`·`markDrawn`·`onLoaded` 배선, 위젯 열린 프리뷰 요소·
+  말줄임 3곳 이상, 봉투에 제목·이미지 0건·위젯 `URLSession` 0건. README·ARCHITECTURE·DESIGN_SYSTEM·BUSINESS_LOGIC 현행화
+- **테스트** — `WidgetPreviewStoreTests`(열림 판정·프리뷰 저장/축소/용량/정리/폴백, 임시 폴더 격리),
+  `WidgetExcerptTests`(앞 1~2줄·공백 줄·120자 …·번들 문학 전 항목), `WidgetAccessibilityTests` 에 열린 상태 라벨 추가
+
 ### 수정 — 시즌 2 대비 CC BY 4.0 표기·변경 표시 보강 + 개인정보 처리방침 네트워크 절 정정 (2026-12-26, 12/26 제안 1·2)
 
 12/11 확정 시즌 2 한국 5점 중 김홍도 「씨름」의 공유마당 이미지가 **CC BY 4.0**(출처 표시 + 변경 시 표시)인데도

@@ -81,7 +81,11 @@
 ### 3.2 하루 1회 전이
 
 - 뽑으면 `model.markDrawn(shownDay)` → `ArtworkStore.markDrawn` 이 App Group UserDefaults
-  `dailyart.drawnDay` 에 **날짜 키 하나**를 저장합니다.
+  `dailyart.drawnDay` 에 **날짜 키 하나**를 저장합니다. 이어서 `WidgetPreviewSync.markOpened` 가 위젯의
+  열린 상태를 성하게 합니다 — 이미 받아 둔 그림을 App Group `widget_previews/{day}.jpg` 로 줄여 저장하고
+  `WidgetCenter.shared.reloadAllTimelines()` 로 타임라인을 새로 그립니다(2026-12-26). 그림이 아직 없으면
+  `ArtworkImageView.onLoaded` → `WidgetPreviewSync.cacheIfOpened` 가 그림 도착 시간에 저장·새로 고침합니다.
+  문학은 그림 없이 `text_excerpt` 앞 1~2줄(`WidgetExcerpt`)만으로 열린 상태를 그립니다.
 - 판정은 `drawnDay == shownDay` (`hasDrawn`) 단순 비교입니다. 그래서
   - 같은 날 다시 열면 카드가 겹쳐 있지 않고 작품이 바로 보입니다.
   - 날짜가 바뀌면 비교가 어긋나 자동으로 다시 뽑을 수 있습니다(별도 초기화·만료 로직 없음).
@@ -312,6 +316,7 @@ internationalRoamingOff)면 “인터넷에 연결돼 있지 않은 것 같아�
 - 앱 실행: `load()` → 즉시 캐시·번들 표시 → `refresh()` 결과로 교체.
 - 앱 복귀: 마지막 성공에서 1시간이 지났으면 `refresh()`.
 - 위젯: 앱이 캐시를 갱신해 두면 다음 타임라인(자정 00:01)에 반영. 위젯 자체는 절대 네트워크를 쓰지 않습니다.
+- 위젯 열린 상태: 카드를 뽑거나 그림이 도착하는 순간, App Group 프리뷰를 저장한 뒤 `WidgetCenter` 로 바로 새로 그립니다(네트워크 0회).
 
 ---
 
@@ -323,6 +328,7 @@ internationalRoamingOff)면 “인터넷에 연결돼 있지 않은 것 같아�
 | UserDefaults | `dailyart.drawnDay` | 마지막으로 카드를 뽑은 날짜 키 1개 | 다음 날 다른 날짜로 덮임 / 앱 삭제 |
 | UserDefaults (앱 전용, App Group 아님) | `dailyart.widgetGuideShown` | 홈 화면 위젯 안내를 한 번 보여 주었는지(`true`) | 앱 삭제 |
 | 파일 | `Library/Caches/dailyart/daily-art.cache.json` | 검증된 데이터셋 | iOS 저장 공간 정리 / 검증 실패 시 / 앱 삭제 |
+| 파일 | `Library/Caches/dailyart/widget_previews/{day}.jpg` | 위젯 열린 상태 미니멀 프리뷰(긴 변 900px·300KB 이하, **하루치 하나만**) | 새 날짜 프리뷰를 저장할 때 지난 날짜 파일 삭제 / iOS 저장 공간 정리 / 앱 삭제 |
 | 파일 | `Caches/Artworks/<sha256>.img` | 내려받은 이미지 원본 | 200 MiB 초과 시 오래된 순 / 앱 삭제 |
 
 `Library/Caches` 는 백업에서 제외되고 iOS 가 비울 수 있는 위치입니다. 비워져도 다음 실행에서 원격 또는
