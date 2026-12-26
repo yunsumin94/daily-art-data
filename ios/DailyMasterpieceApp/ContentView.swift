@@ -837,7 +837,15 @@ private struct FramedPlateView: View {
 
             Group {
                 if let image = entry.image {
-                    ArtworkImageView(image: image, title: entry.title, onOpen: onOpenImage)
+                    ArtworkImageView(
+                        image: image,
+                        title: entry.title,
+                        onOpen: onOpenImage,
+                        onLoaded: { loaded in
+                            // 오늘의 카드를 이미 뽑은 날이면 위젯 프리뷰를 저장합니다. (2026-12-26)
+                            WidgetPreviewSync.cacheIfOpened(day: entry.day, genre: entry.genre, image: loaded)
+                        }
+                    )
                 } else {
                     ImageFailureView()
                 }

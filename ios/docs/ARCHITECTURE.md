@@ -63,8 +63,10 @@ DailyMasterpieceWidget (위젯)
 
 앱만 쓰는 것: `DailyArtModel`, `AppRouter`, `NotificationPermission`, `NotificationScheduler`,
 `NotificationDelegate`, `ContentView` 계열 뷰, `CardDrawView` 계열, `ArtworkImageView`·`ArtworkLightbox`,
-`InfoSheetView`. 위젯만 쓰는 것: `DailyArtProvider`, `DailyArtWidgetView`, `HoyAdaptiveWidget`,
-`HoyTintedCard`, `HoyWidgetCard`, `HoyPainter` 등.
+`InfoSheetView`, `WidgetPreviewSync`(위젯 프리뷰 저장·`WidgetCenter` 새로 고침). 위젯만 쓰는 것: `DailyArtProvider`,
+`DailyArtWidgetView`, `HoyAdaptiveWidget`, `HoyFullColorCard`, `HoyOpenedCard`, `HoyTintedCard`,
+`HoyWidgetCard`, `HoyPainter` 등. 공용(`Shared/`)에 추가한 것: `WidgetPreviewStore`(프리뷰 저장소·열림 판정),
+`WidgetExcerpt`(문학 발췌 추출).
 
 ### 2.2 경계를 지키는 규칙 (정적 검증으로 강제)
 
@@ -79,8 +81,11 @@ DailyMasterpieceWidget (위젯)
 - `@main` 은 타깃당 정확히 하나: 앱은 `DailyMasterpieceApp`, 위젯은 `DailyMasterpieceWidgetBundle`
   (`WidgetBundle`). `Shared` 에는 없습니다.
 - `import` 는 선언보다 위에, 중복 없이.
-- 위젯 소스에 `ArtworkImageView` 나 `entry.title` 이 들어가면 실패합니다 (위젯은 봉투 톤 — 작품 이미지·
-  제목·작가명을 그리지 않음).
+- 위젯의 **봉투**(`HoyWidgetCard`, 1안 오리지널 Canvas)는 예전처럼 작품 제목·이미지를 쓰지 않습니다 —
+  `HoyWidgetCard` 본문에 `entry.title`·`previewImage` 가 들어가면 실패합니다.
+- 위젯은 `entry.title`·프리뷰 이미지·발췌를 **오늘의 카드를 뽑은 열린 상태에서만** 쓰고(`HoyOpenedCard`·색조
+  `HoyTintedCard`), 그림이 없거나 발췌가 비면 `showsOpenedPreview` 가 봉투로 되돌립니다(2026-12-26).
+- 위젯 소스에 이미지 로더(`ArtworkImageView`)나 `URLSession` 이 들어가면 실패합니다 (프리뷰는 App Group 파일만 읽음).
 
 즉 “공용 모듈은 순수하게, 위젯은 읽기만” 이라는 경계가 리뷰 규칙이 아니라 빌드 전 검사로 붙어 있습니다.
 
@@ -196,8 +201,26 @@ daily-art.json.sig ┴─→ RemoteFetcher.fetchAndCache
   같은 그림을 그립니다.
 - 타임라인은 **오늘 + 다음 이틀** 3개 엔트리, 갱신은 `.after(KST.nextMidnight(after: now))`
   (다음 날 00:01 KST). 자정 갱신이 지연돼도 카드가 하루 늦게 바뀌지 않도록 여유를 둡니다.
-- 엔트리에 담는 값은 `dayKey`, `genre`, `artworkNumber`, `total`, `pending` 뿐입니다. 작품 제목·작가·이미지는
-  넣지 않습니다(봉투 톤). `pending` 은 `resolveEntry` 의 `exact == false`, 즉 “오늘 작품 준비 중” 상태입니다.
+- 엔트리는 `dayKey`, `genre`, `artworkNumber`, `total`, `pending` 과, **열린 상태에서만 쓰는**
+  `title`·`excerpt`·`isOpened`·`previewImage` 를 함께 담습니다. 봉투(안 뽑음·준비 중·보여 줄 것 없음)는
+  예전처럼 작품 제목·작가·이미지를 그리지 않습니다(봉투 톤). `pending` 은 `resolveEntry` 의 `exact == false`,
+  즉 “오늘 작품 준비 중” 상태입니다.
+- **열린 상태(미니멀 프리뷰, 2026-12-26)** — `WidgetPreviewStore.isOpened(drawnDay:dayKey:pending:now:)` 가
+  `drawnDay == dayKey` 이고 준비 중이 아니며 그 날짜가 오늘(KST)일 때만 참입니다. `HoyFullColorCard` 가
+  `entry.showsOpenedPreview` 로 봉투(`HoyWidgetCard`)와 `HoyOpenedCard` 를 가릅니다.
+  - 회화·사진·조각 — `WidgetPreviewStore.loadPreview(for:)` 로 App Group 의 `widget_previews/{day}.jpg` 를
+    ImageIO 썸네일(긴 변 900px 이하)로 읽어 가장자리까지 꽉 채우고, 아래 36% 어두운 그라데이션 위에 제목만.
+  - 문학 — `WidgetExcerpt.snippet(from:)` 으로 `text_excerpt` 앞 1~2줄(빈 줄 건너뜀·줄당 120자 상한 + …)을
+    코튼지 위 가운데에 두고 아래에 제목만. 위젯 `Text` 는 `lineLimit` + `.truncationMode(.tail)` 로 말줄임.
+  - 그림·발췌가 없으면 `openedPreviewKind` 가 `.sealed` → 봉투로 그대로 되돌아갑니다(빈 화면 없음).
+  - 자정(KST)이 지나면 새 날짜의 `dayKey` 와 `drawnDay` 가 어긋나 저절로 봉투로 돌아갑니다.
+- **프리뷰 저장·타임라인 새로 고침(앱 타깃 `WidgetPreviewSync`)** — 위젯은 네트워크를 쓰지 않으므로 앱이
+  이미 받아 둔 그림을 `WidgetPreviewStore.savePreview` 로 줄여 저장(긴 변 900px·JPEG 0.82→필요하면 낮춤·300KB 상한,
+  새 날짜를 저장할 때 지난 날짜 `.jpg` 정리)하고 `WidgetCenter.shared.reloadAllTimelines()` 를 부릅니다.
+  - `DailyArtModel.markDrawn(day)` → `WidgetPreviewSync.markOpened` — 카드를 뽑은 순간. 이미 받아 둔 이미지
+    (메모리 → 디스크, `ArtworkImageLoader.cachedImage(for:)` — 네트워크 0회)가 있으면 바로 저장, 문학은 글만으로 열림.
+  - `ArtworkImageView.onLoaded` → `WidgetPreviewSync.cacheIfOpened` — 그림이 화면에 도착한 순간. 카드를 뽑기 전에
+    그림이 먼저 도착해 있던 경우에도 한 번 저장·새로 고침. 이미 프리뷰가 있으면 아무것도 안 함(중복 새로 고침 없음).
 - 탭하면 `dailyart://day/{dayKey}` 로 앱을 엽니다 (`widgetURL`).
 - 지원 크기: `.systemSmall`, `.systemMedium`, `.systemLarge`. `contentMarginsDisabled()` 로 여백을 직접 그립니다.
 - iOS 18 색조 모드는 `HoyAdaptiveWidget` 이 `@Environment(\.widgetRenderingMode)` 로 갈라집니다
@@ -205,7 +228,7 @@ daily-art.json.sig ┴─→ RemoteFetcher.fetchAndCache
 
 ### 3.8 이미지 파이프라인 — `DailyMasterpieceApp/ArtworkImageView.swift`
 
-앱 타깃에만 있습니다(위젯은 이미지를 그리지 않음).
+앱 타깃에만 있습니다(위젯은 네트워크를 쓰지 않고, 열린 상태에서 App Group 프리뷰 파일만 읽음).
 
 ```
 ArtworkImageView(image:title:onOpen:)
@@ -286,14 +309,14 @@ python3 ios/tools/validate_project.py      # 저장소 루트에서
 python3 tools/validate_project.py          # ios/ 안에서
 ```
 
-검사 범위: Swift 14개 파일의 괄호 균형(문자열 보간 인식 렉서)·import 위치·타깃 경계·`@main` 개수,
+검사 범위: Swift 21개 파일의 괄호 균형(문자열 보간 인식 렉서)·import 위치·타깃 경계·`@main` 개수,
 데이터셋 스키마와 상한, P0 네트워크 경계(평문 `http://`·ATS 예외·토큰 패턴 0건), P2 서명(실제 Ed25519 검증,
 루트·번들 바이트 일치, 개인키 0건), `project.yml` YAML·App Group·URL Scheme, 확정 카피·팔레트 상수,
-위젯 구성 요소(1안 요소·색조 분기), 화면 구성 요소, 정보 시트, Pages 2장(CSP·referrer·연락처), AppIcon,
-`PrivacyInfo.xcprivacy`. 항목별 상세는 `ios/README.md` §3 에 있습니다.
+위젯 구성 요소(1안 요소·색조 분기)·열린 상태 미니멀 프리뷰(`check_opened_widget_preview`), 화면 구성 요소,
+정보 시트, Pages 2장(CSP·referrer·연락처), AppIcon, `PrivacyInfo.xcprivacy`. 항목별 상세는 `ios/README.md` §3 에 있습니다.
 
 이 검증은 **컴파일·서명·실기 동작을 보증하지 않습니다.** Mac 에서 `xcodebuild` 빌드와
-`ios/README.md` §4 의 실기 체크리스트 10항이 그 뒤를 맡습니다.
+`ios/README.md` §4 의 실기 체크리스트 11항(열린 상태 위젯 프리뷰 포함)이 그 뒤를 맡습니다.
 
 ---
 
@@ -304,5 +327,6 @@ python3 tools/validate_project.py          # ios/ 안에서
 - `resolveEntry` 의 `lastIndex` 계산과 화면 번호(`NO.`)는 `artworks[]` 가 **day 오름차순**이라는 전제 위에 있습니다.
   정적 검증(`validate_project.py`)과 앱의 원격 검증(`DatasetValidator.validate`)이 역순·빈 날·`range` 불일치를 오류로 거부합니다(2026-12-25).
   앱은 자동 정렬 사본을 만들지 않고 데이터를 거부하며 마지막 정상 캐시를 유지합니다.
-- 위젯 색조 모드는 실기·시뮬레이터에서만 눈으로 확인할 수 있습니다. 정적 검증은 분기 구조와 1안 요소 보존만 봅니다.
+- 위젯 열린 상태 미니멀 프리뷰(2026-12-26)는 실기·시뮬레이터에서만 눈으로 확인할 수 있습니다. 정적 검증은
+  열림 판정·저장소·봉투 폴백·말줄임 구조의 존재를 봅니다.
 - 서명 키를 잃으면 기존 서명을 갱신할 수 없어 키 교체가 필요합니다([POLICIES_AND_SECURITY.md](POLICIES_AND_SECURITY.md) §3).

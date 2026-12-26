@@ -165,6 +165,19 @@ final class ArtworkImageLoader {
         }
     }
 
+    /// 이미 받아 둔 이미지를 네트워크 요청 없이 돌려줍니다 — 메모리 캐시 → 디스크 캐시 순서.
+    /// (2026-12-26 위젯 미니멀 프리뷰 — 카드를 뽑은 순간 이미 화면에 떠 있는 그림을 다시 씁니다)
+    func cachedImage(for entry: ArtworkEntry) -> UIImage? {
+        let urls = entry.image?.candidateURLs ?? []
+        for url in urls {
+            if let cached = memory.object(forKey: url.absoluteString as NSString) { return cached }
+        }
+        for url in urls {
+            if let disk = loadFromDisk(url) { return disk }
+        }
+        return nil
+    }
+
     // MARK: 받아오기
 
     private func download(_ url: URL) async -> Result<(image: UIImage, data: Data, cost: Int), ImageLoadFailureReason> {
@@ -304,6 +317,9 @@ struct ArtworkImageView: View {
     let image: ArtworkImage
     let title: String
     var onOpen: (UIImage) -> Void = { _ in }
+    /// 이미지를 다 받아 표시한 뒤 알림 — 오늘의 카드를 이미 뽑은 날이면 위젯 프리뷰를 저장합니다.
+    /// (2026-12-26 — 카드를 뽑기 전에 그림이 먼저 도착해 있던 경우를 이어 줍니다)
+    var onLoaded: (UIImage) -> Void = { _ in }
 
     @State private var uiImage: UIImage?
     @State private var failureReason: ImageLoadFailureReason?
@@ -350,6 +366,7 @@ struct ArtworkImageView: View {
             switch await ArtworkImageLoader.shared.loadImage(for: url) {
             case .success(let loaded):
                 uiImage = loaded
+                onLoaded(loaded)
                 return
             case .failure(let reason):
                 reasons.append(reason)

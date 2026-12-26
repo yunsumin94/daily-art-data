@@ -84,4 +84,36 @@ final class WidgetAccessibilityTests: XCTestCase {
 
         XCTAssertEqual(label, "하루 한 점. 오늘의 사진 한 장이 도착했어요.")
     }
+
+    // MARK: - 열린 상태 (2026-12-26)
+
+    func testOpenedLabelReadsTheTitleAndGenreInsteadOfTheEnvelopeSentence() {
+        let painting = WidgetAccessibility.openedLabel(title: "별이 빛나는 밤", genre: .painting)
+        XCTAssertEqual(painting, "하루 한 점. 회화 「별이 빛나는 밤」.")
+        XCTAssertFalse(
+            painting.contains(WidgetAccessibility.arrivalSentence(for: .painting)),
+            "열린 상태에서는 도착 안내 대신 작품을 읽습니다: \(painting)"
+        )
+
+        let literature = WidgetAccessibility.openedLabel(title: "동백꽃", genre: .literature)
+        XCTAssertEqual(literature, "하루 한 점. 문학 「동백꽃」.")
+    }
+
+    func testOpenedLabelTrimsTheTitleAndFallsBackToArrivalWhenEmpty() {
+        XCTAssertEqual(
+            WidgetAccessibility.openedLabel(title: "  서시 \n", genre: .literature),
+            "하루 한 점. 문학 「서시」."
+        )
+        XCTAssertEqual(
+            WidgetAccessibility.openedLabel(title: "  ", genre: .photo),
+            "하루 한 점. " + WidgetAccessibility.arrivalSentence(for: .photo)
+        )
+    }
+
+    func testOpenedLabelCoversEveryGenre() {
+        for genre in Genre.allCases {
+            let label = WidgetAccessibility.openedLabel(title: "테스트", genre: genre)
+            XCTAssertEqual(label, "하루 한 점. \(genre.koreanLabel) 「테스트」.")
+        }
+    }
 }

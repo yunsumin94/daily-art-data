@@ -958,9 +958,138 @@ def check_widget_design() -> None:
     }.items():
         if needle not in source:
             errors.append(f"1안 오리지널 구성이 사라졌습니다 — {label}")
-    # 위젯은 작품 이미지를 그리지 않습니다(봉투 톤).
-    if "ArtworkImageView" in source or "entry.title" in source:
-        errors.append("위젯에 작품 이미지/제목이 들어갔습니다 (봉투 톤 위반)")
+    # 2026-12-26 — 열린 상태 미니멀 프리뷰(사용자 선택 '✨ 미니멀').
+    #   .fullColor 기본 모드 = 봉투(HoyWidgetCard) 또는 열린 프리뷰(HoyOpenedCard) 를 HoyFullColorCard 가 가릅니다.
+    #   봉투(Canvas)는 예전처럼 작품 제목·이미지를 쓰지 않고, 열린 상태에서만 제목·프리뷰 이미지·발췌를 씁니다.
+    opened_checks = {
+        "기본 모드 분기": "struct HoyFullColorCard",
+        "열린 프리뷰 카드": "struct HoyOpenedCard",
+        "열림 판정": "WidgetPreviewStore.isOpened(",
+        "프리뷰 이미지 읽기": "WidgetPreviewStore.loadPreview(for:",
+        "프리뷰 종류": "WidgetPreviewStore.openedPreviewKind(",
+        "봉투 폴백": "if entry.showsOpenedPreview {",
+        "하단 어두운 그라데이션": "Color.black.opacity(spec.scrimOpacity)",
+        "제목 말줄임": ".truncationMode(.tail)",
+    }
+    for label, needle in opened_checks.items():
+        if needle not in source:
+            errors.append(f"위젯 열린 프리뷰 누락 — {label}")
+    if source.count(".truncationMode(.tail)") < 3:
+        errors.append("위젯 열린 프리뷰의 제목·발췌가 … 말줄임(truncationMode(.tail))을 쓰지 않습니다")
+    # 봉투(1안 오리지널 Canvas)는 작품 제목·이미지 없이 예전 그대로입니다.
+    sealed_start = source.find("struct HoyWidgetCard")
+    sealed_end = source.find("// MARK: - 배치 값", sealed_start)
+    if sealed_start < 0:
+        errors.append("위젯 봉투(HoyWidgetCard)가 없습니다")
+    else:
+        sealed = source[sealed_start:sealed_end if sealed_end > sealed_start else len(source)]
+        if "entry.title" in sealed or "previewImage" in sealed:
+            errors.append("위젯 봉투(HoyWidgetCard)에 작품 제목·이미지가 들어갔습니다 (봉투 톤 위반)")
+    # 위젯은 이미지를 받아오지 않습니다(네트워크 0회) — App Group 프리뷰 파일만 읽습니다.
+    if "ArtworkImageView" in source or "URLSession" in source:
+        errors.append("위젯이 이미지 로더/네트워크를 씁니다 (프리뷰는 App Group 파일만 읽어야 합니다)")
+
+
+def check_opened_widget_preview() -> None:
+    """2026-12-26 — 열린 상태 위젯 미니멀 프리뷰(사용자 선택 '✨ 미니멀').
+
+    오늘의 카드를 한 번 뽑은 날(`drawnDay == dayKey`)에는 위젯이 봉투 대신 오늘 작품을 최소한으로
+    보여 줍니다. 아직 안 뽑았거나 준비 중이거나 보여 줄 그림·발췌가 없으면 1안 오리지널 봉투 그대로입니다.
+
+    · `Shared/WidgetPreviewStore.swift` — App Group `widget_previews/{day}.jpg` · 긴 변 900 px · JPEG 0.82 ·
+      300 KB 상한 · 하루 하나만 남기는 정리 · `isOpened(drawnDay:dayKey:pending:now:)` ·
+      `openedPreviewKind` · ImageIO 썸네일 디코드 · 앱 전용 API(UIApplication) 없음
+    · `Shared/WidgetExcerpt.swift` — 문학 발췌 앞 1~2줄 · 빈 줄 건너뜀 · 줄마다 120자 상한 + …
+    · `Shared/WidgetAccessibility.swift` — 열린 상태 라벨 `openedLabel(title:genre:)`
+    · 앱 타깃 `WidgetPreviewSync.swift` — `WidgetCenter.shared.reloadAllTimelines()` ·
+      `markOpened`(카드를 뽑은 순간) · `cacheIfOpened`(그림이 도착한 순간) · `DailyArtModel.markDrawn` 배선
+    · `ArtworkImageView` — `onLoaded` 로 이미지 도착을 알리고, `ContentView` 액자가 `cacheIfOpened` 를 부름
+    · 테스트 `WidgetPreviewStoreTests.swift`·`WidgetExcerptTests.swift`·`WidgetAccessibilityTests.swift`
+    """
+    store = SHARED_DIR / "WidgetPreviewStore.swift"
+    if not store.exists():
+        errors.append("Shared/WidgetPreviewStore.swift 가 없습니다 (위젯 프리뷰 저장소)")
+    else:
+        source = store.read_text(encoding="utf-8")
+        for label, needle in {
+            "프리뷰 폴더": 'directoryName = "widget_previews"',
+            "긴 변 상한": "maxLongSide: CGFloat = 900",
+            "JPEG 품질": "jpegQuality: CGFloat = 0.82",
+            "바이트 상한": "maxPreviewBytes = 300 * 1024",
+            "열림 판정": "static func isOpened(drawnDay:",
+            "봉투 폴백 판정": "static func openedPreviewKind(",
+            "프리뷰 읽기": "static func loadPreview(for day:",
+            "프리뷰 저장": "static func savePreview(",
+            "지난 프리뷰 정리": "static func prunePreviews(keeping",
+            "ImageIO 썸네일": "CGImageSourceCreateThumbnailAtIndex",
+            "축소 인코더": "enum WidgetPreviewEncoder",
+            "확대 금지": "guard longest > maxLongSide",
+        }.items():
+            if needle not in source:
+                errors.append(f"WidgetPreviewStore 누락 — {label}")
+        if "UIApplication" in source:
+            errors.append("WidgetPreviewStore.swift 에 UIApplication 이 있습니다 (위젯 익스텐션 안전 아님)")
+
+    excerpt = SHARED_DIR / "WidgetExcerpt.swift"
+    if not excerpt.exists():
+        errors.append("Shared/WidgetExcerpt.swift 가 없습니다 (위젯 문학 발췌)")
+    else:
+        source = excerpt.read_text(encoding="utf-8")
+        for label, needle in {
+            "줄 수": "maxLines = 2",
+            "한 줄 글자 수": "maxCharactersPerLine = 120",
+            "발췌 추출": "static func lines(",
+            "발췌 문자열": "static func snippet(",
+            "말줄임표": 'return head + "…"',
+        }.items():
+            if needle not in source:
+                errors.append(f"WidgetExcerpt 누락 — {label}")
+
+    accessibility = SHARED_DIR / "WidgetAccessibility.swift"
+    if accessibility.exists() and "static func openedLabel(title:" not in accessibility.read_text(encoding="utf-8"):
+        errors.append("WidgetAccessibility 에 열린 상태 라벨(openedLabel)이 없습니다")
+
+    sync = APP_DIR / "WidgetPreviewSync.swift"
+    if not sync.exists():
+        errors.append("DailyMasterpieceApp/WidgetPreviewSync.swift 가 없습니다 (위젯 프리뷰 동기화)")
+    else:
+        source = sync.read_text(encoding="utf-8")
+        for label, needle in {
+            "타임라인 새로 고침": "WidgetCenter.shared.reloadAllTimelines()",
+            "카드 뽑기 훅": "static func markOpened(",
+            "이미지 도착 훅": "static func cacheIfOpened(",
+            "이미 받아 둔 이미지": "ArtworkImageLoader.shared.cachedImage(for:",
+        }.items():
+            if needle not in source:
+                errors.append(f"WidgetPreviewSync 누락 — {label}")
+
+    model = APP_DIR / "DailyArtModel.swift"
+    if model.exists():
+        source = model.read_text(encoding="utf-8")
+        mark_start = source.find("func markDrawn(")
+        if mark_start < 0:
+            errors.append("DailyArtModel.markDrawn 이 없습니다")
+        elif "WidgetPreviewSync.markOpened(" not in source[mark_start:]:
+            errors.append("DailyArtModel.markDrawn 이 위젯 프리뷰 저장(WidgetPreviewSync.markOpened)을 부르지 않습니다")
+
+    image_view = APP_DIR / "ArtworkImageView.swift"
+    if image_view.exists():
+        source = image_view.read_text(encoding="utf-8")
+        for label, needle in {
+            "이미지 도착 알림": "var onLoaded: (UIImage) -> Void",
+            "도착 콜백": "onLoaded(loaded)",
+            "받아 둔 이미지 캐시": "func cachedImage(for entry: ArtworkEntry) -> UIImage?",
+        }.items():
+            if needle not in source:
+                errors.append(f"ArtworkImageView 위젯 프리뷰 배선 누락 — {label}")
+
+    content = APP_DIR / "ContentView.swift"
+    if content.exists() and "WidgetPreviewSync.cacheIfOpened(day: entry.day" not in content.read_text(encoding="utf-8"):
+        errors.append("ContentView 액자가 이미지 도착 시 WidgetPreviewSync.cacheIfOpened 를 부르지 않습니다")
+
+    for name in ("WidgetPreviewStoreTests.swift", "WidgetExcerptTests.swift"):
+        if not (TESTS_DIR / name).exists():
+            errors.append(f"DailyMasterpieceTests/{name} 가 없습니다 (위젯 열린 프리뷰 테스트)")
 
 
 def check_app_screens() -> None:
@@ -1837,6 +1966,7 @@ def main() -> int:
     check_project_yml()
     check_constants()
     check_widget_design()
+    check_opened_widget_preview()
     check_app_screens()
     check_info_sheet()
     check_accessibility()

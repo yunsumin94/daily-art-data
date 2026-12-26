@@ -15,8 +15,10 @@
    없으면 세리프/이탤릭으로 자동 폴백합니다. 용량·라이선스 부담 0.
 4. **손으로 만든 느낌은 결정적(deterministic)으로.** 종이 얼룩·섬유·손그림 선은 `PaperRandom(seed:)` 로
    같은 날 같은 그림이 나오도록 고정합니다.
-5. **위젯은 봉투.** 위젯에는 작품 이미지·제목·작가명을 넣지 않습니다. “한 점이 도착했다”만 알리고,
-   내용은 앱에서 카드를 뽑아 확인합니다.
+5. **위젯은 봉투 — 뽑은 뒤에만 작품을 보여 준다.** 오늘의 카드를 뽑기 전에는 위젯에 작품 이미지·제목·작가명을
+   넣지 않습니다. “한 점이 도착했다”만 알리고, 내용은 앱에서 카드를 뽑아 확인합니다.
+   한 번 뽑은 뒤(`drawnDay == dayKey`)에는 그날 하루 동안 작품을 최소한으로만 보여 줍니다 —
+   그림은 꽉 차게 + 아래에 작게 제목만(미니멀), 문학은 발췌 1~2줄 + 아래에 작게 제목만 (2026-12-26 사용자 선택).
 
 ---
 
@@ -121,8 +123,10 @@
 색조 모드(`HoyTintSpec`)는 크기만 다릅니다: script 9/12/17, 본문 13/15/21, 라벨 6/7/8.
 
 **VoiceOver (2026-12-18)** — 1안은 글자까지 Canvas 로 그려 접근성 요소가 없습니다. `HoyWidgetCard`·
-`HoyTintedCard` 가 `.accessibilityElement(children: .ignore)` + `WidgetAccessibility.label` +
-`.accessibilityHint("탭하면 오늘의 작품을 엽니다") 로 한 요소만 읽힙니다(제목·작가 없이 도착 안내·번호·날짜).
+`HoyTintedCard`·`HoyOpenedCard` 가 `.accessibilityElement(children: .ignore)` + 라벨 +
+`.accessibilityHint("탭하면 오늘의 작품을 엽니다") 로 한 요소만 읽힙니다. 봉투는 `WidgetAccessibility.label`
+(제목·작가 없이 도착 안내·번호·날짜), 열린 상태는 `WidgetAccessibility.openedLabel`
+(`하루 한 점. 회화 「별이 빛나는 밤」.` — 제목·장르만).
 
 ---
 
@@ -242,17 +246,46 @@
 
 | 렌더링 모드 | 구성 | 배경 |
 | --- | --- | --- |
-| `.fullColor` (기본) | `HoyWidgetCard` — 1안 오리지널 그대로(색·Canvas·테이프·글꼴 불변) | `hoyCream` |
+| `.fullColor` (기본) | `HoyFullColorCard` — 봉투면 `HoyWidgetCard` 1안 오리지널 그대로(색·Canvas·테이프·글꼴 불변), 열렸으면 `HoyOpenedCard` 미니멀 프리뷰 | 봉투 `hoyCream` · 열린 문학 `hoyCard` |
 | `.accented` (색조) | `HoyTintedCard` — Canvas 없이 글자·얇은 선 심볼만 | `Color.clear` |
 
 `HoyTintedCard` 규칙:
 
 - 배경·테이프·종이 질감을 그리지 않습니다. 불투명 덩어리로 뭉개지지 않게 하기 위해서입니다.
 - 색을 입혀야 하는 요소(`haru han jeom`, 구분선, 찻잔)는 `.widgetAccentable()`, 나머지는 `.primary`/`.secondary`.
-- 본문은 최대 2줄, `lineLimit(1)`·`minimumScaleFactor(0.6)`.
+- 봉투는 본문 최대 2줄, `lineLimit(1)`·`minimumScaleFactor(0.6)`. **열린 상태**는 도착 문구 대신 작품 제목만 Canvas 없이
+  `lineLimit(2)` + `.truncationMode(.tail)` 로 깔끔하게 보여 줍니다(글자를 억지로 줄이지 않음).
 - Small 은 구분선·찻잔을 생략합니다.
 - iOS 26 의 `.vibrant` 등 앞으로의 모드는 `default` 로 같은 단순 구성에 들어갑니다.
-- iOS 17 에서는 `if #available(iOS 18.0, *)` 로 `HoyWidgetCard` 쪽 코드만 남습니다.
+- iOS 17 에서는 `if #available(iOS 18.0, *)` 로 `HoyFullColorCard` 쪽 코드만 남습니다.
+
+### 6.5 열린 상태 미니멀 프리뷰 (`HoyOpenedCard` — 2026-12-26)
+
+오늘의 카드를 한 번 뽑으면(`drawnDay == dayKey`, `WidgetPreviewStore.isOpened`) 봉투를 걷어 내고 오늘 작품만
+최소한으로 보여 줍니다. 스트라이프·마스킹 테이프·코튼지 테두리·손그림·NO./날짜는 모두 없습니다.
+
+| 항목 | Small | Medium | Large |
+| --- | --- | --- | --- |
+| 제목 크기 (`Typography.serif`) | 12.5 | 14 | 18 |
+| 발췌 크기 / 줄 간격 (`literature`) | 11.5 / 4 | 14 / 5 | 16 / 8 |
+| 발췌 `lineLimit` | 3 | 3 | 5 |
+| 좌우 여백 / 아래 여백 / 위 여백 | 12 / 12 / 14 | 20 / 14 / 18 | 26 / 24 / 28 |
+| 발췌–제목 간격 (`quoteTitleSpacing`) | 5 | 8 | 12 |
+| 하단 그라데이션 높이 (`scrimFraction`) | 0.36 | 0.36 | 0.36 |
+| 그라데이션 끝 어둡기 (`scrimOpacity`) | 0.58 | 0.58 | 0.58 |
+
+- **회화·사진·조각 (`artwork`)** — App Group `Library/Caches/dailyart/widget_previews/{day}.jpg`(앱이 이미 받은 그림을
+  긴 변 900px 이하·JPEG 0.82·300KB 이하로 줄여 저장)을 `scaledToFill` + `clipped` 로 가장자리까지 꽉 채우고,
+  아래쪽 36% 높이의 그라데이션(`Color.clear` → `Color.black.opacity(0.58)`) 위에 흰 제목
+  (`Color.white.opacity(0.94)` · `lineLimit(1)` · `.truncationMode(.tail)` · 은은한 그림자)만 둡니다.
+- **문학 (`literature`)** — 코튼지 한 장(`Palette.hoyCard`) 위에 `WidgetExcerpt.snippet` 으로 꺼낸 `text_excerpt` 앞 1~2줄을
+  가운데 두고(세리프 · `Palette.hoyInk` · 가운데 정렬), 맨 아래에 작게 제목만(`Palette.hoyInkSoft`).
+  발췌가 길면 `lineLimit` + `.truncationMode(.tail)` 로 … 말줄임 — 글자를 줄이지 않아 시의 호흡이 유지됩니다.
+- **봉투 폴백** — 아직 안 뽑음 · 준비 중 · 그림이 아직 캐시되지 않음 · 문학 발췌가 비어 있음 중 하나라도 해당하면
+  `openedPreviewKind` 가 `.sealed` → 봉투(`HoyWidgetCard`)를 그대로 그립니다(빈 화면·깨진 이미지 없음).
+- **자정 리셋** — `drawnDay` 는 날짜 키 하나라 다음 날 KST 00:00 이 지나면 새 `dayKey` 와 어긋나 저절로 봉투로 돌아갑니다.
+- 프리뷰 JPEG 은 흰 바탕(`opaque`) 위에 그려 투명 영역이 검게 나오지 않게 하고, 긴 변이 900px 보다 작은 그림은
+  확대하지 않습니다. 새 날짜를 저장할 때 지난 날짜 `.jpg` 는 지웁니다(하루치만 유지).
 
 정적 검증은 이 분기(환경값·`case .fullColor`·`HoyTintedCard`·`.widgetAccentable()`·`Color.clear`)와
 1안 요소(`drawFabric`·`drawCard`·`drawTape`·`sketch`)의 존재를 함께 검사합니다. 색조 대응이 기본 모드를

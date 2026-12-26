@@ -33,6 +33,12 @@ final class DailyArtModel: ObservableObject {
         favorites = Set(ArtworkStore.favorites())
         drawnDay = ArtworkStore.drawnDay()
         isLoading = false
+        // 앱을 열 때 — 오늘 카드를 이미 뽑아 둔 상태라면(이 기능 이전에 뽑았거나 위젯 타임라인이 오래됐으면)
+        // 프리뷰를 한 번 맞춰 두고 위젯을 새로 그립니다. 그림이 아직 없으면 도착하는 대로 cacheIfOpened 가 잇습니다.
+        if let drawn = drawnDay, drawn == todayKey,
+           let entry = dataset.artworks.first(where: { $0.day == drawn }) {
+            WidgetPreviewSync.markOpened(day: drawn, entry: entry)
+        }
         await refresh()
     }
 
@@ -124,5 +130,9 @@ final class DailyArtModel: ObservableObject {
         guard KST.isValidDayKey(day) else { return }
         ArtworkStore.markDrawn(day)
         drawnDay = ArtworkStore.drawnDay()
+        // 위젯 미니멀 프리뷰(2026-12-26) — 오늘 작품을 열었으니 이미 받아 둔 그림을 App Group 에 저장하고
+        // 위젯 타임라인을 새로 그립니다. 그림이 아직 없으면 도착하는 대로 WidgetPreviewSync.cacheIfOpened 가 이어 갑니다.
+        let entry = dataset.artworks.first { $0.day == day }
+        WidgetPreviewSync.markOpened(day: day, entry: entry)
     }
 }
