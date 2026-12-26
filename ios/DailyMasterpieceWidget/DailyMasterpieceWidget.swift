@@ -12,9 +12,11 @@
 //  아직 오늘의 카드를 뽑지 않았을 때(봉투)는 작품 이미지·제목·작가명을 보여 주지 않습니다(봉투 톤 유지).
 //
 //  열린 상태 미니멀 프리뷰 — 2026-12-26 사용자 선택 '✨ 미니멀 — 작품 사진이 카드 꽉 차게 + 하단에 작게 제목만'
+//    2026-12-26 (2차) — 「보름달」 입체사진이 좌우로 잘려 나간 제보 → 작품은 절대 자르지 않습니다.
 //    · 오늘의 카드를 한 번 뽑으면(`drawnDay == dayKey`) 위젯이 봉투 대신 오늘 작품을 최소한으로 보여 줍니다.
-//    · 회화·사진·조각 — App Group 의 프리뷰 이미지(`WidgetPreviewStore`)가 위젯을 꽉 채우고,
-//      아래쪽 어두운 그라데이션 위에 작게 제목만(한 줄, … 말줄임).
+//    · 회화·사진·조각 — App Group 의 프리뷰 이미지(`WidgetPreviewStore`)를 비율 그대로 `scaledToFit` 으로
+//      위젯 안에 맞춥니다(가로로 긴 작품은 가로가, 세로로 긴 작품은 세로가 fit). 남는 자리는 코튼지
+//      (`Palette.hoyCard`) 바탕이고, 작품 아래 코튼지 위에 작게 제목만(한 줄, … 말줄임 · `Palette.hoyInkSoft`).
 //    · 문학 — 코튼지 한 장에 발췌 앞 1~2줄을 가운데 두고, 아래에 작게 제목만(줄 수를 넘으면 … 말줄임).
 //    · 아직 안 뽑았거나 준비 중이거나 보여 줄 그림·발췌가 없으면 1안 오리지널 봉투(`HoyWidgetCard`) 그대로.
 //    · 다음 날 자정(KST)이 지나면 새 날짜의 작품은 아직 뽑지 않았으므로 저절로 봉투로 돌아갑니다.
@@ -60,8 +62,8 @@ extension DailyArtWidgetEntry {
     /// 봉투 대신 미니멀 프리뷰를 그리는지.
     var showsOpenedPreview: Bool { openedPreviewKind != .sealed }
 
-    /// 열린 문학 프리뷰 — 코튼지 한 장이 위젯 전체를 채웁니다.
-    var openedPaperFill: Bool { openedPreviewKind == .literature }
+    /// 열린 프리뷰(그림·문학 모두) — 코튼지 한 장이 위젯 전체를 채웁니다.
+    var openedPaperFill: Bool { openedPreviewKind != .sealed }
 }
 
 // MARK: - 타임라인 제공자
@@ -219,7 +221,7 @@ struct HoyAdaptiveWidget: View {
         .containerBackground(for: .widget) { containerFill }
     }
 
-    /// 기본 모드는 열린 문학 프리뷰면 코튼지 한 장, 아니면 1안의 크림 바탕 그대로.
+    /// 기본 모드는 열린 프리뷰(그림·문학)면 코튼지 한 장, 아니면 1안의 크림 바탕 그대로.
     /// 색조 모드는 시스템 색이 드러나도록 투명하게 둡니다.
     @ViewBuilder
     private var containerFill: some View {
@@ -496,10 +498,11 @@ struct HoyOpenedSpec {
     var bottomPadding: CGFloat = 14
     var topPadding: CGFloat = 18
     var quoteTitleSpacing: CGFloat = 8
-    /// 아래쪽 어두운 그라데이션 높이 — 위젯 높이의 약 36%.
-    var scrimFraction: CGFloat = 0.36
-    /// 그라데이션 끝(맨 아래)의 어둡기 — 밝은 작품·어두운 작품 모두에서 흰 제목이 읽히게.
-    var scrimOpacity: Double = 0.58
+    /// 그림 둘레의 작은 여백 — 위젯 둥근 모서리와 작품 모서리가 부딪히지 않을 만큼만 두고,
+    /// 그림이 남은 자리를 최대한 차지하게 합니다.
+    var artworkInset: CGFloat = 12
+    /// 그림과 아래 제목 사이의 간격.
+    var artworkTitleSpacing: CGFloat = 7
 
     static func spec(for family: WidgetFamily) -> HoyOpenedSpec {
         switch family {
@@ -513,6 +516,8 @@ struct HoyOpenedSpec {
             spec.bottomPadding = 12
             spec.topPadding = 14
             spec.quoteTitleSpacing = 5
+            spec.artworkInset = 8
+            spec.artworkTitleSpacing = 4
             return spec
 
         case .systemLarge:
@@ -525,6 +530,8 @@ struct HoyOpenedSpec {
             spec.bottomPadding = 24
             spec.topPadding = 28
             spec.quoteTitleSpacing = 12
+            spec.artworkInset = 14
+            spec.artworkTitleSpacing = 10
             return spec
 
         default:
@@ -534,9 +541,10 @@ struct HoyOpenedSpec {
 }
 
 /// 오늘의 카드를 한 번 뽑은 뒤(=`drawnDay == dayKey`)의 위젯 — 봉투 없이 작품만 최소한으로.
-///  · 회화·사진·조각 — 프리뷰 이미지가 가장자리까지 꽉 차게(`scaledToFill` + `clipped`),
-///    아래 36%의 어두운 그라데이션 위에 작게 제목만(한 줄, … 말줄임).
-///    스트라이프·마스킹 테이프·코튼지 테두리 없음.
+///  · 회화·사진·조각 — 프리뷰 이미지를 자르지 않고 비율 그대로 `scaledToFit` 으로 위젯 안에 맞춥니다
+///    (가로로 긴 작품은 가로가, 세로로 긴 작품은 세로가 fit). 남는 자리는 코튼지(`Palette.hoyCard`) 바탕,
+///    작품 아래 그 바탕 위에 작게 제목만(한 줄, … 말줄임 · `Palette.hoyInkSoft`).
+///    스트라이프·마스킹 테이프·손그림·어두운 그라데이션·사진 위 글씨 없음.
 ///  · 문학 — 코튼지 한 장(`Palette.hoyCard`) 에 발췌 1~2줄을 가운데 두고, 아래에 작게 제목만.
 ///    발췌가 길면 `lineLimit` 과 `truncationMode(.tail)` 로 … 말줄임(글자를 줄이지 않음).
 struct HoyOpenedCard: View {
@@ -568,39 +576,33 @@ struct HoyOpenedCard: View {
         WidgetAccessibility.openedLabel(title: entry.title, genre: entry.genre)
     }
 
-    // MARK: 회화·사진·조각 — 꽉 찬 작품 + 하단 제목
+    // MARK: 회화·사진·조각 — 비율 그대로 전체가 보이는 작품 + 아래 제목
 
+    /// 작품은 절대 잘리지 않습니다. 가로로 긴 작품은 가로가 위젯 너비에, 세로로 긴 작품은 세로가
+    /// 남은 높이에 맞도록 `scaledToFit` 으로 비율을 지켜 전체를 보여 줍니다.
+    /// 남는 자리는 문학 카드와 같은 코튼지(`Palette.hoyCard`) 바탕이고, 제목은 사진 위가 아니라
+    /// 작품 아래 코튼지 위에 세리프 `Palette.hoyInkSoft` 로 한 줄만(… 말줄임) 둡니다.
     private func artworkPreview(_ image: UIImage, spec: HoyOpenedSpec) -> some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .bottom) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: proxy.size.width, height: proxy.size.height)
-                    .clipped()
+        VStack(spacing: spec.artworkTitleSpacing) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.horizontal, spec.artworkInset)
+                .padding(.top, spec.artworkInset)
 
-                // 아래쪽 어두운 그라데이션 — 밝은 작품·어두운 작품 모두에서 흰 제목이 읽히게.
-                LinearGradient(
-                    colors: [Color.clear, Color.black.opacity(spec.scrimOpacity)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(width: proxy.size.width, height: proxy.size.height * spec.scrimFraction)
-
-                Text(entry.title)
-                    .font(Typography.serif(spec.titleSize))
-                    .foregroundStyle(Color.white.opacity(0.94))
-                    .shadow(color: Color.black.opacity(0.35), radius: 2, x: 0, y: 1)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.horizontal, spec.horizontalPadding)
-                    .padding(.bottom, spec.bottomPadding)
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
+            Text(entry.title)
+                .font(Typography.serif(spec.titleSize))
+                .foregroundStyle(Palette.hoyInkSoft)
+                .multilineTextAlignment(.center)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.horizontal, spec.horizontalPadding)
+                .padding(.bottom, spec.bottomPadding)
         }
-        .clipped()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Palette.hoyCard)
     }
 
     // MARK: 문학 — 코튼지 한 장 + 발췌 + 하단 제목

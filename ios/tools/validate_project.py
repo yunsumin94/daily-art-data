@@ -968,7 +968,7 @@ def check_widget_design() -> None:
         "프리뷰 이미지 읽기": "WidgetPreviewStore.loadPreview(for:",
         "프리뷰 종류": "WidgetPreviewStore.openedPreviewKind(",
         "봉투 폴백": "if entry.showsOpenedPreview {",
-        "하단 어두운 그라데이션": "Color.black.opacity(spec.scrimOpacity)",
+        "작품 비율 맞춤(fit)": ".scaledToFit()",
         "제목 말줄임": ".truncationMode(.tail)",
     }
     for label, needle in opened_checks.items():
@@ -976,6 +976,24 @@ def check_widget_design() -> None:
             errors.append(f"위젯 열린 프리뷰 누락 — {label}")
     if source.count(".truncationMode(.tail)") < 3:
         errors.append("위젯 열린 프리뷰의 제목·발췌가 … 말줄임(truncationMode(.tail))을 쓰지 않습니다")
+    # 2026-12-26 (2차) — 열린 그림은 절대 잘리지 않습니다. 가로로 긴 작품은 가로가, 세로로 긴 작품은
+    # 세로가 위젯 안에 맞도록 scaledToFit 으로 전체를 보여 주고, 남는 자리는 코튼지(Palette.hoyCard) 바탕,
+    # 제목은 사진 위가 아니라 작품 아래 코튼지 위에 Palette.hoyInkSoft 한 줄입니다.
+    # scaledToFill · 하단 어두운 그라데이션 · 사진 위 흰 글씨는 다시 들어오면 안 됩니다.
+    opened_start = source.find("struct HoyOpenedCard")
+    opened_end = source.find("// MARK: - 1안 카드", opened_start)
+    if opened_start >= 0:
+        opened = source[opened_start:opened_end if opened_end > opened_start else len(source)]
+        if "scaledToFill" in opened:
+            errors.append("위젯 열린 작품 프리뷰가 scaledToFill 로 작품을 잘라 냅니다 — scaledToFit 으로 전체가 보이게 하세요")
+        if "LinearGradient" in opened or "scrimOpacity" in opened or "scrimFraction" in opened:
+            errors.append("위젯 열린 작품 프리뷰에 하단 어두운 그라데이션 오버레이가 남아 있습니다 — 제목은 작품 아래 코튼지 위에 두세요")
+        if "Color.white" in opened:
+            errors.append("위젯 열린 작품 프리뷰 제목이 흰 글씨입니다 — 사진 위가 아니라 작품 아래 Palette.hoyInkSoft 로 두세요")
+        if opened.count("Palette.hoyCard") < 2:
+            errors.append("위젯 열린 프리뷰(그림·문학)가 모두 코튼지(Palette.hoyCard) 바탕을 쓰지 않습니다")
+        if "Palette.hoyInkSoft" not in opened:
+            errors.append("위젯 열린 프리뷰 제목 색(Palette.hoyInkSoft)이 없습니다")
     # 봉투(1안 오리지널 Canvas)는 작품 제목·이미지 없이 예전 그대로입니다.
     sealed_start = source.find("struct HoyWidgetCard")
     sealed_end = source.find("// MARK: - 배치 값", sealed_start)

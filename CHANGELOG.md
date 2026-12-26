@@ -10,6 +10,25 @@
 
 ## [Unreleased] — 다음
 
+### 수정 — 위젯 열린 작품 프리뷰 비율 맞춤(잘림 제거) (2026-12-26, 「보름달」 홈 화면 제보)
+
+오늘의 Large 위젯에 「보름달」(`aic-60126`, 가로로 긴 입체사진)이 `scaledToFill` 로 채워지면서 두 달이 좌우에서 잘리고
+`FULL M` 도 끊겨 보였습니다. 사용자 요청 "이게 가로가 긴 작품음 가로너비가 fit 되게 세로가 긴작품은 세로가 fit되게 몰라?"에 따라
+열린 작품 프리뷰를 **절대 자르지 않고 비율 그대로 맞추는**(`scaledToFit`) 구성으로 바꿨습니다.
+**`daily-art.json`·`daily-art.json.sig` 변경 없음(재서명 없음)**, `.github/workflows/`·`ios/project.yml` 변경 없음.
+1안 봉투(`HoyWidgetCard`)·문학 카드(`WidgetExcerpt` 발췌·… 말줄임)·iOS 18 색조(`HoyTintedCard`)는 그대로입니다.
+
+- **위젯 (`DailyMasterpieceWidget.swift` · `HoyOpenedCard.artworkPreview`)** — `scaledToFill` + `clipped` 를
+  `scaledToFit` 으로 바꿔 가로로 긴 작품은 가로 너비에, 세로로 긴 작품은 남은 높이에 맞춥니다. 남는 자리는 문학 카드와 같은
+  코튼지 한 장(`Palette.hoyCard`, 컨테이너 배경도 `openedPaperFill` 로 `hoyCard`)이고, 그림 둘레에만 작은 여백
+  (`artworkInset` Small 8 · Medium 12 · Large 14)을 둬 둥근 모서리와 부딪히지 않게 합니다. 하단 어두운 그라데이션
+  (`scrimFraction`·`scrimOpacity`)과 사진 위 흰 글씨·그림자는 제거하고, 제목은 그림 아래 코튼지 위에
+  `Palette.hoyInkSoft` 세리프 · `lineLimit(1)` · `.truncationMode(.tail)` 로 둡니다(그림–제목 간격 `artworkTitleSpacing` 4/7/10)
+- **정적 검증 (`ios/tools/validate_project.py`)** — `check_widget_design` 에서 하단 그라데이션 검사를 빼고 `.scaledToFit()` 검사를 추가.
+  `HoyOpenedCard` 구간에 `scaledToFill`·`LinearGradient`/`scrim*`·`Color.white` 가 다시 들어오면 실패하고, 그림·문학이 모두
+  `Palette.hoyCard` 바탕을 쓰는지, 제목 색이 `Palette.hoyInkSoft` 인지 확인합니다
+- **문서** — `DESIGN_SYSTEM.md` §6.5(치수·그림 규칙) · `ARCHITECTURE.md` §3.7 · `ios/README.md` 위젯 절 · `WidgetPreviewStore.swift` 주석 현행화
+
 ### 추가 — 위젯 열린 상태 미니멀 프리뷰 (2026-12-26, 사진 홈 화면 제보 → 선택 카드 `✨ 미니멀`)
 
 오늘의 카드를 뽑은 뒤에도 홈 화면 위젯이 봉투(`A new piece has arrived / 오늘의 사진 한 장이 도착했어요.`)

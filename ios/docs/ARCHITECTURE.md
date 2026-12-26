@@ -209,7 +209,9 @@ daily-art.json.sig ┴─→ RemoteFetcher.fetchAndCache
   `drawnDay == dayKey` 이고 준비 중이 아니며 그 날짜가 오늘(KST)일 때만 참입니다. `HoyFullColorCard` 가
   `entry.showsOpenedPreview` 로 봉투(`HoyWidgetCard`)와 `HoyOpenedCard` 를 가릅니다.
   - 회화·사진·조각 — `WidgetPreviewStore.loadPreview(for:)` 로 App Group 의 `widget_previews/{day}.jpg` 를
-    ImageIO 썸네일(긴 변 900px 이하)로 읽어 가장자리까지 꽉 채우고, 아래 36% 어두운 그라데이션 위에 제목만.
+    ImageIO 썸네일(긴 변 900px 이하)로 읽어 자르지 않고 `scaledToFit` 으로 비율 그대로 맞춥니다(가로로 긴 작품은
+    가로가, 세로로 긴 작품은 세로가 fit). 남는 자리는 코튼지(`Palette.hoyCard`, 컨테이너 배경도 `hoyCard`)이고,
+    작품 아래 코튼지 위에 `Palette.hoyInkSoft` 제목만 한 줄(… 말줄임). 어두운 그라데이션·사진 위 글씨 없음.
   - 문학 — `WidgetExcerpt.snippet(from:)` 으로 `text_excerpt` 앞 1~2줄(빈 줄 건너뜀·줄당 120자 상한 + …)을
     코튼지 위 가운데에 두고 아래에 제목만. 위젯 `Text` 는 `lineLimit` + `.truncationMode(.tail)` 로 말줄임.
   - 그림·발췌가 없으면 `openedPreviewKind` 가 `.sealed` → 봉투로 그대로 되돌아갑니다(빈 화면 없음).
