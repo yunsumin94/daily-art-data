@@ -1507,6 +1507,18 @@ def check_pages() -> None:
             errors.append("APP_STORE.md 에 예전 PRIVACY.md blob URL 이 남아 있습니다")
         if "PD/CC0" in store_source:
             errors.append("APP_STORE.md 에 'PD/CC0'(시즌 2 CC BY 4.0 누락) 문구가 남아 있습니다")
+        # 2026-12-27 — PR #26·#27 열린 위젯 프리뷰: 설명·What's New 한 줄, 스크린샷 6장(① 봉투 · ⑥ 열린 프리뷰), 촬영 순서.
+        for label, needle in {
+            "위젯 열린 프리뷰 설명(§4)": "위젯이 봉투 대신 오늘 작품을",
+            "위젯 열린 프리뷰 What's New": "카드를 뽑으면 봉투 대신 오늘 작품",
+            "스크린샷 6장 구성": "### 7.2 6장 구성",
+            "촬영 순서 ① 봉투(뽑기 전)": "**① 홈 화면 + 위젯(봉투)**",
+            "촬영 순서 ⑥ 열린 프리뷰(뽑은 뒤)": "**⑥ 홈 화면 + 위젯(열린 프리뷰)**",
+        }.items():
+            if needle not in store_source:
+                errors.append(f"APP_STORE.md 누락 — {label}: {needle!r}")
+        if "5장" in store_source:
+            errors.append("APP_STORE.md 에 옛 스크린샷 기준('5장')이 남아 있습니다 (2026-12-27: 6장)")
 
     # 앱 코드 어디에도 예전 blob URL 이 남지 않도록(정보 시트 외 화면 포함).
     for paths in swift_files().values():
@@ -1517,8 +1529,8 @@ def check_pages() -> None:
 
     # 방침 원본(ios/PRIVACY.md)도 같은 주소·같은 네트워크 안내를 유지해야 합니다(2026-12-26).
     markdown = ROOT / "PRIVACY.md"
+    markdown_source = markdown.read_text(encoding="utf-8") if markdown.exists() else ""
     if markdown.exists():
-        markdown_source = markdown.read_text(encoding="utf-8")
         if privacy_url not in markdown_source:
             errors.append("ios/PRIVACY.md 에 GitHub Pages 주소가 없습니다")
         for label, needle in {
@@ -1528,6 +1540,43 @@ def check_pages() -> None:
         }.items():
             if needle not in markdown_source:
                 errors.append(f"ios/PRIVACY.md 누락 — {label}")
+
+    # 2026-12-27 — PR #26·#27 열린 위젯 프리뷰 뒤 지원 FAQ·방침 정정이 되돌아가지 않게.
+    # ① 지원 페이지 FAQ: 카드를 뽑아 작품이 도착해야 오늘 작품 프리뷰로 바뀐다는 안내(옛 문구 금지).
+    flat_index = re.sub(r"\s+", " ", index_source)
+    if "카드를 뽑아 작품이 도착하면" not in flat_index:
+        errors.append("docs/index.html 위젯 FAQ 에 '카드를 뽑아 작품이 도착하면 오늘 작품 프리뷰로 바뀐다'는 안내가 없습니다 (2026-12-27)")
+    if "앱을 한 번 열어 주시면 위젯이 그 내용으로 갱신됩니다" in flat_index:
+        errors.append("docs/index.html 위젯 FAQ 에 옛 문구('앱을 한 번 열어 주시면 위젯이 그 내용으로 갱신됩니다')가 남아 있습니다 (2026-12-27)")
+    # ② 개인정보 처리방침 두 장: 위젯 미니멀 프리뷰 저장 경로·크기·보관 규칙.
+    for label, source in (("docs/privacy.html", privacy_source), ("ios/PRIVACY.md", markdown_source)):
+        if not source:
+            continue
+        for needle_label, needle in {
+            "위젯 프리뷰 저장 경로": "Library/Caches/dailyart/widget_previews/{day}.jpg",
+            "위젯 프리뷰 크기(긴 변 900px)": "긴 변 900px",
+            "위젯 프리뷰 크기(300KB)": "300KB",
+            "위젯 프리뷰 백업 제외": "백업에서 제외",
+            "방침 갱신일 2026-12-27": "2026-12-27",
+        }.items():
+            if needle not in source:
+                errors.append(f"{label} 위젯 프리뷰 저장 안내 누락 — {needle_label}: {needle!r}")
+
+    # ③ 큐레이션 가이드: 시즌 2 이어붙이기 확정 기준(교체·단독 range 금지).
+    guide = ROOT / "docs" / "CURATION_GUIDE.md"
+    if guide.exists():
+        guide_source = guide.read_text(encoding="utf-8")
+        for label, needle in {
+            "시즌 2 이어붙이기 기준": "교체하지 않고 이어붙입니다",
+            "위젯 NO. 31~60": "NO. 31~60",
+            "12/30 주입 일정": "12/30(수)",
+            "Claire-GPT-Agent 검토 체크리스트": "Claire-GPT-Agent 검토 체크리스트",
+            "60점 range 예시": '"start": "2026-12-03", "end": "2027-01-31"',
+        }.items():
+            if needle not in guide_source:
+                errors.append(f"CURATION_GUIDE.md 누락 — {label}: {needle!r}")
+        if '"range": { "start": "2027-01-02"' in guide_source:
+            errors.append("CURATION_GUIDE.md 에 옛 시즌 2 단독 range 예시가 남아 있습니다 (이어붙이기 2026-12-03~2027-01-31)")
 
 
 def check_tree_sitter() -> None:
