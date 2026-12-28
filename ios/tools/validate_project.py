@@ -24,6 +24,7 @@ from __future__ import annotations
 import base64
 import binascii
 import datetime
+import hashlib
 import json
 import pathlib
 import re
@@ -1579,6 +1580,261 @@ def check_pages() -> None:
             errors.append("CURATION_GUIDE.md 에 옛 시즌 2 단독 range 예시가 남아 있습니다 (이어붙이기 2026-12-03~2027-01-31)")
 
 
+# ---------------------------------------------------------------- 시즌 2 확정 라인업·공유마당 파생본·연령 등급 (2026-12-28)
+# 12/28 승인(제안 1 ⓐ 시즌 2 30점 확정 + 공유마당 1,600px 파생본 / 제안 2 ⓑ 연령 등급 문서 정정 + 민감 작품 검토 가드).
+# 2026-12-28 — ① docs/SEASON2_LINEUP.md(확정 30점·권리 확인표·파생본 SHA-256)와 images/gongu/<wrtSn>/full.jpg
+# 5개가 사라지거나 바이트·해상도·해시가 바뀌면 실패 ② 연령 등급 문서(APP_STORE.md §9·README §6·POLICIES §7.2)에서
+# 「민감 작품 목록」·「연령 등급 설문 검토 상태」가 빠지거나 옛 문구가 되살아나면 실패시킵니다.
+# "누드가 있으면 13+ 강제" 같은 등급 단정이 아니라, 검토 상태·근거가 문서에 남아 있는지를 봅니다.
+GONGU_LONG_SIDE_LIMIT = 1600
+GONGU_DERIVED = {
+    # wrtSn: 2026-12-28 생성(긴 변 1,600px·JPEG 품질 82·EXIF 제거) — images/gongu/<wrtSn>/full.jpg
+    "13216448": {
+        "bytes": 509980, "width": 1329, "height": 1600,
+        "sha256": "41f96d6b4c8a6366f09377aad25c25ce459264639029448bd7e5e728702912ed",
+    },
+    "13216263": {
+        "bytes": 522689, "width": 1378, "height": 1600,
+        "sha256": "51e7beee85c2ca71ab27cc9f4d04800e7f1b7b4191944d55da232c994d1a9e9f",
+    },
+    "13364846": {
+        "bytes": 321852, "width": 1600, "height": 929,
+        "sha256": "99c080e3aec9399b6e9940512225127432970a2e7172238adff3db49671b3b64",
+    },
+    "13216329": {
+        "bytes": 496385, "width": 1600, "height": 1384,
+        "sha256": "a0a4d843a2a2d950491f0f7c0193fd4075345dd1611aac7f597cb7ee1733fdfb",
+    },
+    "13363976": {
+        "bytes": 453483, "width": 1600, "height": 1096,
+        "sha256": "a7e3f40a96b1407bfe4d08cfe99d3532de2a7c744338703b5389681eeae09eb4",
+    },
+}
+SEASON1_SENSITIVE_IDS = ("met-204812", "met-191811", "met-208018")
+SEASON2_SENSITIVE_IDS = ("met-436839", "met-204758", "cleveland-1946.354", "cleveland-1942.51")
+# 구 문구가 되살아나면 실패 — "시즌 1 에는 누드·폭력 묘사가 없습니다", "권장 4+", "누드가 나오면 13+ 상향" 단정
+AGE_RATING_BANNED = (
+    "누드·폭력 묘사가 없습니다",
+    "누드 묘사가 없습니다",
+    "시즌 2 이후 누드가 포함된 명작을 넣는다면",
+    "권장: **4+**",
+    "새 체제에서 **4+**",
+    "새 체제(4+/9+/13+/16+/18+)에서 **4+**",
+    "**13+** 로 상향하고",
+)
+
+
+def jpeg_dimensions(data: bytes) -> tuple[int, int] | None:
+    """JPEG SOF 마커에서 (width, height)를 읽습니다 (Pillow 없이 CI 에서도 동작)."""
+    if len(data) < 4 or data[:2] != b"\xff\xd8":
+        return None
+    i = 2
+    n = len(data)
+    while i + 3 < n:
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        marker = data[i + 1]
+        if marker in (0xD8, 0xD9, 0x01) or 0xD0 <= marker <= 0xD7 or marker == 0xFF:
+            i += 2 if marker != 0xFF else 1
+            continue
+        length = int.from_bytes(data[i + 2:i + 4], "big")
+        if length < 2:
+            return None
+        if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+            if i + 9 > n:
+                return None
+            height = int.from_bytes(data[i + 5:i + 7], "big")
+            width = int.from_bytes(data[i + 7:i + 9], "big")
+            return width, height
+        i += 2 + length
+    return None
+
+
+def jpeg_has_exif(data: bytes) -> bool:
+    """APP1 Exif 세그먼트가 있는지 (파생본은 EXIF 를 모두 제거해야 합니다)."""
+    return b"Exif\x00\x00" in data[:4096]
+
+
+def check_season2_lineup_and_gongu_assets() -> None:
+    """2026-12-28 — 시즌 2 확정 라인업 문서와 공유마당 5점 1,600px 파생본.
+
+    · `docs/SEASON2_LINEUP.md` — 30칸(2027-01-02~01-31)·배분(회화 13·조각 7·사진 7·문학 3)·한국 14점·
+      소장처(The Met 9·Cleveland 13·공유마당 5·위키문헌 3)·공유마당 5점 원본 URL·이용 조건·표기 문구·파생본 SHA-256
+    · `images/gongu/<wrtSn>/full.jpg` — JPEG · 긴 변 1,600px 이하 · EXIF 없음 · 바이트/해상도/SHA-256 이 기록과 일치
+    · `docs/CURATION_GUIDE.md` — Met API 함정(구 search 410 폐기 · v1.1 검색 필터 불일치 · 개별 `objects/{id}`
+      응답의 `isPublicDomain` 재확인)과 공유마당 경로 규칙 `images/gongu/<wrtSn>/full.jpg`
+    """
+    doc = ROOT / "docs" / "SEASON2_LINEUP.md"
+    if not doc.exists():
+        errors.append("docs/SEASON2_LINEUP.md 가 없습니다 (시즌 2 확정 라인업·권리 확인표)")
+        return
+    text = doc.read_text(encoding="utf-8")
+    for label, needle in {
+        "확정일": "2026-12-28",
+        "배분 회화 13": "회화 13",
+        "배분 조각 7": "조각 7",
+        "배분 사진 7": "사진 7",
+        "배분 문학 3": "문학 3",
+        "한국 14점": "한국 14점",
+        "The Met 9": "The Met 9",
+        "Cleveland 13": "Cleveland Museum of Art 13",
+        "공유마당 5": "공유마당 5",
+        "위키문헌 3": "한국어 위키문헌 3",
+        "40자리 커밋 SHA 경로 규칙": "/yunsumin94/daily-art-data/<머지 커밋 40자리 SHA>/images/gongu/<wrtSn>/full.jpg",
+        "사료 — 김시 생몰": "1524~1593",
+        "사료 — 김시 관지": "萬曆甲申",
+        "CC BY 4.0 요건": "creativecommons.org/licenses/by/4.0",
+    }.items():
+        if needle not in text:
+            errors.append(f"SEASON2_LINEUP.md 누락 — {label}: {needle!r}")
+
+    # 30칸 표의 NO.·날짜 행(NO. 31 = 2027-01-02 … NO. 60 = 2027-01-31)이 하나씩 있어야 합니다.
+    for offset in range(30):
+        slot_no = 31 + offset
+        day_key = f"2027-01-{2 + offset:02d}"
+        if f"| {slot_no} | {day_key} |" not in text:
+            errors.append(f"SEASON2_LINEUP.md 라인업 표에 NO. {slot_no} · {day_key} 행이 없습니다")
+
+    season1_ids: set[str] = set()
+    dataset_path = SHARED_DIR / "daily-art.json"
+    if dataset_path.exists():
+        try:
+            dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
+            season1_ids = {item.get("artwork_id") for item in dataset.get("artworks") or []}
+        except json.JSONDecodeError:
+            pass
+
+    for wrt_sn, expected in GONGU_DERIVED.items():
+        path = ROOT.parent / "images" / "gongu" / wrt_sn / "full.jpg"
+        rel = path.relative_to(ROOT.parent)
+        if not path.exists():
+            errors.append(f"{rel} 가 없습니다 (공유마당 wrtSn={wrt_sn} 1,600px 파생본)")
+            continue
+        data = path.read_bytes()
+        dims = jpeg_dimensions(data)
+        if dims is None:
+            errors.append(f"{rel} 가 JPEG 가 아닙니다")
+            continue
+        width, height = dims
+        if max(width, height) > GONGU_LONG_SIDE_LIMIT:
+            errors.append(f"{rel} 긴 변 {max(width, height)}px — 1,600px 이하로 줄여야 합니다")
+        if (width, height) != (expected["width"], expected["height"]):
+            errors.append(f"{rel} 해상도 {width}×{height} 가 기록({expected['width']}×{expected['height']})과 다릅니다")
+        if len(data) != expected["bytes"]:
+            errors.append(f"{rel} 바이트 {len(data):,} 가 기록({expected['bytes']:,})과 다릅니다")
+        digest = hashlib.sha256(data).hexdigest()
+        if digest != expected["sha256"]:
+            errors.append(f"{rel} SHA-256 이 기록과 다릅니다: {digest}")
+        if jpeg_has_exif(data):
+            errors.append(f"{rel} 에 EXIF(APP1)가 남아 있습니다")
+        for needle, label in (
+            (f"images/gongu/{wrt_sn}/full.jpg", "파생 경로"),
+            (expected["sha256"], "파생본 SHA-256"),
+            (f"{expected['bytes']:,}", "파생본 바이트"),
+            (f"wrtFileImageView.do?wrtSn={wrt_sn}", "원본 URL"),
+            (f"wrt/view.do?wrtSn={wrt_sn}", "등록물 페이지"),
+        ):
+            if needle not in text:
+                errors.append(f"SEASON2_LINEUP.md 누락 — wrtSn={wrt_sn} {label}: {needle!r}")
+        if f"gongu-{wrt_sn}" in season1_ids:
+            errors.append(f"시즌 2 artwork_id `gongu-{wrt_sn}` 가 시즌 1 데이터에 이미 있습니다")
+
+    for license_mark in ("CC BY 4.0", "자유이용 만료"):
+        if license_mark not in text:
+            errors.append(f"SEASON2_LINEUP.md 에 이용 조건 표기 누락: {license_mark!r}")
+
+    for sensitive_id in SEASON2_SENSITIVE_IDS:
+        if sensitive_id not in text:
+            errors.append(f"SEASON2_LINEUP.md 라인업에 민감 작품 {sensitive_id} 가 없습니다")
+
+    guide = ROOT / "docs" / "CURATION_GUIDE.md"
+    if guide.exists():
+        guide_source = guide.read_text(encoding="utf-8")
+        for label, needle in {
+            "Met 구 검색 410 폐기": "/public/collection/v1/search",
+            "410 표기": "410",
+            "v1.1 검색": "/public/collection/v1.1/search",
+            "검색 필터 불일치": "isPublicDomain=false",
+            "개별 objects/{id} 재확인": "개별 `objects/{id}`",
+            "공유마당 경로 규칙": "images/gongu/<wrtSn>/full.jpg",
+            "SEASON2_LINEUP 링크": "SEASON2_LINEUP.md",
+        }.items():
+            if needle not in guide_source:
+                errors.append(f"CURATION_GUIDE.md 누락 — {label}: {needle!r}")
+
+
+def check_age_rating_review_guard() -> None:
+    """2026-12-28 — 연령 등급 문서 정정·민감 작품 검토 가드 (12/28 제안 2 ⓑ).
+
+    "누드가 있으면 13+ 강제" 같은 등급 단정이 아니라, 실물 기준 「민감 작품 목록」과 「연령 등급 설문 검토
+    상태」가 문서에서 빠지거나 옛 문구가 되살아나면 실패시킵니다. 등급은 App Store Connect 현행 설문 결과로
+    정한다는 원칙과, 시즌 1 민감 작품이 실제 데이터에 있는지(문서 ↔ 데이터 대조)를 함께 봅니다.
+    """
+    app_store = ROOT / "APP_STORE.md"
+    readme = ROOT / "README.md"
+    policies = ROOT / "docs" / "POLICIES_AND_SECURITY.md"
+    for path in (app_store, readme, policies):
+        if not path.exists():
+            errors.append(f"{path.relative_to(ROOT)} 가 없습니다 (연령 등급 문서)")
+            return
+
+    app_source = app_store.read_text(encoding="utf-8")
+    start = app_source.find("## 9. 연령 등급")
+    end = app_source.find("## 10.", start) if start >= 0 else -1
+    if start < 0 or end < 0:
+        errors.append("APP_STORE.md 에 연령 등급 절(## 9.)이 없습니다")
+    else:
+        section = app_source[start:end]
+        for label, needle in {
+            "민감 작품 목록": "민감 작품 목록",
+            "연령 등급 설문 검토 상태": "연령 등급 설문 검토 상태",
+            "현행 연령 등급 설문 원칙": "현행 연령 등급 설문",
+            "단정 금지 원칙": "단정은 불가",
+            "등급 미정 표기": "**등급: 미정",
+            "보수적 교체 후보 메모": "cleveland-1959.42",
+        }.items():
+            if needle not in section:
+                errors.append(f"APP_STORE.md §9 연령 등급 누락 — {label}: {needle!r}")
+        for artwork_id in SEASON1_SENSITIVE_IDS + SEASON2_SENSITIVE_IDS:
+            if f"`{artwork_id}`" not in section:
+                errors.append(f"APP_STORE.md §9 민감 작품 목록에 `{artwork_id}` 가 없습니다")
+
+        dataset_path = SHARED_DIR / "daily-art.json"
+        if dataset_path.exists():
+            try:
+                dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                dataset = {}
+            ids = {item.get("artwork_id") for item in dataset.get("artworks") or []}
+            for artwork_id in SEASON1_SENSITIVE_IDS:
+                if artwork_id not in ids:
+                    errors.append(
+                        f"daily-art.json 에 시즌 1 민감 작품 {artwork_id} 가 없는데 APP_STORE.md §9 가 나열합니다"
+                    )
+
+    for path, markers in (
+        (readme, (
+            "민감 작품 목록", "연령 등급 설문 검토 상태", "APP_STORE.md` §9",
+            "현행 연령 등급 설문", "단정은 하지 않는다",
+        )),
+        (policies, (
+            "민감 작품 목록", "연령 등급 설문 검토 상태", "APP_STORE.md` §9",
+            "현행 연령 등급 설문", "단정을 하지 않고",
+        )),
+    ):
+        source = path.read_text(encoding="utf-8")
+        for needle in markers:
+            if needle not in source:
+                errors.append(f"{path.relative_to(ROOT)} 연령 등급 정정 누락 — {needle!r}")
+
+    for path in (app_store, readme, policies):
+        source = path.read_text(encoding="utf-8")
+        for banned in AGE_RATING_BANNED:
+            if banned in source:
+                errors.append(f"{path.relative_to(ROOT)}: 연령 등급 옛 문구가 남아 있습니다 — {banned!r}")
+
+
 def check_tree_sitter() -> None:
     """가능하면 실제 Swift 문법 트리로 파싱해 ERROR 노드가 없는지 확인합니다."""
     try:
@@ -2040,6 +2296,8 @@ def main() -> int:
     check_sharing_and_widget_voiceover()
     check_nonlit_share_and_past_room_paging()
     check_pages()
+    check_season2_lineup_and_gongu_assets()
+    check_age_rating_review_guard()
     check_app_icon()
     check_privacy_manifests()
     check_tree_sitter()

@@ -24,12 +24,18 @@
 | 8 | 세 파일을 한 커밋으로 | `daily-art.json`·`ios/Shared/daily-art.json`·`daily-art.json.sig` |
 | 9 | 푸시 후 앱에서 확인 | 오늘 작품·지난 전시실·위젯 정상 |
 
-### 0.1 시즌 2(2027-01-02 ~ 01-31) — 이어붙이기 확정 (2026-12-27)
+### 0.1 시즌 2(2027-01-02 ~ 01-31) — 이어붙이기 확정 (2026-12-27) · 라인업 확정 (2026-12-28)
 
 시즌 2 는 새 시즌 30점으로 **교체하지 않고 이어붙입니다.** 기존 시즌 1 30점(`2026-12-03 ~ 2027-01-01`)은
 한 글자도 바꾸지 않고 그대로 두고, 뒤에 `2027-01-02 ~ 2027-01-31` 30점을 추가해 **총 60점**으로 만듭니다.
 `range` 는 `2026-12-03 ~ 2027-01-31` 하나로 이어지고, 위젯 `NO.` 는 **NO. 31~60 이어가기**(목록 인덱스 + 1 그대로)이며
 시즌마다 `NO. 01` 로 리셋하지 않습니다. **위젯 코드 변경은 0** 입니다.
+
+**확정 라인업 (2026-12-28 승인 ⓐ — 초안 30점 그대로)** — 배분 **회화 13 · 조각 7 · 사진 7 · 문학 3 = 30**,
+**한국 14점(47%)**. 소장처·출처(30점) **The Met 9 · Cleveland Museum of Art 13 · 공유마당 5 · 한국어 위키문헌 3**
+(서양 16점 = The Met 7 · Cleveland 9 / 한국 14점 = The Met 2 · Cleveland 4 · 공유마당 5 · 위키문헌 3).
+30점 표·작품별 권리 확인표·공유마당 5점 1,600px 파생본(경로·바이트·해상도·SHA-256·출처 표기 문구)은
+[`SEASON2_LINEUP.md`](SEASON2_LINEUP.md) 가 확정본입니다.
 
 이미 이어붙이기 전제로 머지된 것: 내 서랍 상한 제거(12/16) · 지난 전시실 `이전 30점 더 보기`(12/19) · 마지막 날 푸터
 중립화(12/23) · 날짜 연속·오름차순·`range` 일치 검증(12/25, `validate_project.py` + `DatasetValidator`). 60점 시뮬레이션
@@ -38,7 +44,7 @@
 | 날짜 | 할 일 | 끝나는 기준 |
 | --- | --- | --- |
 | 12/27(일) | 시즌 2 30점 배분 확정 — 장르·시대·소장처 분산, 12/11 확정 한국 5점 포함 | 30점 후보 목록 |
-| 12/28(월) | 후보 수집 · 권리 확인표 · 공유마당 1,600px 파생본 준비 → ① 이미지 파일 먼저 커밋·push | 권리 확인표, 40자리 커밋 SHA 확보 |
+| 12/28(월) | ✅ 완료 — 30점 라인업 확정 · 권리 확인표([`SEASON2_LINEUP.md`](SEASON2_LINEUP.md)) · 공유마당 5점 1,600px 파생본 `images/gongu/<wrtSn>/full.jpg` 커밋 → 40자리 커밋 SHA 확보 | 권리 확인표, 40자리 커밋 SHA 확보 |
 | 12/29(화) | 스토리 작성 · 1차 사료 대조 · `source.verified_at` 기록 | 스토리 30점 검토 완료 |
 | 12/30(수) | ② 40자리 SHA 이미지 URL 로 60점 주입 · `generated_at` 상향 · 번들 사본 · 재서명 · fixture 복사 · `validate_project.py` · PR | PR 생성 · CI 통과 |
 | 12/31(목) | squash merge · `main` CI · Pages · 원격 raw JSON/sig 확인 · 08:30 재설치 실기 | `main` 반영 · 실기 OK |
@@ -160,7 +166,7 @@
 
 | 출처 | 라이선스 | 확인 방법 | 이미지 호스트 |
 | --- | --- | --- | --- |
-| The Metropolitan Museum of Art | Open Access CC0 1.0 | `collectionapi.metmuseum.org/public/collection/v1/objects/{id}` 의 `isPublicDomain` 이 `true` | `images.metmuseum.org`, `images2.metmuseum.org`(리다이렉트 도착지 — 둘 다 `/CRDImages/` 경로만) ✅ |
+| The Metropolitan Museum of Art | Open Access CC0 1.0 | **개별 `collectionapi.metmuseum.org/public/collection/v1/objects/{id}` 응답의 `isPublicDomain` 이 `true` 인지 재확인 필수** — 검색 API 결과의 필터는 믿지 않습니다(아래 Met API 함정) | `images.metmuseum.org`, `images2.metmuseum.org`(리다이렉트 도착지 — 둘 다 `/CRDImages/` 경로만) ✅ |
 | Art Institute of Chicago | Public domain 이미지 | `api.artic.edu/api/v1/artworks/{id}` 의 `artwork.is_public_domain`·`image_id` | `www.artic.edu` ✅ |
 | Wikimedia Commons | 파일별 (PD·CC0·CC BY-SA 등) | 파일 페이지의 Licensing 절 | `commons.wikimedia.org`, `upload.wikimedia.org`, `thumb.wikimedia.org`(축소판 — `/wikipedia/commons/thumb/` 경로만) ✅ |
 | Wikisource | 원문 PD (저본·판본 확인) | 문서의 라이선스 틀(예: `{{PD-old-70}}`) | (텍스트만) |
@@ -185,9 +191,21 @@
 > 앱은 두 호스트를 모두 허용목록에 두되 `/CRDImages/` 경로 아래만 받습니다(`metImagePathPrefix`).
 > 데이터셋 URL 은 `images.metmuseum.org` 그대로 두어도 되고(리다이렉트 홉 검사를 유지), 정규화하려면 별도로 합니다.
 >
+> **Met Collection API 함정 (2026-12-28 실측) — 검색 결과의 `isPublicDomain` 필터를 믿지 말고 개별 `objects/{id}` 응답을 재확인합니다.**
+> · 구 검색 API `/public/collection/v1/search` 는 **2026-10-01 폐기(HTTP 410 retired)** 입니다. 살아 있는 검색은
+>   `/public/collection/v1.1/search`(offset·limit)뿐입니다.
+> · v1.1 검색에 `isPublicDomain=true` 필터를 걸어도 **개별 조회에서는 `isPublicDomain=false`** 인 항목이 섞입니다
+>   (2026-12-28 실측 6건 중 3건: Bentley 「Snow Crystal」 286768 · Stieglitz 「Winter – Fifth Avenue」 270042 ·
+>   Steichen 「Balzac, the Open Sky — 11 P.M.」 267841).
+> · 그래서 후보 ID 는 **반드시 개별 `GET https://collectionapi.metmuseum.org/public/collection/v1/objects/{id}` 응답의
+>   `isPublicDomain == true` 로 재확인**하고, 이미지 GET 200 과 함께 응답·확인 시점을 `source.verification` 에 남깁니다.
+>   개별 조회에서 `false` 면 그 작품은 보류합니다. (`validate_project.py` `check_dataset` 은 주소 형식·ID 일치만 보고
+>   네트워크 200·`isPublicDomain` 은 보장하지 않으므로 이 재확인은 수집 단계에서 해야 합니다.)
+>
 > **공유마당·국립중앙박물관 자료**는 원본 호스트(`gongu.copyright.or.kr` 등) 대신 긴 변 1,600px
 > 리사이즈본을 저장소(`yunsumin94/daily-art-data`)에 올려 `raw.githubusercontent.com` 으로 받습니다
-> (2026-12-11 확정). 앱은 `raw.githubusercontent.com` 중에서도 이 저장소 경로
+> (2026-12-11 확정 · 경로 규칙 `images/gongu/<wrtSn>/full.jpg`, 2026-12-28 파생본 5점 — 자세한 규칙·바이트·해상도·SHA-256 은
+> [`SEASON2_LINEUP.md`](SEASON2_LINEUP.md) §3). 앱은 `raw.githubusercontent.com` 중에서도 이 저장소 경로
 > (`/yunsumin94/daily-art-data/`) 아래만 이미지로 받고, URL 은
 > `https://raw.githubusercontent.com/yunsumin94/daily-art-data/<40자리 커밋 SHA>/images/…` 처럼
 > **커밋 SHA 로 고정**합니다. `/main/` 같은 브랜치 경로는 파일이 나중에 바뀌면 이미 서명된 과거

@@ -200,7 +200,9 @@ JSON 1바이트 변조, 빈 JSON, 서명 1바이트 변조, 잘린 서명(63 B),
 ### 4.3 시즌 큐레이션 시 남길 표 (App Store 심사 대비)
 
 작품마다: 작가 · 작품명 · 소장처 · 출처 URL · 라이선스 유형(PD · CC0 · CC BY 4.0 · 공공누리 제1~4유형) · 확인일 · 근거 링크.
-`ios/README.md` §5 의 2번 항목과 같은 표입니다.
+`ios/README.md` §5 의 2번 항목과 같은 표입니다. 시즌 2 확정 라인업·권리 확인표는 `ios/docs/SEASON2_LINEUP.md`,
+민감 작품 목록과 연령 등급 설문 검토 상태는 `ios/APP_STORE.md` §9 에 있습니다(2026-12-28 — 예술 누드는 곧바로 13+라는
+단정을 하지 않고 App Store Connect 현행 연령 등급 설문 결과로 등급을 정합니다).
 
 ### 4.4 오류·권리 요청 처리
 
@@ -287,7 +289,7 @@ git diff --cached                        # 비밀값·로컬 경로가 섞이지
 | AppIcon | 1024×1024, 알파 없는 RGB (`Assets.xcassets/AppIcon.appiconset`) |
 | PrivacyInfo | 앱·위젯 두 타깃 |
 | 필수 URL | 지원(루트 Pages) · 개인정보 처리방침(`/privacy.html`) — GitHub Pages `main` / `/docs` |
-| 연령 등급 | 새 체제에서 **4+** (무거운 주제를 ‘공포’로 답하면 9+) |
+| 연령 등급 | **미정** — App Store Connect 현행 연령 등급 설문 결과로 정한다. 민감 작품 목록·연령 등급 설문 검토 상태는 `ios/APP_STORE.md` §9 (2026-12-28 정정) |
 | 심사 메모 | 계정 없음, 07:30 알림은 선택, 원격 JSON·일부 이미지는 공개 GitHub 저장소, 작품은 PD · CC0 · CC BY 4.0 · 공공누리 제1유형 |
 | 제출물 | 스크린샷 6.9형 6장(+6.5형 보조), 부제·설명·키워드 — `ios/APP_STORE.md` |
 
