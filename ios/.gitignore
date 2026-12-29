@@ -18,3 +18,7 @@ Config/*.entitlements
 .keys/
 *.key
 *.pem
+
+# 파이썬 캐시 (ios/tools 단위 테스트 실행 시 생성)
+__pycache__/
+*.pyc
