@@ -10,6 +10,17 @@
 
 ## [Unreleased] — 다음
 
+### 추가 — 시즌 2 60점 주입·재서명 + 「절정」·모란 표기 정리 + 재설치 옛 캐시 함정 방지 (2026-12-30)
+
+2026-12-30 데일리 디벨롭 승인(`[둘 다 진행]` — 제안 1 ⓐ 60점 주입 + 문학 표기 정리 / 제안 2 ⓐ `.unchanged` 옛 캐시 보정 1줄 + 테스트) 반영.
+
+- **시즌 2 60점 주입·재서명** — `daily-art.json` · `ios/Shared/daily-art.json`(동일 바이트) · `daily-art.json.sig` · `ios/DailyMasterpieceTests/Fixtures/daily-art.json.sig`(동일 바이트). **60점**(NO.1~60, `2026-12-03 ~ 2027-01-31`), **288,319 B**, SHA-256 `41fb1664…a8156b`, `.sig` 89 B `6d62c4ae…717121`, `generated_at` `2026-12-30T08:50:00+09:00`(이전 `2026-12-25T21:05:00+09:00` 의 상향). 시즌 1 30점은 정규화 SHA-256 앵커 `bb0eea24…d735`·레코드별 해시·날짜 연속·변이 자기 검사로 무변경 확인. `build_season2.py` 드라이런에서 sign→verify→fixture→`validate_project.py` 통과·서명 전후 바이트 불변·공유마당 40자리 SHA URL·이미지 81/81·API 22/22 재확인
+- **「절정」(NO.59) 표기 정리** — `extras.source_edition` 의 《문장》 1940년 1월호·《육사시집》(1946) 병기를 **`한국어 위키문헌 전사(스캔 판본 없음)`** 로 정리(판본 둘을 단일 판본처럼 적지 않음). 발표 연도 단정을 풀고 **자료 간 차이(위키문헌 표제 1939 · 백과 메타데이터 1940년 1월)** 를 `date_display`·`story.facts`·`story.body`·`extras.text_note`·`source.verification` 에 병기, `date_start` 1939 · `date_end` 1940. **《문장》 1940년 1월호·1946년 《육사시집》 원문 미대조(판본·쪽수 미확인)** 를 `source.verification` 에 명시
+- **`ios/docs/SEASON2_LINEUP.md`** — NO.60 모란 행 `(1934년 《문학》 발표 · 1935년 《영랑시집》 PDF p.53–54)` 로 정정 · NO.59 절정 행도 자료 간 연도 차이 표기로 통일. §2.1 문학 3점 메모의 `본문·행 구성은 12/29 사료 대조합니다` 를 완료형으로 바꾸고 「절정」 미대조 범위·모란 영인 PDF p.53–54 전사를 명시
+- **재설치 옛 캐시 함정 방지 (`RemoteFetcher.swift`·`ArtworkStore.swift`·`DailyArtModel.swift`)** — 새 번들(60점, 12-30) + 옛 App Group 캐시(30점, 12-25)면 기준선 `max(캐시, 번들)` = 번들 → `freshness` 가 `.unchanged` → `saveCache` 생략으로 위젯이 옛 캐시를 계속 읽던 문제. ① `ArtworkStore.GeneratedAtBaseline` 에 캐시 세대 `cache: Date?` 추가 ② `DatasetValidator.shouldRefreshCache(candidate:cached:)` — 캐시 세대가 후보보다 과거면(또는 캐시 시각을 못 읽으면) true, 같거나 새 세대면 false ③ `RemoteFetcher.refreshStaleCache(candidate:cached:save:)` — **캐시 저장에 성공했을 때만** `detail = "cache_refreshed"`(실패·비대상은 nil → 다음 실행에서 재시도) ④ `.unchanged` 분기에서 이 헬퍼로 `saveCache` ⑤ `DailyArtModel.refresh()` 가 `cache_refreshed` 일 때만 `WidgetPreviewSync.reloadWidgets()`(`WidgetCenter.shared.reloadAllTimelines()`)로 위젯 타임라인을 새로 그침. 기존 `freshness` 단위 동작(`testSameTimestampWithCacheIsUnchanged`) 은 그대로
+- **테스트** — `CacheGenerationRefreshTests.swift` 신규 10건: 번들 12-30/캐시 12-25/원격 12-30 → 캐시 교체, 동일 세대 재저장 안 함, 롤백은 저장 방향으로 판단 안 함, 캐시 없음·손상 캐시, 저장 실패 시 최신으로 간주 안 함, 60점 번들(12/03~01/31·NO.31 `2027-01-02`). `ArtworkShareTextTests` 의 호쿠사이 공유문 `NO. 17 — 30` 하드코딩을 번들 전체 점수 기반(`numberLine`)으로 정정
+- **문서** — `ios/README.md` 번들 폴백 바이트 151,540 → **288,319 bytes**(60점)·테스트 파일 12개·오프라인 폴백 체크리스트의 번들 60점 표기
+
 ### 추가 — 시즌 1 30점 무변경 가드·시즌 2 빌더·드라이런 + 시즌 2 30점 스토리 작업 사본 (2026-12-29)
 
 2026-12-29 데일리 디벨롭 승인(제안 1 ⓐ — 시즌 2 30점 스토리 작성·1차 사료 대조 / 제안 2 ⓐ — 시즌 1 무변경 가드 + `build_season2` 드라이런) 반영.

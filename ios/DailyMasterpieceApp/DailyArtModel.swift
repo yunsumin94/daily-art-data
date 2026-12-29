@@ -55,6 +55,11 @@ final class DailyArtModel: ObservableObject {
             if let remote = result.dataset, !remote.artworks.isEmpty {
                 dataset = remote
             }
+            // `.unchanged` 중 옛 캐시를 새 세대로 교체한 순간 — 위젯이 새 캐시(60점)를 바로 읽도록
+            // 타임라인을 새로 그립니다. (2026-12-30 — 재설치 뒤 옛 캐시 함정)
+            if result.detail == RemoteFetcher.cacheRefreshedDetail {
+                WidgetPreviewSync.reloadWidgets()
+            }
             remoteFailed = false
             lastSyncedAt = Date()
         case .skipped:
