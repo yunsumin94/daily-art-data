@@ -16,7 +16,7 @@ ios/
 │   ├── WidgetAccessibility.swift    위젯 VoiceOver 라벨·힌트 순수 함수 (봉투 톤 + 열린 상태 제목·장르)
 │   ├── WidgetPreviewStore.swift     위젯 미니멀 프리뷰 — 열림 판정·App Group widget_previews/{day}.jpg 저장·축소·정리
 │   ├── WidgetExcerpt.swift          위젯 문학 발췌 앞 1~2줄 추출(줄마다 120자 상한 + …)
-│   └── daily-art.json               번들 폴백 (시즌 1 30점, 148,927 bytes)
+│   └── daily-art.json               번들 폴백 (시즌 1 30점, 151,540 bytes)
 ├── DailyMasterpieceApp/
 │   ├── DailyMasterpieceApp.swift    @main · 딥링크(dailyart://) · 07:30 알림 예약
 │   ├── NotificationPermission.swift 알림 권한 실제 상태(authorizationStatus) · 요청 · 설정 이동
@@ -48,6 +48,9 @@ ios/
 │   └── Fixtures/daily-art.json.sig  루트 서명 파일의 사본(앱 공개키로 실제 검증)
 ├── tools/
 │   ├── validate_project.py          Linux 정적 검증(괄호·타깃 경계·JSON·YAML·카피·아이콘·서명·테스트)
+│   ├── season1_guard.py             시즌 1 30점 무변경 가드(정규화 SHA-256 앵커·레코드별 해시·핵심 필드·날짜·변이 검사)
+│   ├── build_season2.py             시즌 2 60점 후보 빌드·검증·드라이런(sign→verify→fixture→validate, 라이브 무변경)
+│   ├── test_season2_guard.py        위 가드·빌더 단위 테스트 (python3 -m unittest discover -s ios/tools -p "test_*.py")
 │   ├── ci_destination.py            CI 용 시뮬레이터 자동 선택(가용 iPhone 을 UDID 로)
 │   ├── sign_dataset.py              daily-art.json.sig 생성·검증 (오프라인, Ed25519)
 │   └── make_appicon.py              AppIcon 1024 PNG 생성기 (Pillow + numpy)
@@ -295,7 +298,10 @@ dailyart://today
 
 ```bash
 python3 ios/tools/validate_project.py   # 저장소 루트에서 (또는 ios/ 안에서 python3 tools/validate_project.py)
+python3 -m unittest discover -s ios/tools -p "test_*.py"   # 시즌 1 보존 가드·시즌 2 빌더 단위 테스트 (14건)
 ```
+
+`validate_project.py` 는 매 실행마다 `season1_guard.py` 의 **시즌 1 30점 무변경 가드**를 함께 돕니다 — 정규화 직렬화(UTF-8 · `sort_keys=True` · `separators=(',', ':')` · `ensure_ascii=False`) 규칙으로 시즌 1 30점 배열 전체 SHA-256 (`bb0eea24…d735`)과 레코드별 해시 30개·핵심 필드·NO.1~30 날짜 연속·`range.start` 를 앵커와 대조하고, 제목 1글자 변형 같은 변이 자기 검사를 매번 확인합니다(시즌 2 이어붙이기 60점에서도 `artworks[:30]` 접두만 검사).
 
 검사 항목: Swift 21개 파일(앱·위젯·공용) + 테스트 11개 파일의 괄호 균형(문자열 보간 인식 렉서)·tree-sitter 문법 트리 · import 위치 · 타깃 경계(공용/위젯이 앱 전용 타입·`UNUserNotificationCenter`·원격 fetch 를 쓰지 않는지) · `@main` 개수 · `daily-art.json` 스키마/중복 날짜·`day` 엄격 오름차순·하루씩 연속(빈 날 없음)·`range` 일치 · **P2 서명**(`daily-art.json.sig` 를 앱 공개키로 실제 검증, 루트/번들 바이트 일치, Swift 의 `Curve25519` 검증·롤백 방어 배선, 저장소 내 개인키·PEM·`*.key` 0건) · `project.yml` YAML·App Group·URL Scheme · 확정 카피/팔레트 상수 · 위젯 구성요소 · 화면 구성요소(오늘의 카드 스택·한 장 뽑기) · **정보 · 출처 원칙 시트**(필수 문구·이슈/개인정보 링크·전화번호/이메일 0건·ContentView 진입점) · **위젯 색조 모드**(`widgetRenderingMode` 분기·1안 요소 보존) · **`docs/` GitHub Pages 2장**(지원·개인정보 페이지의 이메일·이슈·Pages URL·전화번호 0건, `APP_STORE.md`·`InfoSheetView`·`PRIVACY.md` 의 URL 일관성, 위젯 FAQ 카드 뽑기 안내·방침의 위젯 프리뷰 저장·`APP_STORE.md` 열린 프리뷰·스크린샷 6장 가드) · **AppIcon**(1024×1024·알파 없음·Contents.json·빌드 설정) · **PrivacyInfo.xcprivacy**(앱·위젯, CA92.1) · 제거된 `PaperReveal` 흔적·`openedDays` 잔존 여부 · **접근성·위젯 안내**(`check_accessibility`: 한 장 뽑기 시트의 `accessibilityReduceMotion`·`Typography` 의 Dynamic Type 배선·정보 시트 `홈 화면 위젯` 절·위젯 안내 문구·`getCurrentConfigurations`·1회 플래그 키) · **테스트 타깃**(`DailyMasterpieceTests`·`bundle.unit-test`·앱 의존·공유 스킴, 픽스처 `Fixtures/daily-art.json.sig` 가 루트 서명과 같은 바이트, `.github/workflows/ios-ci.yml`·`tools/ci_destination.py` 존재) · **문학 공유·위젯 VoiceOver**(`check_sharing_and_widget_voiceover`: 원문|옮김 세그먼트·`.textSelection(.enabled)`·`ShareLink`·`ArtworkShareText` 의 `text_note` 0건·`WidgetAccessibility` 라벨이 1안 카드와 색조 카드 두 곳에·`.widgetURL` 유지) · **비문학 공유·지난 전시실 더 보기**(`check_nonlit_share_and_past_room_paging`: `FramedPlateView` 번호·전체 전달·`ArtworkShareRow`·`limit: nil` 전체 목록·30점 단위 페이지네이션 함수·한 장 뽑기 풀 30점 보존) · **이미지 리다이렉트 홉 가드**(`check_image_redirect_guard`: `thumb.wikimedia.org`·Commons 축소판 경로 `thumbImagePathPrefix`·Met 이미지 호스트 `images2.metmuseum.org`·`metImagePathPrefix`(`/CRDImages/`)·`willPerformHTTPRedirection` 홉마다 `safeImageURL` 재검사·`completionHandler(nil)` 차단·세션 delegate 배선) · **마지막 날 푸터 중립 문구**(`check_constants` — `이번 시즌의 마지막 작품이에요 · 지난 전시실에서 다시 만나요`, `시즌 1의 마지막` 0건) · **이미지 실패 복구·문학 발췌 표기**(`check_image_recovery_and_literature_copy`: `ImageLoadFailureReason`·`ImageFailureCopy`·`다시 시도`·`onRetry`·`loadTaskKey`·`retryCount`·`accessibilityReduceMotion`·라이트박스 라벨, `CardDeckReveal` 드래그 복귀 분기, `Genre.arrivalMain` `오늘의 글 한 편이`·`excerpt_label`·`excerptHeading`·중립 `본문`, 「동백꽃」 괄호 복원·중략 `…`·`text_note` 발췌, 옛 문구 `시 전문`·`시 한 편` 0건) · **열린 상태 위젯 미니멀 프리뷰**(`check_opened_widget_preview`: `WidgetPreviewStore` 의 `widget_previews`·긴 변 900px·JPEG 0.82·300KB·`isOpened`·`openedPreviewKind`·`prunePreviews`·ImageIO 썸네일·`UIApplication` 0건, `WidgetExcerpt` 2줄·120자·…, `WidgetAccessibility.openedLabel`, `WidgetPreviewSync` 의 `WidgetCenter.shared.reloadAllTimelines()`·`markOpened`·`cacheIfOpened`, `DailyArtModel.markDrawn`·`ArtworkImageView.onLoaded`·`ContentView` 관통, 위젯의 `HoyFullColorCard`·`HoyOpenedCard`·봉투 폴백·`truncationMode(.tail)` 3곳 이상, 봉투 `HoyWidgetCard` 제목·이미지 0건·위젯 `URLSession` 0건).
 

@@ -548,6 +548,32 @@ def check_dataset() -> None:
         errors.append("루트 daily-art.json 과 ios/Shared/daily-art.json 이 다릅니다")
 
 
+# ---------------------------------------------------------------- 시즌 1 30점 무변경 가드 (2026-12-29, 12/29 제안 2 ⓐ)
+# 12/30 시즌 2 이어붙이기(60점)를 하기 전에 「기존 시즌 1 30점은 한 글자도 바꾸지 않는다」를 자동으로 확인합니다.
+# GPT 검토 합의(2026-12-29): 정규화 직렬화 규칙(UTF-8 · sort_keys=True · separators=(',', ':') · ensure_ascii=False)을
+# `season1_guard.py` 에 명시 고정하고, ① 시즌 1 30점 전체 정규화 SHA-256 앵커
+# (`bb0eea24790006bbf1fecb5a2ccb02ffd132271f16f992e657ccdb9e61d4d735`) ② 레코드별 정규화 해시 30개 +
+# 핵심 필드 비교 ③ range.start·NO.1~30 날짜 연속성 ④ 변이 자기 검사(제목 1글자 변형 등)를 봅니다.
+# 시즌 1 단독(30점)과 시즌 2 이어붙이기(60점) 모두에서 artworks[:30] 접두를 검사합니다.
+def check_season1_preserved() -> None:
+    dataset_path = SHARED_DIR / "daily-art.json"
+    if not dataset_path.exists():
+        return  # check_dataset 이 이미 오류를 냈습니다.
+    try:
+        dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return  # check_dataset 이 이미 오류를 냈습니다.
+    try:
+        import season1_guard
+    except ImportError as exc:  # pragma: no cover - 파일이 사라진 경우
+        errors.append(f"season1_guard.py 를 불러오지 못했습니다: {exc}")
+        return
+    for problem in season1_guard.check_season1_preserved(dataset):
+        errors.append(f"시즌 1 보존 가드 — {problem}")
+    for failure in season1_guard.mutation_selftest(dataset):
+        errors.append(f"시즌 1 보존 가드 {failure}")
+
+
 # ---------------------------------------------------------------- 이미지 호스트
 IMAGE_HOSTS_BLOCK = re.compile(
     r"static\s+let\s+imageHosts\s*:\s*Set<String>\s*=\s*\[(?P<body>.*?)\]",
@@ -1701,7 +1727,9 @@ def check_season2_lineup_and_gongu_assets() -> None:
     if dataset_path.exists():
         try:
             dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
-            season1_ids = {item.get("artwork_id") for item in dataset.get("artworks") or []}
+            # 2026-12-29 — 60점 이어붙이기 뒤에는 gongu-* 가 시즌 2(NO.31~60)에 정상적으로 있다.
+            # 이 검사는 「시즌 1 접두 30점에 겹치지 않는다」만 보므로 앞 30점만 읽습니다(시즌 1 무변경 가드는 season1_guard).
+            season1_ids = {item.get("artwork_id") for item in (dataset.get("artworks") or [])[:30]}
         except json.JSONDecodeError:
             pass
 
@@ -2281,6 +2309,7 @@ def main() -> int:
     check_target_boundaries(files)
     check_main(files)
     check_dataset()
+    check_season1_preserved()
     check_image_hosts()
     check_image_redirect_guard()
     check_image_recovery_and_literature_copy()

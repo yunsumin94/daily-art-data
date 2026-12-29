@@ -10,6 +10,18 @@
 
 ## [Unreleased] — 다음
 
+### 추가 — 시즌 1 30점 무변경 가드·시즌 2 빌더·드라이런 + 시즌 2 30점 스토리 작업 사본 (2026-12-29)
+
+2026-12-29 데일리 디벨롭 승인(제안 1 ⓐ — 시즌 2 30점 스토리 작성·1차 사료 대조 / 제안 2 ⓐ — 시즌 1 무변경 가드 + `build_season2` 드라이런) 반영.
+**`daily-art.json`·`daily-art.json.sig`·`ios/Shared/daily-art.json*`·`.github/workflows/`·Swift 코드 변경 없음(재서명 없음)** — 60점 데이터 주입은 12/30 예정.
+
+- **시즌 1 30점 무변경 가드 (`ios/tools/season1_guard.py` 신규)** — GPT 검토 합의(12/29)대로 정규화 직렬화 규칙(**UTF-8 · `sort_keys=True` · `separators=(",", ":")` · `ensure_ascii=False`**)을 `canonical_bytes()` 하나에 고정. ① 시즌 1 30점 배열 전체 정규화 SHA-256 앵커 **`bb0eea24790006bbf1fecb5a2ccb02ffd132271f16f992e657ccdb9e61d4d735`** ② 레코드 30개별 정규화 SHA-256 + 핵심 필드 10개(`schedule.day`·`artwork_id`·`genre`·`title`·`creator`·연도 2·`source.object_url`·`source.license`·`image.full`) ③ `range.start` = `2026-12-03`·NO.1~30 날짜 연속(2026-12-03~2027-01-01) ④ **변이 자기 검사** — 시즌 1 NO.01 제목 1글자 변형·출처 URL 1글자·날짜 +1일·순서 교환·`range.start` 변경·항목 누락은 반드시 실패, 접두 뒤 확장(60점 모양)은 통과. `validate_project.py` `check_season1_preserved()` 가 매 실행마다 이 가드와 변이 검사를 돌립니다(시즌 2 이어붙이기 60점에서도 `artworks[:30]` 접두만 검사)
+- **`ios/tools/validate_project.py`** — `check_season2_lineup_and_gongu_assets()` 의 "시즌 1 데이터에 gongu-* 가 있으면 실패" 검사를 **시즌 1 접두 30점만** 보도록 조정(60점 데이터에서 시즌 2 공유마당 5점이 정상적으로 존재하므로 — 이번 드라이런에서 발견)
+- **`ios/tools/build_season2.py` 신규** — 시즌 1 30점 + 시즌 2 30점 작업 사본(`--season2`, 기본 `../drafts/season2_artworks_20261229.json`)을 합쳐 **60점 후보**(NO.1~60, `range` 2026-12-03~2027-01-31) 생성. 검사: 시즌 1 접두 보존(가드) · 날짜 연속·`range` 일치 · `artwork_id` 중복 0 · 확정 라인업 30칸(`SEASON2_SLOT_IDS`) 순서 · **공유마당 5점 40자리 커밋 SHA 고정 URL**(`raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/<wrtSn>/full.jpg`, full·thumbnail·fallback)과 커밋 안 blob == 작업 트리 파일(git) · `generated_at` 엄격 증가 · 스키마(필수 키·타입·길이·CC BY 4.0 표시 요건·api_record 형식·`teaser_hint` 에 작품명 금지) · 직렬화 **1 MiB 이하**(실측 287,634 B, 60점). `--dry-run` 은 저장소를 **임시 폴더로 복사**해 후보를 넣고 `sign → verify → fixture 복사·비교 → validate_project.py` 를 통과 확인 — 시작·끝의 SHA-256 으로 **라이브 `daily-art.json`·`ios/Shared/daily-art.json`·`daily-art.json.sig`·테스트 픽스처 무변경** 확인. 라이브에 쓰지 않음 · `--out` 은 저장소 밖 경로만 허용. `--selftest` 는 변이 9종 검출 확인
+- **`ios/tools/test_season2_guard.py` 신규** — 단위 테스트 14건(`python3 -m unittest discover -s ios/tools -p "test_*.py"`): 가드 기준선·앵커 일치·1글자 변이·날짜·순서·`range.start`·확장 허용, 빌더 직렬화 왕복(현재 `daily-art.json` 바이트와 동일)·60일 연속·구멍·중복·range.end·`generated_at` 증가·공유마당 40자리 SHA·크기 상한·커밋 blob 일치
+- **문서** — `ios/docs/CURATION_GUIDE.md` §0.1 에 12/29 도구 메모(`season1_guard.py`·`build_season2.py`·단위 테스트). `ios/README.md` — 번들 폴백 바이트 148,927 → **151,540 bytes**(실측 정정), `tools/` 목록에 새 스크립트 3개, 검증 절에 가드·단위 테스트 안내
+- **작업 사본(저장소 밖) `drafts/season2_artworks_20261229.json`** — 시즌 2 30점(NO.31~60) 스토리·메타데이터·`source.verification` 초안 완료: Met 9·Cleveland 13 API 1차 레코드(2026-12-29 GET 200, 이미지 HEAD 200) 대조, 공유마당 5점 등록물·파생본 SHA-256 대조, 문학 3점은 판본 하나 고정(「님의 침묵」 1926 시집 13~14쪽 원문 10행 — 기여자 현대어 풀이 미사용, 「절정」 1940년 1월 《문장》·4연 8행, 「모란이 피기까지는」 1934년 《문학》·1935 영랑시집 53~54쪽 12행). `build_season2 --dry-run` 통과로 12/30 주입 준비 확인
+
 ### 추가 — 시즌 2 30점 확정·공유마당 5점 1,600px 파생본 + 연령 등급 문서 정정·민감 작품 검토 가드 (2026-12-28)
 
 2026-12-28 데일리 디벨롭 승인(제안 1 ⓐ — 시즌 2 초안 30점 확정 + 공유마당 파생본 커밋 착수 / 제안 2 ⓑ — 연령 등급 문서 정정 + 민감 작품 검토 가드) 반영.

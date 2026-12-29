@@ -62,6 +62,12 @@
 - [ ] 번들·픽스처 — `cp daily-art.json ios/Shared/daily-art.json`, `cp daily-art.json.sig ios/DailyMasterpieceTests/Fixtures/daily-art.json.sig`, `validate_project.py` 경고 0
 - [ ] 릴리스 빌드 서명 검증 — CI `xcodebuild test`(서명·60점 검증 테스트) 통과, 실기 재설치 후 오늘 작품·NO. 31·지난 전시실 확인
 
+**12/29 추가된 도구 — 시즌 1 무변경 가드·시즌 2 빌더**
+
+- `ios/tools/season1_guard.py` — 시즌 1 30점 **무변경 가드**. 정규화 직렬화 규칙(UTF-8 · `sort_keys=True` · `separators=(",", ":")` · `ensure_ascii=False`)을 `canonical_bytes()` 에 고정하고, ① 시즌 1 30점 배열 전체 SHA-256 앵커(`bb0eea24…d735`) ② 레코드별 정규화 해시 30개 + 핵심 필드 ③ `range.start`·NO.1~30 날짜 연속 ④ 변이 자기 검사(제목 1글자 변형 등)를 비교합니다. `validate_project.py` 가 매 실행마다 함께 돌립니다(시즌 2 60점에서도 `artworks[:30]` 접두만 검사).
+- `ios/tools/build_season2.py` — 시즌 1 30점 + 시즌 2 30점 작업 사본(`drafts/season2_artworks_20261229.json`, `--season2` 로 교체)을 합쳐 60점 후보를 만들고, 날짜 연속(NO.1~60, 2026-12-03 ~ 2027-01-31) · `artwork_id` 중복 0 · 확정 라인업 30칸 순서 · 공유마당 5점 40자리 커밋 SHA URL · `generated_at` 증가 · 스키마·1 MiB 상한을 검사합니다. `--dry-run` 은 저장소 **임시 사본**에서 `sign → verify → fixture 복사·비교 → validate_project.py` 를 돌리고 라이브 4파일(`daily-art.json`·`ios/Shared/daily-art.json`·`daily-art.json.sig`·테스트 픽스처) 무변경을 SHA-256 으로 확인합니다(라이브에 쓰지 않음 · `--out` 도 저장소 밖만 허용).
+- 단위 테스트: `python3 -m unittest discover -s ios/tools -p "test_*.py"` (14건) · `build_season2.py --selftest` (변이 9종)
+
 ---
 
 ## 1. 작품 선정 & 저작권 검증
