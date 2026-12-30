@@ -148,6 +148,9 @@ enum ArtworkStore {
     struct GeneratedAtBaseline {
         var latest: Date?
         var hasCache: Bool
+        /// 캐시 파일의 `generated_at`. 캐시가 없거나 손상돼 못 읽으면 nil.
+        /// `.unchanged` 일 때 캐시 세대가 새 데이터보다 과거인지 비교하는 데 씁니다. (2026-12-30)
+        var cache: Date? = nil
     }
 
     /// 원격 데이터셋의 `generated_at` 이 이 시각보다 과거이면 받지 않습니다.
@@ -158,13 +161,16 @@ enum ArtworkStore {
         let cache = cachedDataset()
         let bundle = bundledDataset()
         let ceiling = now.addingTimeInterval(86_400)
-        var dates: [Date] = []
-        for dataset in [cache, bundle].compactMap({ $0 }) {
-            guard let date = DatasetValidator.generatedAtDate(dataset.generatedAt),
-                  date <= ceiling else { continue }
-            dates.append(date)
+        func validDate(_ dataset: Dataset?) -> Date? {
+            guard let dataset,
+                  let date = DatasetValidator.generatedAtDate(dataset.generatedAt),
+                  date <= ceiling else { return nil }
+            return date
         }
-        return GeneratedAtBaseline(latest: dates.max(), hasCache: cache != nil)
+        let cacheDate = validDate(cache)
+        let bundleDate = validDate(bundle)
+        let dates = [cacheDate, bundleDate].compactMap { $0 }
+        return GeneratedAtBaseline(latest: dates.max(), hasCache: cache != nil, cache: cacheDate)
     }
 
     // MARK: - 쓰기 (원자적 교체)

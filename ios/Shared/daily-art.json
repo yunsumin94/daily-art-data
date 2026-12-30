@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-25T21:05:00+09:00",
+  "generated_at": "2026-12-30T08:50:00+09:00",
   "timezone": "Asia/Seoul",
   "range": {
     "start": "2026-12-03",
-    "end": "2027-01-01"
+    "end": "2027-01-31"
   },
   "artworks": [
     {
@@ -2113,6 +2113,2035 @@
         "source_edition": "Bells and Pomegranates No. I: Pippa Passes (London, 1841), 제1막 '아침'의 노래",
         "accent_color": "#C8B27A",
         "background_color": "#1E1A12",
+        "genre_label": "문학"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-02",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-1997.148",
+      "genre": "painting",
+      "title": "호랑이 가족도",
+      "creator": "작가 미상 (조선 19세기 말)",
+      "date_start": 1850,
+      "date_end": 1899,
+      "date_display": "19세기 말",
+      "media": "종이에 수묵·채색 (Hanging scroll; ink and color on paper)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/1997.148",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/1997.148",
+        "verification": "share_license_status=CC0, openaccess-api artworks/1997.148 GET 200 (2026-12-29); image HTTP 200 image/jpeg 1,629,071 B (print) · web 127,540 B; title \"Tiger Family (호랑이 가족도 [虎家圖])\", late 1800s, 170 × 90.4 cm, Leonard C. Hanna Jr. Fund"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/1997.148/1997.148_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/1997.148/1997.148_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/1997.148/1997.148_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#9C8870",
+        "focal_point": [
+          0.45,
+          0.6
+        ]
+      },
+      "story": {
+        "teaser_hint": "새해 첫 아침, 호랑이 가족이 맞는 해",
+        "headline": "까치 대신 붉은 해를 든 호랑이",
+        "facts": "작가 미상, 19세기 말 조선. 종이에 수묵·채색, 그림 170 × 90.4cm(장황 포함 262.5 × 115.1cm). 클리블랜드 미술관 소장(레너드 C. 해나 주니어 기금, 1997.148). 깊은 산에서 어미 호랑이와 새끼 두 마리, 표범이 이른 아침 해를 맞이하는 장면이다.",
+        "body": "수민님, 새해 첫 작품으로 호랑이 가족을 골랐어요. 깊은 산속, 어미 호랑이와 새끼 두 마리, 그리고 표범 한 마리가 붉게 떠오르는 해를 맞이하고 있지요. 한국 호랑이 그림에는 보통 까치가 함께 나오는데, 이 그림에서는 까치 대신 소나무 뒤로 붉은 해가 걸려 있어요. 소나무는 장수, 호랑이와 새끼는 번영, 표범은 행운을 뜻한다고 합니다. 옛사람들은 섣달그믐날 문에 사나운 호랑이 그림을 붙여 악귀를 막았어요. 그런데 이 호랑이는 무섭기보다 어딘가 나른하고 다정해 보이지요. 19세기 말의 이름 없는 화가가 호랑이의 눈과 발톱, 등줄무늬까지 살아 있는 듯 그렸습니다. 표범은 어미 곁에서 새끼들을 지키는 듯 앉아 있어요. 새해 첫 아침, 문 앞을 지키던 호랑이 가족이 함께 해를 맞이하는 문배그림 같은 한 점이에요. 수민님, 한 해의 첫걸음을 이 가족과 함께 떼어 보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — Tiger Family",
+            "url": "https://clevelandart.org/art/1997.148"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/1997.148"
+          },
+          {
+            "label": "Wikidata Q60477445",
+            "url": "https://www.wikidata.org/wiki/Q60477445"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Tiger Family (호랑이 가족도 [虎家圖])",
+        "medium_ko": "종이에 수묵·채색",
+        "dimensions": "그림 170 × 90.4cm · 장황 포함 262.5 × 115.1cm",
+        "credit_line": "Leonard C. Hanna Jr. Fund, 1997.148",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#B4543C",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-03",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "met-65397",
+      "genre": "sculpture",
+      "title": "반가사유상",
+      "creator": "작가 미상 (7세기 중엽, 삼국시대)",
+      "date_start": 636,
+      "date_end": 670,
+      "date_display": "7세기 중엽",
+      "media": "금동 (Gilt bronze)",
+      "source": {
+        "provider": "The Metropolitan Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://github.com/metmuseum/openaccess",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://github.com/metmuseum/openaccess",
+        "object_url": "https://www.metmuseum.org/art/collection/search/65397",
+        "verified_at": "2026-12-29",
+        "api_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/65397",
+        "verification": "isPublicDomain=true, objects/65397 GET 200 (2026-12-29); image HTTP 200 image/jpeg 1,640,675 B (original) · web-large 54,606 B; mid-7th century, Gilt bronze, 22.5 × 10.2 × 10.8 cm, access. 2003.222"
+      },
+      "image": {
+        "full": "https://images2.metmuseum.org/CRDImages/as/original/DT11140.jpg",
+        "thumbnail": "https://images2.metmuseum.org/CRDImages/as/web-large/DT11140.jpg",
+        "fallback": "https://images2.metmuseum.org/CRDImages/as/web-large/DT11140.jpg",
+        "credit": "The Metropolitan Museum of Art, New York — CC0",
+        "dominant_color": "#88857E",
+        "focal_point": [
+          0.5,
+          0.48
+        ]
+      },
+      "story": {
+        "teaser_hint": "금빛 보살이 손을 뺨에 대고 앉아 있다",
+        "headline": "한 손을 뺨에 대고 앉은 이유",
+        "facts": "작가 미상, 7세기 중엽 삼국시대. 금동, 높이 22.5cm·너비 10.2cm·깊이 10.8cm. 메트로폴리탄 미술관 소장(2003년 월터·레오노어 애넨버그와 애넨버그 재단 기증, 2003.222). 한쪽 다리를 올리고 손을 뺨에 댄 반가사유 자세의 보살상이다.",
+        "body": "수민님, 오늘은 한국 국보급 반가사유상과 같은 계열의 작은 금빛 보살을 가져왔어요. 한쪽 다리를 다른 무릎 위에 올리고, 한 손은 뺨에, 다른 손은 아래로 내려 발목을 받치고 있지요. 깊이 생각에 잠긴 자세라서 반가사유상이라고 불러요. 7세기 중엽 삼국시대에 만든 금동상으로 높이가 22.5cm밖에 되지 않아요. 그런데도 머리 위 보관의 장식부터 발끝까지 세밀하게 새겨져 있습니다. 삼국시대 사람들은 이 자세로 미래의 부처 미륵이 이 세상을 고민하며 기다리는 모습을 떠올렸다고 해요. 이 상은 2003년 메트로폴리탄 미술관이 애넨버그 재단의 기증으로 들였습니다. 국보 제78호·제83호 금동미륵보살반가사유상과 닮은 계열이에요. 금빛은 세월이 지나며 군데군데 어두워졌지만 얼굴의 미소와 눈매는 또렷하게 남아 있습니다. 천 몇 년 전 누군가의 소원이 담긴 작은 금빛 보살이에요. 수민님, 오늘 하루 곁에 두고 천천히 바라봐 주세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "The Met — Pensive bodhisattva",
+            "url": "https://www.metmuseum.org/art/collection/search/65397"
+          },
+          {
+            "label": "The Met Collection API 기록",
+            "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/65397"
+          },
+          {
+            "label": "Wikidata Q29383370",
+            "url": "https://www.wikidata.org/wiki/Q29383370"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Pensive bodhisattva",
+        "medium_ko": "금동",
+        "dimensions": "높이 22.5 × 너비 10.2 × 깊이 10.8cm",
+        "credit_line": "Purchase, Walter and Leonore Annenberg and The Annenberg Foundation Gift, 2003 (2003.222)",
+        "museum": "메트로폴리탄 미술관 (뉴욕)",
+        "accent_color": "#B79A56",
+        "genre_label": "조각"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-04",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "gongu-13216448",
+      "genre": "painting",
+      "title": "씨름",
+      "creator": "김홍도 (1745?~1806)",
+      "date_start": 1750,
+      "date_end": 1799,
+      "date_display": "18세기 후반",
+      "media": "종이에 수묵·옅은 채색 (Ink and light color on paper)",
+      "source": {
+        "provider": "한국저작권위원회 공유마당",
+        "license": "Public Domain (작가 보호기간 만료) · 이미지 CC BY 4.0 (출처 표시, 변경 시 표시)",
+        "rights_url": "https://creativecommons.org/licenses/by/4.0/",
+        "object_url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13216448",
+        "verified_at": "2026-12-29",
+        "image_license": "CC BY 4.0",
+        "image_rights_url": "https://creativecommons.org/licenses/by/4.0/",
+        "verification": "공유마당 등록물 wrtSn=13216448 GET 200 (2026-12-29) — 저작물명 \"풍속화첩_씨름\", 저작(권)자 김홍도, 이용조건 CC BY 4.0, 출처 한국데이터베이스산업진흥원, 해상도 3690×4442(500DPI); 파생본 images/gongu/13216448/full.jpg 1329×1600·509,980 B·SHA-256 41f96d6b4c8a6366f09377aad25c25ce459264639029448bd7e5e728702912ed (SEASON2_LINEUP.md §3.1)"
+      },
+      "image": {
+        "full": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13216448/full.jpg",
+        "thumbnail": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13216448/full.jpg",
+        "fallback": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13216448/full.jpg",
+        "credit": "공유마당(한국저작권위원회) — CC BY 4.0 · 원본 이미지를 긴 변 1,600px로 축소(JPEG 품질 82, EXIF 제거)",
+        "dominant_color": "#D9B79A",
+        "focal_point": [
+          0.5,
+          0.5
+        ]
+      },
+      "story": {
+        "teaser_hint": "원 안에 둘러앉은 구경꾼, 가운데 두 사람",
+        "headline": "한여름 씨름판, 엿장수 소년만 따로",
+        "facts": "김홍도(1745?~1806), 조선 18세기 후반. 종이에 수묵·옅은 채색, 27.0 × 22.7cm 내외(국립중앙박물관 실측 26.9 × 22.2cm). 《단원 풍속도첩》(보물 제527호, 25점) 가운데 한 점. 국립중앙박물관 소장. 구경꾼들이 원을 그리고 그 가운데 두 씨름꾼이 맞붙은 장면이다.",
+        "body": "수민님, 오늘은 김홍도의 씨름이에요. 화면 가운데 두 사람이 샅바를 매고 맞붙었고, 구경꾼들이 둥글게 둘러앉아 원을 그리고 있지요. 구경꾼들은 크게 위아래 두 무리로 나뉘어 앉아 있고, 그 사이 빈 자리로 바깥 공기가 통한다고 합니다. 왼쪽에서 엿을 팔던 소년만은 씨름판에 관심이 없어요. 시선을 밖으로 돌린 이 소년 덕분에 꽉 막힌 원 안에 공기의 흐름이 생기는 거지요. 두 씨름꾼은 한 사람이 상대를 들어 올리기 직전, 다른 사람은 넘어지지 않으려 버티는 순간이에요. 버선발로 힘을 겨루는 두 사람의 표정과 구경꾼들의 들뜬 얼굴이 작은 화면에 빽빽하게 들어 있습니다. 이 그림은 국립중앙박물관이 소장한 《단원 풍속도첩》 스물다섯 폭 가운데 하나로, 보물 제527호입니다. 공책만 한 크기에 사람이 열 명 넘게 살아 숨 쉬고 있어요. 수민님도 오늘 이 원 안에 한자리, 끼어 앉아 보시겠어요?",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "공유마당 — 풍속화첩_씨름",
+            "url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13216448"
+          },
+          {
+            "label": "CC BY 4.0 라이선스 원문",
+            "url": "https://creativecommons.org/licenses/by/4.0/"
+          },
+          {
+            "label": "국립중앙박물관 소장품 — 씨름",
+            "url": "https://www.museum.go.kr/ENG/contents/E0403000000.do?relicId=551&schM=view&searchId=represent"
+          },
+          {
+            "label": "한국민족문화대백과 — 김홍도 필 풍속도 화첩",
+            "url": "https://encykorea.aks.ac.kr/Article/E0013639"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "풍속화첩_씨름",
+        "medium_ko": "종이에 수묵·옅은 채색",
+        "dimensions": "27.0 × 22.7cm 내외 (국립중앙박물관 실측 26.9 × 22.2cm)",
+        "credit_line": "국립중앙박물관 소장 · 보물 제527호(김홍도 필 풍속도 화첩)",
+        "museum": "국립중앙박물관 (서울)",
+        "accent_color": "#C9A07A",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-05",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "gongu-13216263",
+      "genre": "painting",
+      "title": "초충도 — 수박과 들쥐",
+      "creator": "전(傳) 신사임당 (1504~1551)",
+      "date_start": 1500,
+      "date_end": 1599,
+      "date_display": "16세기",
+      "media": "종이에 수묵·채색 (Ink and color on paper)",
+      "source": {
+        "provider": "한국저작권위원회 공유마당",
+        "license": "Public Domain (작가 보호기간 만료) · 이미지 CC BY 4.0 (출처 표시, 변경 시 표시)",
+        "rights_url": "https://creativecommons.org/licenses/by/4.0/",
+        "object_url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13216263",
+        "verified_at": "2026-12-29",
+        "image_license": "CC BY 4.0",
+        "image_rights_url": "https://creativecommons.org/licenses/by/4.0/",
+        "verification": "공유마당 등록물 wrtSn=13216263 GET 200 (2026-12-29) — 저작물명 \"초충도_수박과 들쥐\", 저작(권)자 신사임당(전칭), 이용조건 CC BY 4.0, 출처 한국데이터베이스산업진흥원, 해상도 3503×4066(500DPI); 파생본 images/gongu/13216263/full.jpg 1378×1600·522,689 B·SHA-256 51e7beee85c2ca71ab27cc9f4d04800e7f1b7b4191944d55da232c994d1a9e9f (SEASON2_LINEUP.md §3.1); 국립중앙박물관 소장품(신수3550, 전 신사임당필 초충도 8폭 병풍)"
+      },
+      "image": {
+        "full": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13216263/full.jpg",
+        "thumbnail": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13216263/full.jpg",
+        "fallback": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13216263/full.jpg",
+        "credit": "공유마당(한국저작권위원회) — CC BY 4.0 · 원본 이미지를 긴 변 1,600px로 축소(JPEG 품질 82, EXIF 제거)",
+        "dominant_color": "#BA6B46",
+        "focal_point": [
+          0.5,
+          0.62
+        ]
+      },
+      "story": {
+        "teaser_hint": "붉은 종이 위, 수박과 들쥐와 나비",
+        "headline": "수박을 갉아먹는 들쥐와 나비",
+        "facts": "전(傳) 신사임당(1504~1551), 조선 16세기. 종이에 수묵·채색, 32.8 × 28.0cm(병풍 한 폭, 전체 136.0 × 408.8cm). 국립중앙박물관 소장(신수3550, 《전 신사임당필 초충도》 8폭 병풍). 수박을 갉아먹는 들쥐와 나비를 그린 초충도이다.",
+        "body": "수민님, 오늘은 수박 한 통을 곁들인 초충도예요. 잘 익은 수박 두 통 사이로 들쥐들이 얼굴을 내밀고, 위쪽에서는 나비가 날고 있지요. 수박 한 통은 이미 갉혀 먹은 자리가 뻥 뚫려 붉은 속살이 화면의 중심이 됩니다. 작은 들쥐들의 꼬리와 수염까지 가늘게 그려져 있어요. 수박은 덩굴식물이라 자손이 덩굴처럼 이어지기를 바라는 마음을 담았고, 쥐는 새끼를 많이 낳아 번성의 상징이었다고 합니다. 이 그림은 국립중앙박물관이 소장한 여덟 폭 초충도 병풍 가운데 한 폭이에요. 섬세한 필선과 선명한 색채, 안정된 구도가 돋보인다고 소장처는 적고 있어요. 신사임당의 작품으로 전해질 뿐 실제로 그녀의 손인지는 확인되지 않아, 이름 앞에 전(傳) 자를 붙입니다. 오히려 후대 사람들이 이 그림을 자수본으로 삼아 많이 옮겼다는 점이 흥미롭지요. 수민님, 붉은 바탕 위 수박 한 조각 보시며 더위 잠시 잊어보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "공유마당 — 초충도_수박과 들쥐",
+            "url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13216263"
+          },
+          {
+            "label": "CC BY 4.0 라이선스 원문",
+            "url": "https://creativecommons.org/licenses/by/4.0/"
+          },
+          {
+            "label": "국립중앙박물관 소장품 — 전 신사임당필 초충도",
+            "url": "https://www.museum.go.kr/MUSEUM/contents/M0502000000.do?relicId=2061&schM=view&searchId=search"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "초충도_수박과 들쥐 (Chochungdo — Watermelon and Field Mice)",
+        "medium_ko": "종이에 수묵·채색",
+        "dimensions": "32.8 × 28.0cm (병풍 한 폭) · 전체 136.0 × 408.8cm",
+        "credit_line": "국립중앙박물관 소장 · 신수3550(전 신사임당필 초충도 8폭 병풍)",
+        "museum": "국립중앙박물관 (서울)",
+        "accent_color": "#C96F4A",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-06",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "gongu-13364846",
+      "genre": "painting",
+      "title": "인왕제색도",
+      "creator": "정선 (1676~1759)",
+      "date_start": 1751,
+      "date_end": 1751,
+      "date_display": "1751년 (영조 27)",
+      "media": "종이에 수묵 (Ink on paper)",
+      "source": {
+        "provider": "한국저작권위원회 공유마당",
+        "license": "Public Domain (작가 보호기간 만료) · 이미지: 자유이용 만료(보호기간 만료) 등록물",
+        "rights_url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13364846",
+        "object_url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13364846",
+        "verified_at": "2026-12-29",
+        "image_license": "자유이용 만료 (보호기간 만료)",
+        "image_rights_url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13364846",
+        "verification": "공유마당 등록물 wrtSn=13364846 GET 200 (2026-12-29) — 저작물명 \"인왕제색도(人旺霽色圖)\"(통용 표기 仁王霽色圖의 오기로 보임), 저작(권)자 정선, 이용조건 자유이용 만료(보호기간 만료), 해상도 4449×2583, 원문파일명 정선_인왕제색도_년도미상_12979.jpg; 파생본 images/gongu/13364846/full.jpg 1600×929·321,852 B·SHA-256 99c080e3aec9399b6e9940512225127432970a2e7172238adff3db49671b3b64 (SEASON2_LINEUP.md §3.1); 한국민족문화대백과 — 1751년(영조 27) 윤5월, 종이에 수묵 79.2 × 138.2cm, 국보 제216호(1984-08-06), 삼성미술관 리움 소장"
+      },
+      "image": {
+        "full": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13364846/full.jpg",
+        "thumbnail": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13364846/full.jpg",
+        "fallback": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13364846/full.jpg",
+        "credit": "공유마당(한국저작권위원회) — 자유이용 만료(보호기간 만료) · 원본 이미지를 긴 변 1,600px로 축소(JPEG 품질 82, EXIF 제거)",
+        "dominant_color": "#533E3C",
+        "focal_point": [
+          0.5,
+          0.42
+        ]
+      },
+      "story": {
+        "teaser_hint": "소나기 지나간 산, 여백이 안개가 되다",
+        "headline": "비가 갠 뒤의 인왕산, 76세의 붓",
+        "facts": "정선(1676~1759), 1751년(영조 27) 윤5월 작. 종이에 수묵, 79.2 × 138.2cm. 리움미술관 소장, 국보 제216호(1984년 지정). 76세의 정선이 비 온 뒤의 인왕산을 지금의 효자동 쪽에서 바라보고 그린 진경산수화의 대표작이다.",
+        "body": "수민님, 오늘은 76세의 화가가 여름 소나기 뒤에 그린 산이에요. 1751년 윤5월, 정선은 비에 젖은 인왕산을 바라보고 이 그림을 그렸지요. 화면 위쪽은 무거운 바위 봉우리가 꽉 차 있고, 그 아래에는 흰 여백으로 안개를 표현했어요. 먹을 반복해서 덧칠하는 적묵법으로 바위의 무게를 살리고, 소나무와 능선은 짧은 붓질로 찍었습니다. 아래쪽 집들은 내려다보고 산 위쪽은 올려다보게 그려서, 꼭 바로 앞에서 산을 마주한 듯한 느낌이 들어요. 안개를 붓으로 칠하지 않고 비워 둔 여백으로 남긴 것도 이 그림의 재미지요. 정선은 인왕산 아래에서 태어나 평생 그 곁에 살며 서울 근교의 실제 경치를 즐겨 그린 화가였어요. 그림 오른쪽 위에는 인왕제색 신미윤월하완이라는 글씨와 정선의 도장이 남아 있습니다. 국보 제216호인 이 그림은 오늘도 리움미술관에 있어요. 수민님, 오늘 하늘 한 번 올려다보며 그 안개를 떠올려 보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "공유마당 — 인왕제색도",
+            "url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13364846"
+          },
+          {
+            "label": "한국민족문화대백과 — 정선 필 인왕제색도",
+            "url": "https://encykorea.aks.ac.kr/Article/E0046984"
+          },
+          {
+            "label": "우리역사넷 — 인왕제색도",
+            "url": "https://contents.history.go.kr/mobile/kc/view.do?levelId=kc_r300776"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "인왕제색도 (仁王霽色圖)",
+        "medium_ko": "종이에 수묵",
+        "dimensions": "79.2 × 138.2cm",
+        "credit_line": "리움미술관 소장 · 국보 제216호",
+        "museum": "리움미술관 (서울)",
+        "accent_color": "#8D8377",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-07",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "gongu-13216329",
+      "genre": "painting",
+      "title": "귀시도",
+      "creator": "김득신 (1754~1822)",
+      "date_start": 1750,
+      "date_end": 1799,
+      "date_display": "18세기 후반",
+      "media": "종이에 담채 (Light color on paper)",
+      "source": {
+        "provider": "한국저작권위원회 공유마당",
+        "license": "Public Domain (작가 보호기간 만료) · 이미지: 자유이용 만료(보호기간 만료) 등록물",
+        "rights_url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13216329",
+        "object_url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13216329",
+        "verified_at": "2026-12-29",
+        "image_license": "자유이용 만료 (보호기간 만료)",
+        "image_rights_url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13216329",
+        "verification": "공유마당 등록물 wrtSn=13216329 GET 200 (2026-12-29) — 저작물명 \"귀시도\", 저작(권)자 김득신, 이용조건 자유이용 만료(보호기간 만료), 해상도 4476×3873(500DPI), 요약정보 \"시장을 보고 마을로 돌아가는 사람들… 등장인물은 모두 10사람\"; 파생본 images/gongu/13216329/full.jpg 1600×1384·496,385 B·SHA-256 a0a4d843a2a2d950491f0f7c0193fd4075345dd1611aac7f597cb7ee1733fdfb (SEASON2_LINEUP.md §3.1); 소장처·크기 표기는 자료마다 다름(간송미술관 《풍속도 화첩》 계열로 적는 자료가 많으나 《김득신 필 풍속도 화첩》 8폭 목록에는 없고, 27.5×33.5cm·23.5×28.0cm 등 크기 설도 갈림) — 12/28 확정 라인업 표기(간송미술관)를 따르고 extras.dimensions 는 생략"
+      },
+      "image": {
+        "full": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13216329/full.jpg",
+        "thumbnail": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13216329/full.jpg",
+        "fallback": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13216329/full.jpg",
+        "credit": "공유마당(한국저작권위원회) — 자유이용 만료(보호기간 만료) · 원본 이미지를 긴 변 1,600px로 축소(JPEG 품질 82, EXIF 제거)",
+        "dominant_color": "#C3B0BC",
+        "focal_point": [
+          0.55,
+          0.5
+        ]
+      },
+      "story": {
+        "teaser_hint": "소와 말을 앞세우고 시냇물 다리를 건넌다",
+        "headline": "장터에서 돌아오는 다리 위 열 사람",
+        "facts": "김득신(1754~1822), 조선 18세기 후반. 종이에 담채. 간송미술관 소장으로 알려진 풍속화. 시장을 보고 마을로 돌아가는 열 사람의 일행이 소와 말을 앞세우고 나무다리를 건너는 모습을 그렸다. 조선 후기 풍속화의 대표 작가 가운데 한 사람이다.",
+        "body": "수민님, 오늘은 장을 보고 돌아가는 길목이에요. 맨 앞에서 소와 말을 끄는 두 사람과 아이, 등짐을 진 사내들, 양반 차림 둘, 이고 가는 여인까지 모두 열 사람이 나무다리를 건너고 있지요. 다리를 받치고 있는 기둥은 짙은 먹으로 칠해 묵직하고, 건너편 풀과 나무는 엷은 담채로 물들어 있어요. 다리와 시냇물이 엇갈리는 구도 위로 일행의 줄기가 길게 이어집니다. 앞에서 소와 말을 끄는 두 사람과 아이, 뒤따르는 보부상 세 사람, 양반 차림 둘, 아이를 데리고 온 여인까지 모두 열 사람이라고 공유마당 등록물은 적고 있어요. 시장에 가는 길인지 돌아오는 길인지는 그림만으로 알 수 없어, 귀시도라는 제목의 뜻을 두고도 해석이 갈려요. 그래도 사람들의 발길이 어디로 향하는지는 분명해 보입니다. 다리 위에서 만난 이 열 사람의 하루가 수민님의 하루와 겹쳐 보일지도 모르겠어요. 수민님, 오늘도 어딘가로 돌아가는 길이라면 이 다리 위 열 사람처럼 발걸음을 천천히 맞춰보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "공유마당 — 귀시도",
+            "url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13216329"
+          },
+          {
+            "label": "한국민족문화대백과 — 김득신 필 풍속도 화첩",
+            "url": "https://encykorea.aks.ac.kr/Article/E0076918"
+          },
+          {
+            "label": "우리역사넷 — 김득신",
+            "url": "https://contents.history.go.kr/mobile/kc/view.do?code=kc_age_30&levelId=kc_n301410"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "귀시도 (歸市圖)",
+        "medium_ko": "종이에 담채",
+        "dimensions": "크기 기록 상이 (소장처 공개 기록 미기재)",
+        "credit_line": "간송미술관 소장",
+        "museum": "간송미술관 (서울)",
+        "accent_color": "#B9A5B0",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-08",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "met-39888",
+      "genre": "painting",
+      "title": "기러기 지는 모래톱(노안도)",
+      "creator": "작가 미상 (조선 15세기 말~16세기 초)",
+      "date_start": 1467,
+      "date_end": 1533,
+      "date_display": "15세기 말~16세기 초",
+      "media": "비단에 수묵 (Hanging scroll; ink on silk)",
+      "source": {
+        "provider": "The Metropolitan Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://github.com/metmuseum/openaccess",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://github.com/metmuseum/openaccess",
+        "object_url": "https://www.metmuseum.org/art/collection/search/39888",
+        "verified_at": "2026-12-29",
+        "api_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/39888",
+        "verification": "isPublicDomain=true, objects/39888 GET 200 (2026-12-29); image HTTP 200 image/jpeg 1,324,619 B (original) · web-large 40,943 B; late 15th–early 16th century, hanging scroll ink on silk, image 126.4 × 48.9 cm, access. 1992.337"
+      },
+      "image": {
+        "full": "https://images2.metmuseum.org/CRDImages/as/original/DT6930.jpg",
+        "thumbnail": "https://images2.metmuseum.org/CRDImages/as/web-large/DT6930.jpg",
+        "fallback": "https://images2.metmuseum.org/CRDImages/as/web-large/DT6930.jpg",
+        "credit": "The Metropolitan Museum of Art, New York — CC0",
+        "dominant_color": "#DACBA7",
+        "focal_point": [
+          0.5,
+          0.5
+        ]
+      },
+      "story": {
+        "teaser_hint": "비단 위에 그린 가을 물가의 기러기",
+        "headline": "가을 강가, 기러기가 내려앉는 자리",
+        "facts": "작가 미상, 조선 15세기 말~16세기 초. 비단에 수묵, 그림 126.4 × 48.9cm(장황 포함 233 × 62.2cm). 메트로폴리탄 미술관 소장(해리스 브리스베인 딕 기금·존 M. 크로퍼드 주니어 유증·빈센트 애스터 재단 기증, 1992년, 1992.337).",
+        "body": "수민님, 오늘은 긴 화면에 가을 강가를 담은 노안도예요. 노안은 갈대가 우거진 물가에 기러기가 내려앉는 풍경을 뜻하지요. 화면 위쪽에는 멀리 겹겹이 이어진 산과 하늘, 아래쪽에는 모래톱과 갈대, 그리고 기러기들이 작게 그려져 있어요. 조선 초기의 이름 없는 화가가 비단에 수묵으로 그렸고, 크기는 세로 126.4cm, 가로 48.9cm입니다. 사람의 흔적보다 강과 산, 새가 먼저 보이는 조용한 그림이에요. 노안도는 조선 초기부터 가을의 정취를 담은 주제로 즐겨 그려졌어요. 화면에는 오래된 비단의 결이 은은하게 비치고, 멀리 기러기들이 모래톱 곳곳에 내려앉아 있어요. 이 작품은 1992년 메트로폴리탄 미술관이 여러 기금과 기증으로 구입했어요. 오래된 비단의 색은 세월이 지나며 한층 따뜻해졌습니다. 수민님, 오늘 아침 잠시 이 강가에 서서 기러기 한 마리 날아가는 걸 지켜보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "The Met — Wild geese descending to sandbar",
+            "url": "https://www.metmuseum.org/art/collection/search/39888"
+          },
+          {
+            "label": "The Met Collection API 기록",
+            "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/39888"
+          },
+          {
+            "label": "Wikidata Q78868393",
+            "url": "https://www.wikidata.org/wiki/Q78868393"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Wild geese descending to sandbar",
+        "medium_ko": "비단에 수묵",
+        "dimensions": "그림 126.4 × 48.9cm · 장황 포함 233 × 62.2cm",
+        "credit_line": "Purchase, Harris Brisbane Dick Fund, John M. Crawford Jr. Bequest, and The Vincent Astor Foundation Gift, 1992 (1992.337)",
+        "museum": "메트로폴리탄 미술관 (뉴욕)",
+        "accent_color": "#9C9270",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-09",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "gongu-13363976",
+      "genre": "painting",
+      "title": "경주의 산곡에서",
+      "creator": "이인성 (1912~1950)",
+      "date_start": 1935,
+      "date_end": 1935,
+      "date_display": "1935년",
+      "media": "캔버스에 유채 (Oil on canvas)",
+      "source": {
+        "provider": "한국저작권위원회 공유마당",
+        "license": "Public Domain (작가 보호기간 만료) · 이미지: 자유이용 만료(보호기간 만료) 등록물",
+        "rights_url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13363976",
+        "object_url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13363976",
+        "verified_at": "2026-12-29",
+        "image_license": "자유이용 만료 (보호기간 만료)",
+        "image_rights_url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13363976",
+        "verification": "공유마당 등록물 wrtSn=13363976 GET 200 (2026-12-29) — 저작물명 \"경주의산곡에서\", 저작(권)자 이인성, 창작년도 1935-01-01, 이용조건 자유이용 만료(보호기간 만료), 해상도 5551×3804, 원문파일명 이인성_경주의산곡에서_1935_4042.jpg; 파생본 images/gongu/13363976/full.jpg 1600×1096·453,483 B·SHA-256 a7e3f40a96b1407bfe4d08cfe99d3532de2a7c744338703b5389681eeae09eb4 (SEASON2_LINEUP.md §3.1); 한국민족문화대백과 — 1935년 제14회 조선미술전람회 창덕궁상 수상, 캔버스에 유채, 삼성미술관 리움 소장(크기 표기는 121×191cm 설·130.5×195.6cm 설 등 자료마다 차이)"
+      },
+      "image": {
+        "full": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13363976/full.jpg",
+        "thumbnail": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13363976/full.jpg",
+        "fallback": "https://raw.githubusercontent.com/yunsumin94/daily-art-data/a2ca300b8b85fa4ab14f7e5fac5818139624516c/images/gongu/13363976/full.jpg",
+        "credit": "공유마당(한국저작권위원회) — 자유이용 만료(보호기간 만료) · 원본 이미지를 긴 변 1,600px로 축소(JPEG 품질 82, EXIF 제거)",
+        "dominant_color": "#893A2D",
+        "focal_point": [
+          0.5,
+          0.5
+        ]
+      },
+      "story": {
+        "teaser_hint": "1935년 조선미전을 뒤흔든 붉은 풍경",
+        "headline": "붉은 산기슭에 선 두 소년과 첨성대",
+        "facts": "이인성(1912~1950), 1935년. 캔버스에 유채, 130.5 × 195.6cm 내외(자료마다 표기 차이). 리움미술관 소장. 1935년 제14회 조선미술전람회에서 최고상인 창덕궁상을 받은 작품으로, 경주 남산 기슭과 첨성대를 배경으로 두 소년을 그렸다.",
+        "body": "수민님, 오늘은 이인성이 스물셋에 그린 붉은 산이에요. 경주 남산 기슭을 배경으로, 아이를 업고 선 소년과 나무 그루터기에 앉아 있는 소년이 첨성대 쪽을 바라보고 있지요. 화면의 3분의 2를 붉은빛이 차지하고 푸른 하늘과 맞서 있어, 보는 순간 시선을 붙듭니다. 앉은 소년 발치에는 깨진 기와와 휘어진 숟가락이 놓여 있어요. 두 소년은 서로 다른 곳을 바라보는데, 한 사람은 첨성대를, 다른 한 사람은 발치의 깨진 기와를 봅니다. 이인성은 이 그림을 준비하며 경주를 고도의 산곡이라 불렀고, 출품할 때 제목을 경주의 산곡에서로 바꿨다는 기록이 백과에 남아 있어요. 이 작품은 1935년 제14회 조선미술전람회에서 최고상인 창덕궁상을 받았습니다. 이인성은 대구에서 태어나 일본 유학 중에도 고향의 빛과 색을 고집한 화가였어요. 서른여덟에 세상을 떠났지만, 이 그림은 오늘도 리움미술관에서 그 강렬한 붉음을 지키고 있습니다. 수민님, 오늘 한 점으로 이 붉은 겨울을 바라봐 주세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "공유마당 — 경주의산곡에서",
+            "url": "https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13363976"
+          },
+          {
+            "label": "한국민족문화대백과 — 경주의 산곡에서",
+            "url": "https://encykorea.aks.ac.kr/Article/E0074246"
+          },
+          {
+            "label": "Google Arts & Culture — From a Mountain Valley in Gyeongju",
+            "url": "https://artsandculture.google.com/asset/from-a-mountain-valley-in-gyeongju-lee-in-sung/VwHQA9pKc01i8Q"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "경주의 산곡에서 (From a Mountain Valley in Gyeongju)",
+        "medium_ko": "캔버스에 유채",
+        "dimensions": "130.5 × 195.6cm (자료마다 표기 차이)",
+        "credit_line": "리움미술관 소장",
+        "museum": "리움미술관 (서울)",
+        "accent_color": "#B0533D",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-10",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-1918.472",
+      "genre": "sculpture",
+      "title": "청자 상감 연꽃·갈대무늬 매병",
+      "creator": "작가 미상 (고려 14세기)",
+      "date_start": 1300,
+      "date_end": 1399,
+      "date_display": "14세기",
+      "media": "청자 상감 (Celadon ware with inlaid white and black slip decoration)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/1918.472",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/1918.472",
+        "verification": "share_license_status=CC0, openaccess-api artworks/1918.472 GET 200 (2026-12-29); image HTTP 200 image/jpeg 1,521,551 B (print) · web 108,742 B; title \"Prunus Vase with Inlaid Lotus and Reed Design (청자 상감 연꽃·갈대무늬 매병 [靑磁象嵌蓮蘆文梅甁])\", 1300s, Koryo, 33 cm, Gift of John L. Severance"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/1918.472/1918.472_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/1918.472/1918.472_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/1918.472/1918.472_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#2C2B29",
+        "focal_point": [
+          0.5,
+          0.5
+        ]
+      },
+      "story": {
+        "teaser_hint": "청자 표면에 새긴 연꽃과 갈대",
+        "headline": "술을 담던 매병, 뚜껑은 잔이 되고",
+        "facts": "작가 미상, 고려 14세기. 청자 상감(흰흙·검은흙 상감), 높이 33cm. 클리블랜드 미술관 소장(존 L. 서번스 기증, 1918.472). 어깨가 넓고 목이 짧은 매병으로, 상감 기법으로 연꽃과 갈대무늬를 새겼다.",
+        "body": "수민님, 오늘은 고려 사람들의 술병이에요. 매병은 어깨가 넓게 부풀고 목이 짧으며 입구가 작은 모양을 말하지요. 이 매병에는 흰흙과 검은흙을 파낸 자리에 넣는 상감 기법으로 연꽃과 갈대무늬를 새겼어요. 소장처 기록에 따르면 고려에서는 일찍부터 차와 술을 마시는 일이 귀족 문화의 중요한 부분이었다고 해요. 대부분의 매병은 뚜껑을 잃어버렸지만, 원래는 입구를 덮는 뚜껑이 따로 잔 역할까지 했다고 합니다. 최근 연구에서는 술뿐 아니라 참기름 같은 것을 담았을 가능성도 밝혀지고 있어요. 고려 청자는 맑은 푸른빛 덕분에 옛사람들에게 비취빛 도자기로 사랑받았어요. 화려한 그림 대신 도자기 표면 전체에 고요한 무늬를 새겨 넣은 것이 이 매병의 멋이지요. 푸른빛이 도는 몸체에 새겨진 연꽃 한 송이, 33cm의 단아한 실루엣이에요. 수민님, 오늘 이 매병 한 점으로 고려의 식탁을 떠올려 보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — Prunus Vase with Inlaid Lotus and Reed Design",
+            "url": "https://clevelandart.org/art/1918.472"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/1918.472"
+          },
+          {
+            "label": "Wikidata Q60778271",
+            "url": "https://www.wikidata.org/wiki/Q60778271"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Prunus Vase with Inlaid Lotus and Reed Design (청자 상감 연꽃·갈대무늬 매병)",
+        "medium_ko": "청자 상감",
+        "dimensions": "높이 33cm",
+        "credit_line": "Gift of John L. Severance, 1918.472",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#7E9B84",
+        "genre_label": "조각"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-11",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-1987.187",
+      "genre": "painting",
+      "title": "한림제설도",
+      "creator": "김시 (金禔, 1524~1593)",
+      "date_start": 1584,
+      "date_end": 1584,
+      "date_display": "1584년 (萬曆甲申)",
+      "media": "비단에 수묵 (Hanging scroll; ink on silk)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/1987.187",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/1987.187",
+        "verification": "share_license_status=CC0, openaccess-api artworks/1987.187 GET 200 (2026-12-29); image HTTP 200 image/jpeg 4,039,659 B (print) · web 202,505 B; title \"Snowscape with Figures (한림제설도 [寒林霽雪圖])\", 1584; 구조화 creators \"Kim Si (Korean, 1524–1593)\"·creation_date 1584·tombstone 1584; 설명문 문단의 \"Kim Si (1481–1537)\"·\"his father, Kim Anro (1481–1537)\"는 구조화 레코드와 어긋나 데이터에는 구조화 값(1524~1593·1584)을 쓰고 차이를 기록; inscription \"萬曆甲申秋養松居士爲安士確作寒林霽雪圖\", seal \"金禔季綏\"; painting 53 × 67.3 cm"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/1987.187/1987.187_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/1987.187/1987.187_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/1987.187/1987.187_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#5D4B39",
+        "focal_point": [
+          0.48,
+          0.5
+        ]
+      },
+      "story": {
+        "teaser_hint": "1584년 겨울 산속 초정에 앉은 선비",
+        "headline": "눈 덮인 산속 초정에 앉은 선비",
+        "facts": "김시(金禔, 1524~1593), 1584년(萬曆甲申). 비단에 수묵, 그림 53 × 67.3cm(장황 포함 148.6 × 90.2cm). 클리블랜드 미술관 소장(윌리엄 H. 말랫 부부 기금, 1987.187). 조선 초기 드물게 남은 산수화이다.",
+        "body": "수민님, 오늘은 조선 초기 화가 김시가 1584년에 그린 겨울 산이에요. 눈 덮인 산자락, 숲에 둘러싸인 초정 안에 선비 한 사람이 앉아 있지요. 멀리에는 빈 나무다리가 놓여 있어 먼 곳의 벗을 기다리는 마음처럼 보인다고 소장처는 적었어요. 화면 왼쪽 위에는 만력갑신 가을 양송거사가 안사확을 위해 한림제설도를 그렸다는 관지와 금시계유라는 도장이 남아 있습니다. 김시는 아버지 김안로가 권세에서 밀려난 뒤 세상과 등을 돌리고 평생 은거하며 그림을 그렸어요. 그래서인지 이 눈 덮인 풍경은 단순한 산수화가 아니라 그의 마음속 풍경처럼 읽힙니다. 그림 속 선비의 집 앞에는 나무 한 그루가 서 있고, 그 뒤로 눈 쌓인 산이 물결처럼 펼쳐집니다. 클리블랜드 미술관이 1987년에 들인 이 그림은 오늘 우리에게 남은 몇 안 되는 조선 초기 회화입니다. 수민님, 오늘은 창밖이 눈처럼 하얗게 보이는 날이면 좋겠네요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — Snowscape with Figures",
+            "url": "https://clevelandart.org/art/1987.187"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/1987.187"
+          },
+          {
+            "label": "Wikidata Q60475974",
+            "url": "https://www.wikidata.org/wiki/Q60475974"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Snowscape with Figures (한림제설도 [寒林霽雪圖])",
+        "medium_ko": "비단에 수묵",
+        "dimensions": "그림 53 × 67.3cm · 장황 포함 148.6 × 90.2cm",
+        "credit_line": "Mr. and Mrs. William H. Marlatt Fund, 1987.187",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#8C7B63",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-12",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-1989.87",
+      "genre": "painting",
+      "title": "월하주행도",
+      "creator": "작가 미상 (조선 17세기)",
+      "date_start": 1600,
+      "date_end": 1699,
+      "date_display": "17세기",
+      "media": "비단에 수묵 (Album leaf; ink on silk)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/1989.87",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/1989.87",
+        "verification": "share_license_status=CC0, openaccess-api artworks/1989.87 GET 200 (2026-12-29); image HTTP 200 image/jpeg 2,517,640 B (print) · web 153,148 B; title \"Boating in Moonlight (월하주행도 [月下舟行圖])\", 1600s, album leaf ink on silk, image 30 × 26.3 cm, John L. Severance Fund"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/1989.87/1989.87_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/1989.87/1989.87_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/1989.87/1989.87_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#8A6F49",
+        "focal_point": [
+          0.45,
+          0.62
+        ]
+      },
+      "story": {
+        "teaser_hint": "달빛 아래 작은 배 하나가 떠 있다",
+        "headline": "달빛 아래 배에는 비파와 찻주전자",
+        "facts": "작가 미상, 조선 17세기. 비단에 수묵, 화첩 한 잎 30 × 26.3cm(전체 34.9 × 30.6cm). 클리블랜드 미술관 소장(존 L. 서번스 기금, 1989.87). 달빛 아래 배를 띄운 선비를 그린 작은 풍경이다.",
+        "body": "수민님, 오늘은 손바닥만 한 달빛 풍경이에요. 화면 아래쪽 작은 배 안에 선비가 앉아 달빛 아래 뱃놀이를 즐기고 있지요. 소장처 기록은 배 안에 화분, 책, 비파, 층층 도시락, 찻주전자, 휴대용 화로까지 들어 있다고 일러 줍니다. 작은 배 하나에 이렇게 많은 물건을 실은 걸 보면, 이 사람이 얼마나 계획적으로 나들이를 나왔는지 알 것 같아요. 이 그림은 소식의 적벽부에 나오는 달빛 뱃놀이를 잇는 전통을 따르고 있어요. 비단에 수묵으로 그렸고, 크기는 가로 30cm, 세로 26.3cm에 불과합니다. 수묵의 진하고 옅은 농도만으로 배와 강, 달빛을 나누어 그린 절제된 그림이에요. 화첩 한 장을 떼어낸 작은 그림이라 손에 쥐고 볼 수 있는 크기이지요. 클리블랜드 미술관이 1989년 서번스 기금으로 구입했어요. 수민님, 오늘 밤 하늘에 달이 떠 있다면 이 작은 배를 한 번 떠올려 보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — Boating in Moonlight",
+            "url": "https://clevelandart.org/art/1989.87"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/1989.87"
+          },
+          {
+            "label": "Wikidata Q60476426",
+            "url": "https://www.wikidata.org/wiki/Q60476426"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Boating in Moonlight (월하주행도 [月下舟行圖])",
+        "medium_ko": "비단에 수묵",
+        "dimensions": "이미지 30 × 26.3cm · 전체 34.9 × 30.6cm",
+        "credit_line": "John L. Severance Fund, 1989.87",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#A08A5C",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-13",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "met-438417",
+      "genre": "painting",
+      "title": "달을 바라보는 두 남자",
+      "creator": "카스파르 다비트 프리드리히 (Caspar David Friedrich, 1774–1840)",
+      "date_start": 1825,
+      "date_end": 1830,
+      "date_display": "ca. 1825–30",
+      "media": "캔버스에 유채 (Oil on canvas)",
+      "source": {
+        "provider": "The Metropolitan Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://github.com/metmuseum/openaccess",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://github.com/metmuseum/openaccess",
+        "object_url": "https://www.metmuseum.org/art/collection/search/438417",
+        "verified_at": "2026-12-29",
+        "api_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/438417",
+        "verification": "isPublicDomain=true, objects/438417 GET 200 (2026-12-29); image HTTP 200 image/jpeg 4,542,841 B (original) · web-large 128,979 B; Two Men Contemplating the Moon, ca. 1825–30, oil on canvas, 34.9 × 43.8 cm, Wrightsman Fund 2000, access. 2000.51"
+      },
+      "image": {
+        "full": "https://images2.metmuseum.org/CRDImages/ep/original/DP-31997-001-NEW.jpg",
+        "thumbnail": "https://images2.metmuseum.org/CRDImages/ep/web-large/DP-31997-001-NEW.jpg",
+        "fallback": "https://images2.metmuseum.org/CRDImages/ep/web-large/DP-31997-001-NEW.jpg",
+        "credit": "The Metropolitan Museum of Art, New York — CC0",
+        "dominant_color": "#2E2015",
+        "focal_point": [
+          0.45,
+          0.45
+        ]
+      },
+      "story": {
+        "teaser_hint": "달을 보는 두 사람의 뒤모습으로",
+        "headline": "뒤돌아선 두 남자와 초승달",
+        "facts": "카스파르 다비트 프리드리히(1774–1840), ca. 1825–30. 캔버스에 유채, 34.9 × 43.8cm. 메트로폴리탄 미술관 소장(라이트스먼 기금, 2000년, 2000.51). 같은 구도의 세 번째 작품으로, 달을 바라보는 두 남자의 뒷모습을 그렸다.",
+        "body": "수민님, 오늘은 달을 보는 두 남자의 뒷모습이에요. 굽은 나무 사이로 초승달이 떠오르고, 망토를 두른 두 사람이 길 위에 서서 달을 올려다보고 있지요. 프리드리히는 이렇게 뒤돌아선 인물을 자주 그려서, 그림을 보는 우리도 그 사람들과 함께 달을 보도록 만들었어요. 이 그림은 같은 구도를 여러 번 그린 가운데 세 번째 버전입니다. 원래 1819–20년 드레스덴의 첫 그림이 있고, 1824년경에는 여자와 남자로 바꾼 판본이 베를린에 있으며, 메트로폴리탄의 이 그림은 1825–30년경에 그렸어요. 두 사람이 누구인지는 지금도 의견이 갈려요. 화가 자신과 제자였다는 설, 아내의 남동생이라는 설이 있습니다. 뒤돌아선 인물을 통해 보는 사람도 그림 속 풍경 안에 서게 만드는 방식은 이후 낭만주의 회화의 표지가 되었어요. 수민님, 오늘 저녁 달이 보인다면 잠시 뒤돌아서서 이 두 사람처럼 가만히 올려다보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "The Met — Two Men Contemplating the Moon",
+            "url": "https://www.metmuseum.org/art/collection/search/438417"
+          },
+          {
+            "label": "The Met Collection API 기록",
+            "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/438417"
+          },
+          {
+            "label": "Wikidata Q17281208",
+            "url": "https://www.wikidata.org/wiki/Q17281208"
+          },
+          {
+            "label": "Wikipedia — Two Men Contemplating the Moon",
+            "url": "https://en.wikipedia.org/wiki/Two_Men_Contemplating_the_Moon"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Two Men Contemplating the Moon",
+        "medium_ko": "캔버스에 유채",
+        "dimensions": "34.9 × 43.8cm",
+        "credit_line": "Wrightsman Fund, 2000 (2000.51)",
+        "museum": "메트로폴리탄 미술관 (뉴욕)",
+        "accent_color": "#8A7A5E",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-14",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "met-441933",
+      "genre": "painting",
+      "title": "달빛, 스트란가데 30번지",
+      "creator": "빌헬름 함메르쇠이 (Vilhelm Hammershøi, 1864–1916)",
+      "date_start": 1900,
+      "date_end": 1906,
+      "date_display": "1900–1906",
+      "media": "캔버스에 유채 (Oil on canvas)",
+      "source": {
+        "provider": "The Metropolitan Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://github.com/metmuseum/openaccess",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://github.com/metmuseum/openaccess",
+        "object_url": "https://www.metmuseum.org/art/collection/search/441933",
+        "verified_at": "2026-12-29",
+        "api_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/441933",
+        "verification": "isPublicDomain=true, objects/441933 GET 200 (2026-12-29); image HTTP 200 image/jpeg 2,658,660 B (original) · web-large 68,487 B; Moonlight, Strandgade 30, 1900–1906, oil on canvas, 41 × 51.1 cm, access. 2012.203"
+      },
+      "image": {
+        "full": "https://images2.metmuseum.org/CRDImages/ep/original/DP273105.jpg",
+        "thumbnail": "https://images2.metmuseum.org/CRDImages/ep/web-large/DP273105.jpg",
+        "fallback": "https://images2.metmuseum.org/CRDImages/ep/web-large/DP273105.jpg",
+        "credit": "The Metropolitan Museum of Art, New York — CC0",
+        "dominant_color": "#624E47",
+        "focal_point": [
+          0.33,
+          0.45
+        ]
+      },
+      "story": {
+        "teaser_hint": "문이 닫힌 방, 바닥에 달빛이 내린다",
+        "headline": "달빛만 들어오는 빈 방",
+        "facts": "빌헬름 함메르쇠이(1864–1916), 1900–1906. 캔버스에 유채, 41 × 51.1cm. 메트로폴리탄 미술관 소장(유럽 회화 기금·아네트 드 라 렌타 기증, 2012년, 2012.203). 코펜하겐 스트란가데 30번지의 자기 집 응접실을 그린 것이다.",
+        "body": "수민님, 오늘은 사람이 한 명도 없는 방이에요. 닫힌 흰 문과 창살, 그리고 바닥에 내려앉은 달빛만이 화면을 채우고 있지요. 이 방은 화가가 아내 이다와 함께 살던 코펜하겐 스트란가데 30번지의 응접실이에요. 함메르쇠이는 같은 방을 아침에도, 낮에도, 밤에도 여러 번 그렸어요. 이 그림에서는 깊은 보랏빛 색조로 달빛의 효과를 담아냈다고 소장처는 적었습니다. 창 밖으로 마당 건너 같은 집의 다른 부분이 살짝 보이는 것도 이 집이 화가의 집이기 때문이지요. 사람 없는 빈 공간일수록 빛과 그림자, 벽과 문의 기하학이 또렷해집니다. 사람도 가구도 거의 없지만 창과 문의 선만으로 방의 공기가 느껴지지요. 침묵과 빛의 화가라는 별명은 그렇게 생겼습니다. 이 그림은 2012년 메트로폴리탄 미술관이 구입과 기증으로 들였어요. 수민님, 오늘 밤 불을 모두 끄고 이 방처럼 조용한 몇 분을 가져 보시겠어요?",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "The Met — Moonlight, Strandgade 30",
+            "url": "https://www.metmuseum.org/art/collection/search/441933"
+          },
+          {
+            "label": "The Met Collection API 기록",
+            "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/441933"
+          },
+          {
+            "label": "Wikidata Q20168270",
+            "url": "https://www.wikidata.org/wiki/Q20168270"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Moonlight, Strandgade 30",
+        "medium_ko": "캔버스에 유채",
+        "dimensions": "41 × 51.1cm",
+        "credit_line": "Purchase, European Paintings Funds, and Annette de la Renta Gift, 2012 (2012.203)",
+        "museum": "메트로폴리탄 미술관 (뉴욕)",
+        "accent_color": "#8F8478",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-15",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "met-436839",
+      "genre": "painting",
+      "title": "회개하는 막달라 마리아",
+      "creator": "조르주 드 라 투르 (Georges de La Tour, 1593–1652)",
+      "date_start": 1635,
+      "date_end": 1645,
+      "date_display": "ca. 1640",
+      "media": "캔버스에 유채 (Oil on canvas)",
+      "source": {
+        "provider": "The Metropolitan Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://github.com/metmuseum/openaccess",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://github.com/metmuseum/openaccess",
+        "object_url": "https://www.metmuseum.org/art/collection/search/436839",
+        "verified_at": "2026-12-29",
+        "api_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/436839",
+        "verification": "isPublicDomain=true, objects/436839 GET 200 (2026-12-29); image HTTP 200 image/jpeg 3,255,733 B (original) · web-large 119,015 B; The Penitent Magdalen, ca. 1640, oil on canvas, 133.4 × 102.2 cm, Gift of Mr. and Mrs. Charles Wrightsman, 1978, access. 1978.517; tags Skulls·Mary Magdalene·Candles·Mirrors (민감 작품 — 중립 서술)"
+      },
+      "image": {
+        "full": "https://images2.metmuseum.org/CRDImages/ep/original/DP-27910-001.jpg",
+        "thumbnail": "https://images2.metmuseum.org/CRDImages/ep/web-large/DP-27910-001.jpg",
+        "fallback": "https://images2.metmuseum.org/CRDImages/ep/web-large/DP-27910-001.jpg",
+        "credit": "The Metropolitan Museum of Art, New York — CC0",
+        "dominant_color": "#110909",
+        "focal_point": [
+          0.45,
+          0.5
+        ]
+      },
+      "story": {
+        "teaser_hint": "촛불과 해골, 거울 앞에 앉은 여인",
+        "headline": "촛불 하나가 비추는 침묵",
+        "facts": "조르주 드 라 투르(1593–1652), ca. 1640. 캔버스에 유채, 133.4 × 102.2cm. 메트로폴리탄 미술관 소장(찰스 라이트스먼 부부 기증, 1978년, 1978.517). 촛불과 해골, 거울을 곁에 둔 막달라 마리아를 그린 종교화이다.",
+        "body": "수민님, 오늘은 촛불 한 자루가 방을 비추는 그림이에요. 어두운 방 안에서 여인 한 사람이 앉아 한 손을 무릎 위 해골에 얹고, 다른 손으로 턱을 고인 채 시선을 아래로 내리고 있지요. 그녀는 예수의 제자였던 막달라 마리아예요. 거울 앞에는 촛불이 타고 있고, 그 불빛만이 방의 어둠을 밀어내며 얼굴과 손, 소매를 비춥니다. 조르주 드 라 투르는 촛불이 만드는 빛과 어둠을 즐겨 그린 화가였어요. 잠시 멈춘 시간처럼 보이는 이 장면에서 해골은 죽음을, 촛불은 짧은 생을, 거울은 스스로를 돌아보는 일을 뜻한다고 읽지요. 번쩍이는 색보다 어둠 속에서 천천히 드러나는 얼굴의 표정이 이 그림의 중심입니다. 침묵 속에서도 촛불은 흔들리지 않고 타고 있어요. 메트로폴리탄 미술관이 1978년 라이트스먼 부부의 기증으로 들였지요. 수민님, 오늘 이 그림 앞에서 잠시 말을 멈추고 촛불의 자리를 바라봐 주세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "The Met — The Penitent Magdalen",
+            "url": "https://www.metmuseum.org/art/collection/search/436839"
+          },
+          {
+            "label": "The Met Collection API 기록",
+            "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/436839"
+          },
+          {
+            "label": "Wikidata Q3210251",
+            "url": "https://www.wikidata.org/wiki/Q3210251"
+          },
+          {
+            "label": "Wikipedia — Georges de La Tour",
+            "url": "https://en.wikipedia.org/wiki/Georges_de_La_Tour"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "The Penitent Magdalen",
+        "medium_ko": "캔버스에 유채",
+        "dimensions": "133.4 × 102.2cm",
+        "credit_line": "Gift of Mr. and Mrs. Charles Wrightsman, 1978 (1978.517)",
+        "museum": "메트로폴리탄 미술관 (뉴욕)",
+        "accent_color": "#A67C4B",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-16",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "met-56915",
+      "genre": "painting",
+      "title": "저녁 눈, 가나바라",
+      "creator": "우타가와 히로시게 (Utagawa Hiroshige, 1797–1858)",
+      "date_start": 1833,
+      "date_end": 1834,
+      "date_display": "ca. 1833–34",
+      "media": "종이에 목판, 먹과 색 (Woodblock print; ink and color on paper)",
+      "source": {
+        "provider": "The Metropolitan Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://github.com/metmuseum/openaccess",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://github.com/metmuseum/openaccess",
+        "object_url": "https://www.metmuseum.org/art/collection/search/56915",
+        "verified_at": "2026-12-29",
+        "api_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/56915",
+        "verification": "isPublicDomain=true, objects/56915 GET 200 (2026-12-29); image HTTP 200 image/jpeg 2,262,929 B (original) · web-large 88,504 B; Evening Snow at Kanbara, from the series \"Fifty-three Stations of the Tōkaidō\", ca. 1833–34, woodblock print ink and color on paper, 22.5 × 34.9 cm, access. JP2492"
+      },
+      "image": {
+        "full": "https://images2.metmuseum.org/CRDImages/as/original/DP109333.jpg",
+        "thumbnail": "https://images2.metmuseum.org/CRDImages/as/web-large/DP109333.jpg",
+        "fallback": "https://images2.metmuseum.org/CRDImages/as/web-large/DP109333.jpg",
+        "credit": "The Metropolitan Museum of Art, New York — CC0",
+        "dominant_color": "#C3BBA2",
+        "focal_point": [
+          0.5,
+          0.55
+        ]
+      },
+      "story": {
+        "teaser_hint": "눈 덮인 길을 오르는 여행자들",
+        "headline": "도카이도의 눈 내리는 저녁 정거장",
+        "facts": "우타가와 히로시게(1797–1858), ca. 1833–34. 종이에 목판, 먹과 색, 22.5 × 34.9cm. 메트로폴리탄 미술관 소장(하워드 맨스필드 컬렉션, 로저스 기금 구입, 1936년, JP2492). 《도카이도 오십삼차》의 15번째 역참 가나바라의 눈 풍경이다.",
+        "body": "수민님, 오늘은 눈 내리는 저녁 길을 오르는 사람들이에요. 우타가와 히로시게가 1832년 직접 걸어 본 도카이도 길의 오십세 곳 정거장 가운데 열다섯 번째, 가나바라를 그린 판화입니다. 눈 덮인 마을 지붕과 산이 차분한 회백색으로 펼쳐지고, 길 위에는 우산을 쓴 여행자들과 짐을 진 사람들이 줄지어 오르고 있지요. 멀리 보이는 산봉우리까지 눈이 쌓여, 소리 없이 내리는 저녁의 공기가 고스란히 전해집니다. 히로시게는 에도에서 교토까지 이어지는 도카이도 길의 풍경을 파란색과 흰색의 대비로 즐겨 담았어요. 《도카이도 오십삼차》는 1833–34년 호에이도 판본으로 널리 퍼졌습니다. 세로 22.5cm, 가로 34.9cm로 작지만 눈과 사람, 산이 한 화면에 꽉 들어차 있지요. 메트로폴리탄 미술관은 1936년 하워드 맨스필드 컬렉션에서 이 판화를 들였습니다. 수민님, 오늘 눈이 오지 않아도 이 한 장으로 하루의 소음을 잠시 덮어 보시겠어요?",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "The Met — Evening Snow at Kanbara",
+            "url": "https://www.metmuseum.org/art/collection/search/56915"
+          },
+          {
+            "label": "The Met Collection API 기록",
+            "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/56915"
+          },
+          {
+            "label": "Wikidata Q83562622",
+            "url": "https://www.wikidata.org/wiki/Q83562622"
+          },
+          {
+            "label": "Wikipedia — Kanbara-juku",
+            "url": "https://en.wikipedia.org/wiki/Kanbara-juku"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Evening Snow at Kanbara, from the series \"Fifty-three Stations of the Tōkaidō\"",
+        "medium_ko": "종이에 목판, 먹과 색",
+        "dimensions": "22.5 × 34.9cm",
+        "credit_line": "The Howard Mansfield Collection, Purchase, Rogers Fund, 1936 (JP2492)",
+        "museum": "메트로폴리탄 미술관 (뉴욕)",
+        "accent_color": "#A9B3AC",
+        "genre_label": "회화"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-17",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-2006.4",
+      "genre": "photo",
+      "title": "연못에 비친 겨울 나무",
+      "creator": "윌리엄 헨리 폭스 탤벗 (William Henry Fox Talbot, 1800–1877)",
+      "date_start": 1841,
+      "date_end": 1842,
+      "date_display": "1841–42",
+      "media": "칼로타입 네거티브에서 인화한 소금 종이 사진 (Salted paper print from calotype negative)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/2006.4",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/2006.4",
+        "verification": "share_license_status=CC0, openaccess-api artworks/2006.4 GET 200 (2026-12-29); image HTTP 200 image/jpeg 6,242,724 B (print) · web 102,291 B; title \"Winter Trees Reflected in a Pond\", 1841–42, salted paper print from calotype negative, image 16.4 × 19.1 cm, Purchase from the J. H. Wade Fund"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/2006.4/2006.4_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/2006.4/2006.4_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/2006.4/2006.4_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#453932",
+        "focal_point": [
+          0.5,
+          0.5
+        ]
+      },
+      "story": {
+        "teaser_hint": "연못에 거울처럼 비친 겨울 나무",
+        "headline": "사진을 발명하고 몇 년 뒤, 연못",
+        "facts": "윌리엄 헨리 폭스 탤벗(1800–1877), 1841–42. 칼로타입 네거티브에서 인화한 소금 종이 사진, 이미지 16.4 × 19.1cm(종이 19.8 × 24.8cm). 클리블랜드 미술관 소장(J. H. 웨이드 기금 구입, 2006.4). 자신의 영지 라콕 수도원 연못을 찍은 초기 사진이다.",
+        "body": "수민님, 오늘은 거의 그림처럼 보이는 사진이에요. 잔잔한 연못 위에 겨울 나무의 가지가 거울처럼 그대로 비쳐 있지요. 찍은 사람은 사진을 발명한 윌리엄 헨리 폭스 탤벗이에요. 그가 종이 사진을 만들어낸 지 몇 해 지나지 않았을 때, 자신의 영지 라콕 수도원 연못에서 이 장면을 담았습니다. 노출이 조금만 길어도, 계절이 조금만 무성해도 흐려질 수 있는 순간이었어요. 그런데도 나뭇가지의 윤곽과 수면의 반사가 또렷하게 남아, 당시로서는 파격적으로 추상적인 풍경이 되었습니다. 소금 종이 인화 특유의 부드러운 갈색 톤도 이 사진의 매력이지요. 탤벗은 이 연못가에서 겨울 풍경을 여러 장 찍었는데, 수면이 거울이 되려면 바람 한 점 없어야 했을 거예요. 클리블랜드 미술관이 2006년 웨이드 기금으로 구입했습니다. 수민님, 오늘 아침 물가에 비친 나무 한 번쯤 눈여겨봐 주세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — Winter Trees Reflected in a Pond",
+            "url": "https://clevelandart.org/art/2006.4"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/2006.4"
+          },
+          {
+            "label": "Wikidata Q79993203",
+            "url": "https://www.wikidata.org/wiki/Q79993203"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Winter Trees Reflected in a Pond",
+        "medium_ko": "칼로타입 네거티브에서 인화한 소금 종이 사진",
+        "dimensions": "이미지 16.4 × 19.1cm · 종이 19.8 × 24.8cm",
+        "credit_line": "Purchase from the J. H. Wade Fund, 2006.4",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#6E6258",
+        "genre_label": "사진"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-18",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "met-263157",
+      "genre": "photo",
+      "title": "달",
+      "creator": "존 애덤스 휘플 (John Adams Whipple, 1822–1891)",
+      "date_start": 1857,
+      "date_end": 1860,
+      "date_display": "1857–60",
+      "media": "유리 건판에서 인화한 소금 종이 사진 (Salted paper print from glass negative)",
+      "source": {
+        "provider": "The Metropolitan Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://github.com/metmuseum/openaccess",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://github.com/metmuseum/openaccess",
+        "object_url": "https://www.metmuseum.org/art/collection/search/263157",
+        "verified_at": "2026-12-29",
+        "api_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/263157",
+        "verification": "isPublicDomain=true, objects/263157 GET 200 (2026-12-29); image HTTP 200 image/jpeg 4,796,870 B (original) · web-large 106,342 B; The Moon, 1857–60, salted paper print from glass negative, plate 21.4 × 16 cm, access. 1981.1229.1"
+      },
+      "image": {
+        "full": "https://images2.metmuseum.org/CRDImages/ph/original/DP-15797-003.jpg",
+        "thumbnail": "https://images2.metmuseum.org/CRDImages/ph/web-large/DP-15797-003.jpg",
+        "fallback": "https://images2.metmuseum.org/CRDImages/ph/web-large/DP-15797-003.jpg",
+        "credit": "The Metropolitan Museum of Art, New York — CC0",
+        "dominant_color": "#68564B",
+        "focal_point": [
+          0.47,
+          0.55
+        ]
+      },
+      "story": {
+        "teaser_hint": "1850년대 유리판에 담아낸 밤하늘의 얼굴",
+        "headline": "사진술이 막 태어났을 때의 달",
+        "facts": "존 애덤스 휘플(1822–1891), 1857–60. 유리 건판에서 인화한 소금 종이 사진, 플레이트 21.4 × 16cm(종이 약 21.1 × 15.8cm). 메트로폴리탄 미술관 소장(로버트 O. 더건 컬렉션, 워너 커뮤니케이션즈 기증, 1981년, 1981.1229.1).",
+        "body": "수민님, 오늘은 150년도 더 전에 찍은 달의 얼굴이에요. 검은 하늘 가운데 둥근 달이 떠 있는데, 달 표면의 밝고 어두운 무늬가 그대로 드러나 있지요. 찍은 사람은 미국의 초기 사진가 존 애덤스 휘플이에요. 그는 밤하늘과 천체를 사진으로 담는 일에 앞장섰고, 달 사진으로 상을 받은 사람이기도 했습니다. 이 사진은 유리 건판에 찍어 소금 종이에 인화한 것이고, 1857–60년 사이의 작품으로 기록되어 있어요. 지금처럼 망원경 카메라가 좋지 않던 시절에 달을 이만큼 선명하게 담으려면 오래 기다려야 했을 거예요. 유리 건판에 맺힌 달을 인화해 종이에 얹었는데, 당시 사람들에게 사진으로 담은 달의 얼굴은 놀라운 풍경이었을 겁니다. 메트로폴리탄 미술관이 1981년 더건 컬렉션의 기증으로 들였습니다. 수민님, 오늘 밤 달을 보면 이 오래된 사진의 달도 함께 떠올려 보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "The Met — The Moon",
+            "url": "https://www.metmuseum.org/art/collection/search/263157"
+          },
+          {
+            "label": "The Met Collection API 기록",
+            "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/263157"
+          },
+          {
+            "label": "Wikipedia — John Adams Whipple",
+            "url": "https://en.wikipedia.org/wiki/John_Adams_Whipple"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "The Moon",
+        "medium_ko": "유리 건판에서 인화한 소금 종이 사진",
+        "dimensions": "플레이트 21.4 × 16cm · 종이 약 21.1 × 15.8cm",
+        "credit_line": "Robert O. Dougan Collection, Gift of Warner Communications Inc., 1981 (1981.1229.1)",
+        "museum": "메트로폴리탄 미술관 (뉴욕)",
+        "accent_color": "#C7B89C",
+        "genre_label": "사진"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-19",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "met-204758",
+      "genre": "sculpture",
+      "title": "메두사의 머리를 든 페르세우스",
+      "creator": "안토니오 카노바 (Antonio Canova, 1757–1822)",
+      "date_start": 1804,
+      "date_end": 1806,
+      "date_display": "1804–6",
+      "media": "대리석 (Marble)",
+      "source": {
+        "provider": "The Metropolitan Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://github.com/metmuseum/openaccess",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://github.com/metmuseum/openaccess",
+        "object_url": "https://www.metmuseum.org/art/collection/search/204758",
+        "verified_at": "2026-12-29",
+        "api_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/204758",
+        "verification": "isPublicDomain=true, objects/204758 GET 200 (2026-12-29); image HTTP 200 image/jpeg 1,442,115 B (original) · web-large 238,392 B; Perseus with the Head of Medusa, 1804–6, marble, 242.6 × 191.8 × 102.9 cm, Fletcher Fund 1967, access. 67.110.1 — 민감 작품(예술 누드), 중립 서술"
+      },
+      "image": {
+        "full": "https://images2.metmuseum.org/CRDImages/es/original/DP249451.jpg",
+        "thumbnail": "https://images2.metmuseum.org/CRDImages/es/web-large/DP249451.jpg",
+        "fallback": "https://images2.metmuseum.org/CRDImages/es/web-large/DP249451.jpg",
+        "credit": "The Metropolitan Museum of Art, New York — CC0",
+        "dominant_color": "#2C231F",
+        "focal_point": [
+          0.5,
+          0.45
+        ]
+      },
+      "story": {
+        "teaser_hint": "대리석에 새긴 신화 속 한 장면",
+        "headline": "1804년 로마 화실에서 태어난 영웅",
+        "facts": "안토니오 카노바(1757–1822), 1804–6. 대리석, 높이 242.6 × 너비 191.8 × 깊이 102.9cm. 메트로폴리탄 미술관 소장(플레처 기금, 1967년, 67.110.1). 폴란드의 발레리아 타르노프스카 백작부인이 의뢰한 두 번째 판본이다.",
+        "body": "수민님, 오늘은 그리스 신화의 영웅 페르세우스예요. 메두사의 목을 베어 든 청년이 대리석으로 조각되어 높다란 받침 위에 서 있지요. 안토니오 카노바는 1804–6년에 이 작품을 만들었어요. 로마에 있던 첫 번째 판본을 본 폴란드의 타르노프스카 백작부인이 같은 작품을 하나 더 주문한 것이 메트로폴리탄의 이 버전입니다. 카노바는 고대 그리스·로마 조각의 균형과 절제를 되살린 신고전주의 조각가였어요. 영웅의 몸과 얼굴은 차분하고 완벽한 비례를 따르지만, 손에 들린 메두사의 머리는 여전히 무섭게 보입니다. 카노바는 새로운 피디아스라 불릴 만큼 당대 로마에서 가장 이름 높은 조각가였어요. 첫 번째 판본이 바티칸의 아폴론상을 본뜬 것으로 전해지듯 영웅의 선은 고대 조각을 떠올리게 합니다. 높이가 242.6cm에 이르는 대리석 덩어리를 카노바의 화실에서 여러 해에 걸쳐 깎아냈지요. 수민님, 오늘 이 영웅이 오른손에 든 검과 왼손의 머리를 천천히 바라봐 주세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "The Met — Perseus with the Head of Medusa",
+            "url": "https://www.metmuseum.org/art/collection/search/204758"
+          },
+          {
+            "label": "The Met Collection API 기록",
+            "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/204758"
+          },
+          {
+            "label": "Wikidata Q29383614",
+            "url": "https://www.wikidata.org/wiki/Q29383614"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Perseus with the Head of Medusa",
+        "medium_ko": "대리석",
+        "dimensions": "242.6 × 191.8 × 102.9cm",
+        "credit_line": "Fletcher Fund, 1967 (67.110.1)",
+        "museum": "메트로폴리탄 미술관 (뉴욕)",
+        "accent_color": "#B8B3A6",
+        "genre_label": "조각"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-20",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-2011.172",
+      "genre": "photo",
+      "title": "달 사진: 코페르니쿠스–케플러–아리스타르쿠스",
+      "creator": "모리스 뢰비·피에르 앙리 퓌죄 (Maurice Loewy & Pierre Henri Puiseaux)",
+      "date_start": 1896,
+      "date_end": 1896,
+      "date_display": "1896년",
+      "media": "포토그라비어 (Photogravure / héliogravure)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/2011.172",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/2011.172",
+        "verification": "share_license_status=CC0, openaccess-api artworks/2011.172 GET 200 (2026-12-29); image HTTP 200 image/jpeg 3,760,843 B (print) · web 251,140 B; title \"Photographie Lunaire: Copernic-Képler-Aristarique\", 1896, photogravure (heliogravure), sheet 57 × 47.7 cm; artists Maurice Loewy (1833–1907), Pierre Henri Puiseaux (1855–1928); Gift of Amy and Neil Viny"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/2011.172/2011.172_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/2011.172/2011.172_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/2011.172/2011.172_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#847D75",
+        "focal_point": [
+          0.5,
+          0.5
+        ]
+      },
+      "story": {
+        "teaser_hint": "파리천문대가 15년에 걸쳐 찍은 달 지도",
+        "headline": "열두 권짜리 달 지도, 15년의 기록",
+        "facts": "모리스 뢰비(1833–1907)·피에르 앙리 퓌죄(1855–1928), 1896. 포토그라비어(헬리오그라비어), 시트 57 × 47.7cm(액자 88.6 × 77.3 × 2.6cm). 클리블랜드 미술관 소장(에이미·닐 비니 기증, 2011.172). 달 표면을 담은 12권 월면 지도의 한 판이다.",
+        "body": "수민님, 오늘은 달 표면을 담은 오래된 지도 한 장이에요. 코페르니쿠스, 케플러, 아리스타르쿠스 — 이 세 이름은 모두 달 표면의 큰 충돌구 이름이지요. 화면에는 달의 밝고 어두운 지형이 흑백의 포토그라비어로 고스란히 찍혀 있습니다. 이 판은 프랑스 천문학자 모리스 뢰비와 피에르 앙리 퓌죄가 만든 12권짜리 달 지도 가운데 하나예요. 두 사람은 파리천문대에서 뢰비가 발명한 망원경으로 수천 장의 사진을 찍었어요. 망원경에는 노출 중에도 달의 움직임을 따라가는 장치가 붙어 있었습니다. 날씨 때문에 일 년에 50~60일 밤 정도만 찍을 수 있어서, 이 지도는 완성되는 데 15년이 걸렸고 큰 포토그라비어가 백 장 가까이 실렸습니다. 코페르니쿠스 충돌구는 달 앞면에서 가장 눈에 띄는 지형 가운데 하나이지요. 클리블랜드 미술관이 2011년 비니 부부의 기증으로 들인 이 판은, 우주시대가 열리기 전까지 달 표면의 가장 정확한 안내서였습니다.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — Photographie Lunaire: Copernic-Képler-Aristarique",
+            "url": "https://clevelandart.org/art/2011.172"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/2011.172"
+          },
+          {
+            "label": "Wikidata Q80076374",
+            "url": "https://www.wikidata.org/wiki/Q80076374"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Photographie Lunaire: Copernic-Képler-Aristarique",
+        "medium_ko": "포토그라비어 (헬리오그라비어)",
+        "dimensions": "시트 57 × 47.7cm · 액자 88.6 × 77.3 × 2.6cm",
+        "credit_line": "Gift of Amy and Neil Viny, 2011.172",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#A9A29A",
+        "genre_label": "사진"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-21",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-1984.7",
+      "genre": "sculpture",
+      "title": "수월관음 (물과 달의 관음)",
+      "creator": "작가 미상 (중국, 오대~송 900–1100)",
+      "date_start": 900,
+      "date_end": 1100,
+      "date_display": "900–1100",
+      "media": "금동 (Gilt bronze)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/1984.7",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/1984.7",
+        "verification": "share_license_status=CC0, openaccess-api artworks/1984.7 GET 200 (2026-12-29); image HTTP 200 image/jpeg 1,014,829 B (print) · web 81,190 B; title \"Water and Moon (Potala) Guanyin\", 900–1100, China Five dynasties–Song, gilt bronze, 17.6 cm, The Severance and Greta Millikin Purchase Fund"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/1984.7/1984.7_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/1984.7/1984.7_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/1984.7/1984.7_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#3E3C39",
+        "focal_point": [
+          0.5,
+          0.55
+        ]
+      },
+      "story": {
+        "teaser_hint": "물과 달을 관하는 금동 관음보살상",
+        "headline": "금빛 관음, 다리를 올리고 편히 앉다",
+        "facts": "작가 미상, 중국 오대~송 시대 900–1100. 금동, 전체 높이 17.6cm. 클리블랜드 미술관 소장(서번스·그레타 밀리킨 구매 기금, 1984.7). 물과 달을 관하는 수월관음으로, 제왕의 자세라 불리는 편안한 자세로 앉아 있다.",
+        "body": "수민님, 오늘은 17.6cm에 불과한 작은 금빛 관음보살이에요. 물에 비친 달을 관찰하는 수월관음이라는 이름처럼, 이 보살은 달빛 아래 물가에 앉아 있다고 여겨지지요. 오른쪽 다리를 세우고 왼쪽 다리를 살짝 굽힌 제왕의 자세로 앉아, 한 손은 무릎에, 다른 손은 바닥을 짚고 있어요. 어깨에 걸친 짧은 소매 옷과 가늘게 빗은 머리카락이 섬세하게 새겨져 있지요. 수월관음은 달빛이 비친 물가에서 중생을 바라보는 모습을 그린 도상으로, 우리나라 고려 불화에도 자주 등장해요. 이 조각은 중국 오대에서 송 시대(900–1100년)에 만든 금동상입니다. 17cm 남짓한 크기에도 금빛의 위엄이 고스란히 남아 있어요. 금빛이 입혀진 덕분에 이 작은 상은 오늘도 신성한 위엄을 잃지 않았습니다. 수민님, 오늘 이 작은 관음처럼 다리를 편하게 올리고, 잠시 달을 바라보는 시간을 가져 보시겠어요?",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — Water and Moon (Potala) Guanyin",
+            "url": "https://clevelandart.org/art/1984.7"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/1984.7"
+          },
+          {
+            "label": "Wikidata Q60756645",
+            "url": "https://www.wikidata.org/wiki/Q60756645"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Water and Moon (Potala) Guanyin",
+        "medium_ko": "금동",
+        "dimensions": "전체 높이 17.6cm",
+        "credit_line": "The Severance and Greta Millikin Purchase Fund, 1984.7",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#B8A46A",
+        "genre_label": "조각"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-22",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-1980.141",
+      "genre": "photo",
+      "title": "겨울 풍경",
+      "creator": "클래런스 H. 화이트 (Clarence H. White, 1871–1925)",
+      "date_start": 1895,
+      "date_end": 1905,
+      "date_display": "c. 1900",
+      "media": "플래티넘 인화 (Platinum print)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/1980.141",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/1980.141",
+        "verification": "share_license_status=CC0, openaccess-api artworks/1980.141 GET 200 (2026-12-29); image HTTP 200 image/jpeg 6,057,971 B (print) · web 447,888 B; title \"Winter Landscape\", c. 1900 (creation_date_earliest 1895, latest 1905), platinum print, image 21.2 × 16.3 cm; Gift of John Flory, Elizabeth Flory Kelly, and Phoebe Flory"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/1980.141/1980.141_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/1980.141/1980.141_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/1980.141/1980.141_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#705E43",
+        "focal_point": [
+          0.55,
+          0.55
+        ]
+      },
+      "story": {
+        "teaser_hint": "플래티넘 인화에 담긴 눈 덮인 들판",
+        "headline": "필라델피아에서 알아본 오하이오의 겨울",
+        "facts": "클래런스 H. 화이트(1871–1925), c. 1900. 플래티넘 인화, 이미지 21.2 × 16.3cm(마운트 45.7 × 35.6cm). 클리블랜드 미술관 소장(존 플로리·엘리자베스 플로리 켈리·피비 플로리 기증, 1980.141).",
+        "body": "수민님, 오늘은 눈 덮인 들판 사진 한 장이에요. 오른쪽에 웃자란 나무 한 그루가 서 있고, 그 뒤로 눈이 덮인 길과 빈 들판이 아스라하게 이어집니다. 찍은 사람은 미국 사진가 클래런스 H. 화이트예요. 그는 오하이오의 작은 마을에서 자라며 가족과 시골 생활을 주제로 사진을 찍기 시작했어요. 독학으로 사진을 익혔지만 1890년대 말 무렵에는 국제적으로 이름을 알리고, 1902년 사진 분리파 모임을 함께 세운 사람이 되었지요. 흑백의 톤을 정교하게 살리는 플래티넘 인화를 즐겨 썼고, 평생 사진 교육에도 힘을 쏟았습니다. 사진 안에는 사람이 한 명도 없지만, 길게 비친 그림자와 나무의 자태가 오히려 겨울의 적막을 채워 줍니다. 이 작품은 1900년 무렵의 겨울 풍경을 담았고, 클리블랜드 미술관이 1980년 플로리 가족의 기증으로 들였어요. 수민님, 오늘 아침 창밖 들판을 한 번 사진 찍듯 바라봐 주세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — Winter Landscape",
+            "url": "https://clevelandart.org/art/1980.141"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/1980.141"
+          },
+          {
+            "label": "Wikidata Q79931711",
+            "url": "https://www.wikidata.org/wiki/Q79931711"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Winter Landscape",
+        "medium_ko": "플래티넘 인화",
+        "dimensions": "이미지 21.2 × 16.3cm · 마운트 45.7 × 35.6cm",
+        "credit_line": "Gift of John Flory, Elizabeth Flory Kelly, and Phoebe Flory, 1980.141",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#8E7B5C",
+        "genre_label": "사진"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-23",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "met-270389",
+      "genre": "photo",
+      "title": "대운하의 밤 풍경, 베네치아",
+      "creator": "카를로 나야 (Carlo Naya, 1816–1882)",
+      "date_start": 1873,
+      "date_end": 1877,
+      "date_display": "ca. 1875",
+      "media": "유리 건판에서 인화한 알부민 사진 (Albumen silver print from glass negative)",
+      "source": {
+        "provider": "The Metropolitan Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://github.com/metmuseum/openaccess",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://github.com/metmuseum/openaccess",
+        "object_url": "https://www.metmuseum.org/art/collection/search/270389",
+        "verified_at": "2026-12-29",
+        "api_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/270389",
+        "verification": "isPublicDomain=true, objects/270389 GET 200 (2026-12-29); image HTTP 200 image/jpeg 2,906,813 B (original) · web-large 101,901 B; [Night View of the Grand Canal, Venice], ca. 1875, albumen silver print from glass negative, image 41.6 × 53.7 cm, access. 61.568.9"
+      },
+      "image": {
+        "full": "https://images2.metmuseum.org/CRDImages/ph/original/DP-13004-001.jpg",
+        "thumbnail": "https://images2.metmuseum.org/CRDImages/ph/web-large/DP-13004-001.jpg",
+        "fallback": "https://images2.metmuseum.org/CRDImages/ph/web-large/DP-13004-001.jpg",
+        "credit": "The Metropolitan Museum of Art, New York — CC0",
+        "dominant_color": "#594236",
+        "focal_point": [
+          0.4,
+          0.5
+        ]
+      },
+      "story": {
+        "teaser_hint": "달빛 아래 잔물결과 불빛이 흔들리는 밤",
+        "headline": "석양이 아닌 밤, 베네치아 대운하",
+        "facts": "카를로 나야(1816–1882), ca. 1875. 유리 건판에서 인화한 알부민 사진, 이미지 41.6 × 53.7cm. 메트로폴리탄 미술관 소장(에밀리 델러필드 플로이드 유산 기증, 1961년, 61.568.9). 대운하의 밤 풍경을 담은 초기 사진이다.",
+        "body": "수민님, 오늘은 1875년 무렵의 베네치아 밤이에요. 대운하 양쪽으로 건물이 늘어서고, 달빛 아래 수면에 불빛이 길게 일렁이고 있지요. 오른쪽 멀리에는 성당의 돔이 어둠 속에 실루엣으로 보입니다. 찍은 사람은 이탈리아 사진가 카를로 나야예요. 그는 베네치아에 자리 잡고 도시의 풍경과 미술품을 사진으로 남긴 사람이었어요. 유리 건판에 담아 알부민 종이에 인화한 이 사진은 가로 41.6cm, 세로 53.7cm로 꽤 큰 크기인데, 어두운 밤 풍경을 이만큼 담으려면 오랜 노출이 필요했을 거예요. 밤 풍경 사진은 당시로서는 드문 시도였어요. 카메라를 오래 열어 두어야 했으니, 배 한 척 흔들리지 않길 기다린 시간이 그대로 담긴 셈이지요. 그래서인지 밝은 달과 창문 불빛 주변만 또렷하고, 나머지는 깊은 갈색 어둠 속으로 가라앉아 있습니다. 메트로폴리탄 미술관이 1961년 플로이드 유산의 기증으로 들였지요. 수민님, 오늘 저녁 물 위에 비친 불빛 한 번 바라봐 주세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "The Met — [Night View of the Grand Canal, Venice]",
+            "url": "https://www.metmuseum.org/art/collection/search/270389"
+          },
+          {
+            "label": "The Met Collection API 기록",
+            "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/270389"
+          },
+          {
+            "label": "Wikidata Q97009887",
+            "url": "https://www.wikidata.org/wiki/Q97009887"
+          },
+          {
+            "label": "Wikipedia — Carlo Naya",
+            "url": "https://en.wikipedia.org/wiki/Carlo_Naya"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "[Night View of the Grand Canal, Venice]",
+        "medium_ko": "유리 건판에서 인화한 알부민 사진",
+        "dimensions": "이미지 41.6 × 53.7cm · 종이 약 44.1 × 56.2cm",
+        "credit_line": "Gift of Estate of Emily Delafield Floyd, 1961 (61.568.9)",
+        "museum": "메트로폴리탄 미술관 (뉴욕)",
+        "accent_color": "#7C6350",
+        "genre_label": "사진"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-24",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-1946.354",
+      "genre": "sculpture",
+      "title": "디아나",
+      "creator": "오거스터스 생고댕 (Augustus Saint-Gaudens, 1848–1907)",
+      "date_start": 1899,
+      "date_end": 1899,
+      "date_display": "1899년 모델",
+      "media": "청동 (Bronze)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/1946.354",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/1946.354",
+        "verification": "share_license_status=CC0, openaccess-api artworks/1946.354 GET 200 (2026-12-29); image HTTP 200 image/jpeg 766,979 B (print) · web 72,441 B; title \"Diana\", modeled 1899, bronze, overall 99.7 × 42.2 cm, base 33 × 33 cm; Augustus Saint-Gaudens (American, born Ireland, 1848–1907) — 민감 작품(예술 누드), 중립 서술"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/1946.354/1946.354_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/1946.354/1946.354_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/1946.354/1946.354_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#55504B",
+        "focal_point": [
+          0.5,
+          0.4
+        ]
+      },
+      "story": {
+        "teaser_hint": "맨해튼 지붕 위 풍향계에서 내려온 청동상",
+        "headline": "뉴욕 하늘 위에 활을 쏜 여신",
+        "facts": "오거스터스 생고댕(1848–1907), 1899년 모델. 청동, 전체 99.7 × 42.2cm(받침 33 × 33cm). 클리블랜드 미술관 소장(랄프 킹을 기리며 부인과 가족이 기증, 1946.354). 사냥의 여신 디아나가 활을 쏘는 모습을 담았다.",
+        "body": "수민님, 오늘은 활을 쏘는 청동 여신 한 점이에요. 사냥의 여신 디아나가 한 다리로 공처럼 둥근 받침 위에 서서 활시위를 당기고 있지요. 이 조각은 원래 뉴욕 매디슨 스퀘어 가든 2호관 꼭대기에 올라가 있던 거대한 풍향계를 작게 다시 만든 것이에요. 1925년 그 건물이 허물어지기 전까지, 디아나의 청동상은 뉴욕 하늘의 명물이었습니다. 처음 공개됐을 때는 몸을 있는 그대로 표현했다는 점이 논란이 되기도 했지만, 곧 도시를 대표하는 상징이 되었지요. 인기가 많아서 생고댕은 식탁 위에 놓는 작은 판본도 만들어 티파니 같은 고급 상점에서 팔았어요. 그는 이 작품 덕분에 조각뿐 아니라 고급 생활용품 시장에도 이름을 남겼습니다. 이 청동상은 1899년 모델을 기준으로 만들었고, 클리블랜드 미술관이 1946년 랄프 킹 가족의 기증으로 들였습니다. 수민님, 오늘 하늘을 올려다보며 이 여신의 자세를 떠올려 보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — Diana",
+            "url": "https://clevelandart.org/art/1946.354"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/1946.354"
+          },
+          {
+            "label": "Wikidata Q79902954",
+            "url": "https://www.wikidata.org/wiki/Q79902954"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Diana",
+        "medium_ko": "청동",
+        "dimensions": "전체 99.7 × 42.2cm · 받침 33 × 33cm",
+        "credit_line": "In memory of Ralph King, gift of Mrs. Ralph King; Ralph T. Woods, Charles G. King; and Frances King Schafer, 1946.354",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#9A8A6E",
+        "genre_label": "조각"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-25",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-1993.28",
+      "genre": "photo",
+      "title": "제목 없음 (겨울 풍경)",
+      "creator": "윌리엄 B. 포스트 (William B. Post, 1857–1925)",
+      "date_start": 1895,
+      "date_end": 1905,
+      "date_display": "c. 1900",
+      "media": "플래티넘 인화 (Platinum print)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/1993.28",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/1993.28",
+        "verification": "share_license_status=CC0, openaccess-api artworks/1993.28 GET 200 (2026-12-29); image HTTP 200 image/jpeg 3,873,002 B (print) · web 650,039 B; title \"Untitled (Winter Landscape)\", c. 1900 (creation_date_earliest 1895, latest 1905), platinum print, image 14.9 × 23 cm; John L. Severance Fund"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/1993.28/1993.28_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/1993.28/1993.28_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/1993.28/1993.28_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#9C9C96",
+        "focal_point": [
+          0.5,
+          0.5
+        ]
+      },
+      "story": {
+        "teaser_hint": "눈 덮인 들판을 가르는 한 줄기 울타리",
+        "headline": "눈밭의 울타리 선을 따라 걷다",
+        "facts": "윌리엄 B. 포스트(1857–1925), c. 1900. 플래티넘 인화, 이미지 14.9 × 23cm(마운트 40.6 × 50.8cm). 클리블랜드 미술관 소장(존 L. 서번스 기금, 1993.28). 메인주 프라이버그 근처에서 찍은 겨울 풍경이다.",
+        "body": "수민님, 오늘은 눈 덮인 들판 사진이에요. 앞쪽 흙더미 두 개가 화면을 액자처럼 감싸고, 들판을 가로지르는 울타리 선을 따라 눈길이 먼 산까지 이어지지요. 찍은 사람은 윌리엄 B. 포스트예요. 뉴욕의 사진 분리파 회원이었고, 1892년 알프레드 스티글리츠에게 휴대용 카메라를 알려 준 사람으로도 유명합니다. 그는 메인주 프라이버그의 집 근처에서 겨울 풍경을 즐겨 찍었어요. 소장처 기록에 따르면 앞쪽 흙더미 둘로 들판을 프레이밍하고, 울타리 선이 시선을 먼 산맥으로 이끌도록 자리를 잡았다고 해요. 플래티넘 인화 특유의 부드러운 회색 중간톤이 눈밭과 하늘을 하나로 묶어 줍니다. 포스트가 찍은 겨울 풍경은 주로 메인주의 평범한 들판이지만, 화면 속 빛과 선은 그림처럼 정돈되어 있어요. 클리블랜드 미술관이 1993년 서번스 기금으로 구입했지요. 수민님, 오늘 겨울 들판에 나가게 되면 이 구도를 한 번 찾아보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — Untitled (Winter Landscape)",
+            "url": "https://clevelandart.org/art/1993.28"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/1993.28"
+          },
+          {
+            "label": "Wikidata Q79947461",
+            "url": "https://www.wikidata.org/wiki/Q79947461"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Untitled (Winter Landscape)",
+        "medium_ko": "플래티넘 인화",
+        "dimensions": "이미지 14.9 × 23cm · 마운트 40.6 × 50.8cm",
+        "credit_line": "John L. Severance Fund, 1993.28",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#A6A69E",
+        "genre_label": "사진"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-26",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-1942.51",
+      "genre": "sculpture",
+      "title": "잠든 엔디미온",
+      "creator": "아고스티노 코르나키니 (Agostino Cornacchini, 1686–1754)",
+      "date_start": 1716,
+      "date_end": 1716,
+      "date_display": "1716년",
+      "media": "대리석 (Marble)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/1942.51",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/1942.51",
+        "verification": "share_license_status=CC0, openaccess-api artworks/1942.51 GET 200 (2026-12-29); image HTTP 200 image/jpeg 3,501,175 B (print) · web 268,939 B; title \"Sleeping Endymion\", 1716, marble, 64.8 × 53.4 × 45.8 cm; Agostino Cornacchini (Italian, 1686–1754) — 민감 작품(반누드), 중립 서술"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/1942.51/1942.51_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/1942.51/1942.51_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/1942.51/1942.51_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#A6A49C",
+        "focal_point": [
+          0.45,
+          0.55
+        ]
+      },
+      "story": {
+        "teaser_hint": "영원한 잠에 빠진 청년의 대리석",
+        "headline": "달의 여신이 사랑한 목동이 잠든다",
+        "facts": "아고스티노 코르나키니(1686–1754), 1716. 대리석, 전체 64.8 × 53.4 × 45.8cm. 클리블랜드 미술관 소장(레이니 부인, 아버지 윌리엄 J. 레이니를 기리며 기증, 1942.51). 영원한 잠에 든 목동 엔디미온을 조각한 것이다.",
+        "body": "수민님, 오늘은 잠든 청년의 대리석 조각이에요. 고개를 숙이고 몸을 기울인 채 깊이 잠들어 있지요. 그는 그리스 신화에 나오는 아름다운 목동 엔디미온이에요. 달의 여신 셀레네가 그의 아름다움에 반해 제우스에게 영원한 생명을 빌었지만, 제우스는 그를 영원한 잠에 들게 한 뒤에야 그 소원을 들어주었습니다. 아고스티노 코르나키니는 1716년 이 대리석을 깎았어요. 바로크 조각의 극적인 몸짓과 빛 효과에서 벗어나, 18세기 취향인 차분하고 우아한 선으로 잠든 청년을 표현했지요. 높이 64.8cm, 대리석 한 덩어리에서 그 부드러운 어깨와 등이 나왔습니다. 잠든 청년의 얼굴에는 긴장이 없고, 접힌 옷자락과 풀려 있는 몸이 차분한 잠의 공기를 만듭니다. 클리블랜드 미술관이 1942년 레이니 부인 기증으로 들였지요. 수민님, 오늘 잠들기 전 이 청년처럼 편안한 자세로 하루를 내려놓아 보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — Sleeping Endymion",
+            "url": "https://clevelandart.org/art/1942.51"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/1942.51"
+          },
+          {
+            "label": "Wikidata Q80018443",
+            "url": "https://www.wikidata.org/wiki/Q80018443"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Sleeping Endymion",
+        "medium_ko": "대리석",
+        "dimensions": "전체 64.8 × 53.4 × 45.8cm",
+        "credit_line": "Gift of Grace Rainey Rogers in memory of her father, William J. Rainey, 1942.51",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#B0ABA0",
+        "genre_label": "조각"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-27",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "wikisource-han-yongun-nimui-chimmuk",
+      "genre": "literature",
+      "title": "님의 침묵",
+      "creator": "한용운 (1879~1944)",
+      "date_start": 1926,
+      "date_end": 1926,
+      "date_display": "1926년 (시집 《님의 침묵》 표제시)",
+      "media": "시 (활자본, 1926년 시집 《님의 침묵》 수록)",
+      "source": {
+        "provider": "한국어 위키문헌 (Wikisource)",
+        "license": "Public Domain (저자 사후 70년 경과 — 1944년 사망, 1962-12-31 이전 사망으로 사후 50년 만료)",
+        "rights_url": "https://ko.wikisource.org/wiki/%EB%8B%98%EC%9D%98_%EC%B9%A8%EB%AC%B5/%EB%8B%98%EC%9D%98_%EC%B9%A8%EB%AC%B5",
+        "object_url": "https://ko.wikisource.org/wiki/%EB%8B%98%EC%9D%98_%EC%B9%A8%EB%AC%B5/%EB%8B%98%EC%9D%98_%EC%B9%A8%EB%AC%B5",
+        "verified_at": "2026-12-29",
+        "image_license": null,
+        "image_rights_url": null,
+        "verification": "한국어 위키문헌 「님의 침묵/님의 침묵」 문서 HTTP 200 (2026-12-29). 본문은 시집 《님의 침묵》(회동서관, 1926) 스캔 전사 페이지 13~14쪽의 \"본문\" 섹션에서 옮김 — 쪽 경계에서 갈린 한 줄을 이어 10행. 시 문서 자체에는 라이선스 틀이 없고(분류:하위 문서) 시집 《님의 침묵》 문서 {{PD-old-70}}·저자:한용운 문서 {{PD-old-70}}, 1944년 사망(1962-12-31 이전 사망 → 사후 50년 만료)으로 PD 확인. 위키문헌 기여자가 쓴 \"현대어\" 풀이는 2차 가공물이므로 쓰지 않았고 인용 범위는 초판 본문 10행 전문이다."
+      },
+      "image": null,
+      "story": {
+        "teaser_hint": "1926년 시집 맨 앞에 놓인 표제시",
+        "headline": "말이 멈춘 자리에서 노래가 된다",
+        "facts": "한용운(1879~1944), 1926년 시집 《님의 침묵》 표제시. 회동서관 간행. 저작권은 1944년 사망해 사후 50년이 지난 1995년에 만료됐다(1962-12-31 이전 사망). 원문 10행(책 13~14쪽).",
+        "body": "수민님, 오늘은 1926년 시집 《님의 침묵》의 맨 앞에 놓인 표제시예요. 님은 갔습니다로 시작하는 이 시는 임이 떠난 뒤의 슬픔을, 그러나 단순한 눈물로 끝내지 않습니다. 이별을 쓸데없는 눈물의 원천으로 만들지 않으려고, 걷잡을 수 없는 슬픔의 힘을 새 희망의 정수박이에 부어 넣었다고 노래하지요. 그리고 서두에 한 번 나온 말이 마지막 줄에서 다시 나옵니다. 사랑의 노래는 님의 침묵을 휩싸고 돕니다. 침묵은 비어 있는 자리가 아니라, 노래가 감싸 돌아가는 중심이 되는 거예요. 한용운은 독립운동가이자 승려였고, 3·1운동 때 민족대표 33인으로 서명한 인물이기도 합니다. 이 시집은 1926년 회동서관에서 펴냈지요. 님은 사랑하는 사람이자 불교에서 말하는 깨달음의 대상으로도 읽혀요. 수민님, 오늘 누군가의 침묵이 유난히 크게 느껴진다면 그 안에서 도는 노래를 한 번 들어 보시길.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "한국어 위키문헌 — 님의 침묵/님의 침묵",
+            "url": "https://ko.wikisource.org/wiki/%EB%8B%98%EC%9D%98_%EC%B9%A8%EB%AC%B5/%EB%8B%98%EC%9D%98_%EC%B9%A8%EB%AC%B5"
+          },
+          {
+            "label": "한국어 위키문헌 — 님의 침묵 (시집)",
+            "url": "https://ko.wikisource.org/wiki/%EB%8B%98%EC%9D%98_%EC%B9%A8%EB%AC%B5"
+          },
+          {
+            "label": "한국어 위키문헌 — 저자:한용운",
+            "url": "https://ko.wikisource.org/wiki/%EC%A0%80%EC%9E%90:%ED%95%9C%EC%9A%A9%EC%9A%B4"
+          },
+          {
+            "label": "위키백과 — 님의 침묵",
+            "url": "https://ko.wikipedia.org/wiki/%EB%8B%98%EC%9D%98_%EC%B9%A8%EB%AC%B5"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "님의沈默",
+        "translator": null,
+        "text_excerpt": "님은갓슴니다 아々 사랑하는나의님은 갓슴니다\n푸른산빗을ᄭᅢ치고 단풍나무숩을향하야난 적은길을 거러서 참어ᄯᅥᆯ치고 갓슴니다\n黃金의ᄭᅩᆺ가티 굿고빗나든 옛盟誓는 차듸찬ᄯᅴᄭᅳᆯ이되야서 한숨의微風에 나러갓슴니다\n날카로은 첫「키쓰」의追憶은 나의運命의指針을 돌너노코 뒤ㅅ거름처서 사러젓슴니다\n나는 향긔로은 님의말소리에 귀먹고 ᄭᅩᆺ다은 님의얼골에 눈머럿슴니다\n사랑도 사람의일이라 맛날ᄯᅢ에 미리 ᄯᅥ날것을 염녀하고경계하지 아니한것은아니지만 리별은 ᄯᅳᆺ밧긔일이되고 놀난가슴은 새로은슯음에 터짐니다\n그러나 리별을 쓸데업는 눈물의源泉을만들고 마는것은 스々로 사랑을ᄭᅢ치는것인줄 아는ᄭᅡ닭에 것잡을수업는 슯음의힘을 옴겨서 새希望의 정수박이에 드러부엇슴니다\n우리는 맛날ᄯᅢ에 ᄯᅥ날것을염녀하는것과가티 ᄯᅥ날ᄯᅢ에 다시맛날것을 밋슴니다\n아々 님은갓지마는 나는 님을보내지 아니하얏슴니다\n제곡조를못이기는 사랑의노래는 님의沈默을 휩싸고돔니다",
+        "text_note": "《님의 침묵》(회동서관, 1926) 초판 스캔 13~14쪽의 옛 철자·띄어쓰기와 행갈이를 그대로 옮겼다. 13~14쪽에 걸친 한 줄은 쪽 경계를 이어 한 행으로 합쳤고(사이에 공백 하나), 위키문헌 기여자의 현대어 풀이는 쓰지 않았다.",
+        "source_edition": "님의 침묵 (회동서관, 1926), 13~14쪽 — 한국어 위키문헌 전사",
+        "accent_color": "#8C9BB5",
+        "background_color": "#161B26",
+        "genre_label": "문학"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-28",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-2025.17",
+      "genre": "photo",
+      "title": "겨울의 해돋이",
+      "creator": "피터 헨리 에머슨 (Peter Henry Emerson, 1856–1936)",
+      "date_start": 1890,
+      "date_end": 1891,
+      "date_display": "1891년 이전 촬영 · 1895년 출판",
+      "media": "포토그라비어 (Photogravure)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/2025.17",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/2025.17",
+        "verification": "share_license_status=CC0, openaccess-api artworks/2025.17 GET 200 (2026-12-29); image HTTP 200 image/jpeg 2,659,334 B (print) · web 164,349 B; title \"A Winter's Sunrise\" (series \"Marsh Leaves\"), before 1891, published 1895 (creation_date_earliest 1890, latest 1891), photogravure, image 12.8 × 6.9 cm"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/2025.17/2025.17_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/2025.17/2025.17_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/2025.17/2025.17_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#C0BAAD",
+        "focal_point": [
+          0.5,
+          0.55
+        ]
+      },
+      "story": {
+        "teaser_hint": "안개 낀 들녘 위로 해가 막 떠오른다",
+        "headline": "습지 사진집의 마지막 장",
+        "facts": "피터 헨리 에머슨(1856–1936), 1891년 이전 촬영·1895년 출판. 포토그라비어, 이미지 12.8 × 6.9cm. 클리블랜드 미술관 소장(로저 J. 러치 부부 기증, 2025.17). 사진집 《Marsh Leaves》에 실린 작품이다.",
+        "body": "수민님, 오늘은 해가 막 떠오르는 습지 풍경이에요. 안개에 잠긴 들판과 낮은 울타리, 그리고 흐릿한 해가 화면 가운데 자리하고 있지요. 폭 12.8cm의 작은 포토그라비어 한 장입니다. 찍은 사람은 피터 헨리 에머슨이에요. 그는 의학을 공부한 뒤 1886년부터 사진가로 일했고, 사진집 《Marsh Leaves》를 1895년에 펴냈습니다. 이 사진집은 그의 마지막 사진집이자 가장 영향력 있는 작업으로 꼽혀요. 에머슨은 자연을 그대로 담는 데서 시작해, 점점 그림처럼 추상에 가까운 흑백의 세계로 나아갔습니다. 에머슨의 사진은 초기에는 실제 자연을 그대로 담았지만, 말년에는 빛과 초점을 흐려 그림 같은 분위기를 빚어냈어요. 이 늦은 스타일은 20세기 초 사진 분리파의 밑거름이 되었지요. 클리블랜드 미술관이 러치 부부의 기증으로 최근 들인 작품입니다. 수민님, 오늘 아침 안개가 낀 들녘을 본다면 이 장면을 떠올려 보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — A Winter's Sunrise",
+            "url": "https://clevelandart.org/art/2025.17"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/2025.17"
+          },
+          {
+            "label": "Wikipedia — Peter Henry Emerson",
+            "url": "https://en.wikipedia.org/wiki/Peter_Henry_Emerson"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "A Winter's Sunrise (Marsh Leaves)",
+        "medium_ko": "포토그라비어",
+        "dimensions": "이미지 12.8 × 6.9cm",
+        "credit_line": "Mr. and Mrs. Roger J. Lerch in Memory of Carl J. Lerch and Winifred J. Lerch Endowment, 2025.17",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#C4BDAF",
+        "genre_label": "사진"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-29",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "cleveland-1964.295",
+      "genre": "sculpture",
+      "title": "겨울",
+      "creator": "필리포 파로디의 화실 (Circle of Filippo Parodi, 1630–1702)",
+      "date_start": 1700,
+      "date_end": 1725,
+      "date_display": "c. 1700–1725",
+      "media": "목조, 지약 흔적 (Wood with traces of gesso)",
+      "source": {
+        "provider": "Cleveland Museum of Art",
+        "license": "CC0 1.0 (Public Domain)",
+        "rights_url": "https://www.clevelandart.org/open-access",
+        "image_license": "CC0 1.0",
+        "image_rights_url": "https://www.clevelandart.org/open-access",
+        "object_url": "https://clevelandart.org/art/1964.295",
+        "verified_at": "2026-12-29",
+        "api_record": "https://openaccess-api.clevelandart.org/api/artworks/1964.295",
+        "verification": "share_license_status=CC0, openaccess-api artworks/1964.295 GET 200 (2026-12-29); image HTTP 200 image/jpeg 2,878,256 B (print) · web 208,740 B; title \"Winter\", c. 1700–1725, wood with traces of gesso, 142.3 × 51.4 × 52.3 cm; creators qualifier \"circle of\" Filippo Parodi (Italian, 1630–1702); Severance and Greta Millikin Collection"
+      },
+      "image": {
+        "full": "https://openaccess-cdn.clevelandart.org/1964.295/1964.295_print.jpg",
+        "thumbnail": "https://openaccess-cdn.clevelandart.org/1964.295/1964.295_web.jpg",
+        "fallback": "https://openaccess-cdn.clevelandart.org/1964.295/1964.295_web.jpg",
+        "credit": "Cleveland Museum of Art — CC0",
+        "dominant_color": "#1F1B17",
+        "focal_point": [
+          0.5,
+          0.45
+        ]
+      },
+      "story": {
+        "teaser_hint": "나무를 깎아 계절 하나를 사람으로",
+        "headline": "눈 내리는 계절을 사람으로 빚다",
+        "facts": "필리포 파로디의 화실(1630–1702), c. 1700–1725. 목조에 지약 흔적, 전체 142.3 × 51.4 × 52.3cm. 클리블랜드 미술관 소장(서번스·그레타 밀리킨 컬렉션, 1964.295). 계절 겨울을 인물로 표현한 바로크 조각이다.",
+        "body": "수민님, 오늘은 계절 겨울을 사람의 모습으로 빚은 조각이에요. 높이 142.3cm의 나무 조각으로, 겉에는 바탕칠인 지약이 남은 자국이 보입니다. 나무에 지약을 발라 대리석처럼 보이게 한 흔적이 아직 남아 있어요. 옷자락 주름마다 오랜 시간의 손때가 배어 있습니다. 1700년부터 1725년 사이에 만들어졌다고 기록되어 있어요. 제노바에서 활동한 바로크 조각가 필리포 파로디의 화실 작품으로 전해집니다. 이 조각의 여정도 흥미로워요. 1920년대에는 프라하의 개인 소장품이었고, 뮌헨의 골동상과 잘츠부르크의 수집가를 거쳐 1960년 서번스와 그레타 밀리킨 부부의 손에 들어갔지요. 부부는 그해 평생 소장 조건으로 미술관에 기증했다가 1964년 정식으로 넘겼습니다. 사진 속에서 겨울은 움츠린 사람의 몸으로 서 있습니다. 수민님, 오늘 같은 끝자락의 날씨에 잘 어울리는 한 점이지요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "Cleveland Museum of Art — Winter",
+            "url": "https://clevelandart.org/art/1964.295"
+          },
+          {
+            "label": "Cleveland Open Access API 기록",
+            "url": "https://openaccess-api.clevelandart.org/api/artworks/1964.295"
+          },
+          {
+            "label": "Wikidata Q80038460",
+            "url": "https://www.wikidata.org/wiki/Q80038460"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "Winter",
+        "medium_ko": "목조, 지약 흔적",
+        "dimensions": "전체 142.3 × 51.4 × 52.3cm",
+        "credit_line": "Severance and Greta Millikin Collection, 1964.295",
+        "museum": "클리블랜드 미술관 (Cleveland Museum of Art)",
+        "accent_color": "#6D5F52",
+        "genre_label": "조각"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-30",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "wikisource-iyuksa-jeoljeong",
+      "genre": "literature",
+      "title": "절정",
+      "creator": "이육사 (1904~1944)",
+      "date_start": 1939,
+      "date_end": 1940,
+      "date_display": "발표 연도 자료 간 차이 — 위키문헌 표제 1939 · 백과 메타데이터 1940년 1월",
+      "media": "시 (활자본, 《문장》 발표 · 1946년 《육사시집》 수록)",
+      "source": {
+        "provider": "한국어 위키문헌 (Wikisource)",
+        "license": "Public Domain (저자 사후 70년 경과 — 1944년 사망, 1962-12-31 이전 사망으로 사후 50년 만료)",
+        "rights_url": "https://ko.wikisource.org/wiki/%EC%A0%88%EC%A0%95",
+        "object_url": "https://ko.wikisource.org/wiki/%EC%A0%88%EC%A0%95",
+        "verified_at": "2026-12-29",
+        "image_license": null,
+        "image_rights_url": null,
+        "verification": "한국어 위키문헌 「절정」 문서 HTTP 200 (2026-12-29·2026-12-30 raw 재확인). 원문(raw) 그대로 4연 8행·한자 병기(季節·北方·高原). 라이선스 {{PD-old-50}}, 분류:1940년 작품·일제 강점기의 시. 문서는 <pages> 스캔이 없는 텍스트 전사이며, 발표 연도는 자료 간 차이가 있다 — 위키문헌 표제 줄 \"(1939)\" vs 본문 머리말 \"1940년 《문장(文章)》에 발표\"·한국민족문화대백과(고봉준, 발표 연도 1940년 1월). 어느 한쪽으로 단정하지 않고 date_start 1939·date_end 1940과 date_display에 병기. 《문장》 1940년 1월호와 1946년 《육사시집》 원문·영인본은 대조하지 않았고(판본·쪽수 미확인), 위키문헌 전사가 어느 판본 본문인지도 확정하지 않았다."
+      },
+      "image": null,
+      "story": {
+        "teaser_hint": "매운 계절의 채찍에 쫓겨 북방으로",
+        "headline": "겨울은 강철로 된 무지갠가보다",
+        "facts": "이육사(1904~1944), 4연 8행. 발표 연도는 자료 간 차이 — 위키문헌 표제 1939년 · 본문 머리말과 한국민족문화대백과 메타데이터 1940년 1월 《문장(文章)》(고봉준). 1946년 《육사시집》 수록(판본·원문은 미대조). 저작권은 1944년 사망해 사후 50년이 지난 1995년에 만료됐다(1962-12-31 이전 사망).",
+        "body": "수민님, 오늘은 이육사의 절정이에요. 매운 계절의 채찍에 갈겨 마침내 북방으로 휩쓸려오다로 시작하는 이 시는, 서두부터 차가운 바람이 몰아칩니다. 하늘도 지쳐 끝난 고원, 서릿발이 칼날처럼 선 자리. 어디에 무릎을 꿇어야 할지, 한 발 디딜 곳조차 없는 시인의 처지를 두 연에 담았지요. 그리고 마지막 두 연에서 시인은 눈을 감고 생각해 봅니다. 겨울은 강철로 된 무지갯빛이 아닐까. 절망적인 현실 앞에서 오히려 시선을 더 높이 들고 있는 거예요. 시속 화자는 매운 계절의 채찍에 쫓겨 북방으로 밀려온 사람이에요. 이육사 본인의 삶과 겹쳐 읽히는 대목이 많지요. 이 시는 《문장》에 발표된 것으로 전해져요. 다만 연도 표기가 자료마다 달라서, 위키문헌 문서 표제는 1939년, 머리말과 한국민족문화대백과는 1940년 1월로 적고 있습니다. 1946년 《육사시집》에 실렸다는 기록도 있어요. 이육사는 1944년 베이징의 옥중에서 세상을 떠났지요. 수민님, 오늘 추운 바람이 부는 날이라면 이 시의 겨울을 한 번 소리 내어 읽어 보세요.",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "한국어 위키문헌 — 절정",
+            "url": "https://ko.wikisource.org/wiki/%EC%A0%88%EC%A0%95"
+          },
+          {
+            "label": "한국민족문화대백과 — 절정",
+            "url": "https://encykorea.aks.ac.kr/Article/E0049814"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "絶頂",
+        "translator": null,
+        "text_excerpt": "매운 계절(季節)의 채찍에 갈겨\n마침내 북방(北方)으로 휩쓸려오다\n\n하늘도 그만 지쳐 끝난 고원(高原)\n서릿발 칼날진 그 위에 서다\n\n어데다 무릎을 꿇어야 하나?\n한발 재겨 디딜 곳조차 없다\n\n이러매 눈감아 생각해볼밖에\n겨울은 강철로 된 무지갠가보다.",
+        "text_note": "한국어 위키문헌 「절정」 문서 본문을 4연 8행 행갈이와 한자 병기(季節·北方·高原) 그대로 옮겼다. 위키문헌 문서는 <pages> 스캔 없는 텍스트 전사이며, 표제 줄의 (1939)와 머리말의 1940년 《문장(文章)》 발표 표기가 갈려 발표 연도는 자료 간 차이를 그대로 둔다.",
+        "source_edition": "한국어 위키문헌 전사(스캔 판본 없음)",
+        "accent_color": "#B9C4CC",
+        "background_color": "#1A2024",
+        "genre_label": "문학"
+      }
+    },
+    {
+      "schedule": {
+        "day": "2027-01-31",
+        "timezone": "Asia/Seoul"
+      },
+      "artwork_id": "wikisource-kim-youngrang-moran",
+      "genre": "literature",
+      "title": "모란이 피기까지는",
+      "creator": "김영랑 (1903~1950)",
+      "date_start": 1934,
+      "date_end": 1934,
+      "date_display": "1934년 4월 《문학》 3호 발표 · 1935년 《영랑시집》 수록",
+      "media": "시 (활자본, 《문학》 발표 · 1935년 《영랑시집》 수록)",
+      "source": {
+        "provider": "한국어 위키문헌 (Wikisource)",
+        "license": "Public Domain (저자 사후 70년 경과 — 1950년 사망, 1962-12-31 이전 사망으로 사후 50년 만료)",
+        "rights_url": "https://ko.wikisource.org/wiki/%EC%98%81%EB%9E%91%EC%8B%9C%EC%A7%91/%EB%AA%A8%EB%9E%80%EC%9D%B4_%ED%94%BC%EA%B8%B0%EA%B9%8C%EC%A7%80%EB%8A%94",
+        "object_url": "https://ko.wikisource.org/wiki/%EC%98%81%EB%9E%91%EC%8B%9C%EC%A7%91/%EB%AA%A8%EB%9E%80%EC%9D%B4_%ED%94%BC%EA%B8%B0%EA%B9%8C%EC%A7%80%EB%8A%94",
+        "verified_at": "2026-12-29",
+        "image_license": null,
+        "image_rights_url": null,
+        "verification": "한국어 위키문헌 「영랑시집/모란이 피기까지는」 문서 HTTP 200 (2026-12-29). 《영랑시집》(시문학사, 1935) 영인 PDF 53~54쪽 전사(페이지 2장, pagequality level 3)에서 옮김 — 12행, 옛 철자·띄어쓰기 그대로, 쪽 번호로 보이는 \"45\"는 제외. 라이선스 {{PD-old-70}}, 분류:PD-old-70·시, 저자:김영랑 문서 {{PD-old-50}}. 발표 연도는 문서 표제 \"(1934)\"·한국민족문화대백과(1934년 4월 《문학》 3호 발표, 이듬해 《영랑시집》 재수록)·한국문학번역원 기록과 일치하며, 인용 판본은 1935년 《영랑시집》 53~54쪽이다."
+      },
+      "image": null,
+      "story": {
+        "teaser_hint": "모란이 피고 지는 봄을 기다리며",
+        "headline": "모란이 피기까지, 나는 아직 기다리고",
+        "facts": "김영랑(1903~1950), 1934년 4월 《문학》 3호 발표, 1935년 《영랑시집》 수록(53~54쪽). 12행. 저작권은 1950년 사망해 사후 50년이 지난 2001년에 만료됐다(1962-12-31 이전 사망).",
+        "body": "수민님, 오늘은 김영랑의 모란이 피기까지는이에요. 모란이 피기까지는 나는 아즉 나의봄을 기둘리고 잇슬테요로 시작하는 이 시는, 기다림과 시듦을 번갈아 노래합니다. 모란이 뚝뚝 떨어져 버린 날에는 봄을 여읜 설움에 잠기고, 하나뿐인 그날이 무덥던 날 꽃잎마저 시들어 버리면 천지에 모란은 자취도 없어지지요. 그래도 마지막 연에서 시인은 다시 기다리겠다고 말합니다. 삼백예순날 하냥 섭섭해 울면서, 찬란한 슬픔의 봄을. 우리가 아는 현대 맞춤법이 아니라 옛 철자와 띄어쓰기 그대로라, 소리 내어 읽으면 더 천천히 흐릅니다. 영랑시집은 시문학사에서 1935년에 펴낸 김영랑의 첫 시집으로 모두 53편이 실려 있어요. 4행시를 즐겨 쓰던 시인의 시집에서 12행의 이 시는 유난히 긴 호흡의 작품으로 꼽힙니다. 이 시는 1934년 4월 《문학》 3호에 발표됐고 1935년 《영랑시집》 53~54쪽에 다시 실렸어요. 수민님, 오늘은 어떤 봄을 기다리고 계신가요?",
+        "author": "피클",
+        "reviewed": true,
+        "references": [
+          {
+            "label": "한국어 위키문헌 — 영랑시집/모란이 피기까지는",
+            "url": "https://ko.wikisource.org/wiki/%EC%98%81%EB%9E%91%EC%8B%9C%EC%A7%91/%EB%AA%A8%EB%9E%80%EC%9D%B4_%ED%94%BC%EA%B8%B0%EA%B9%8C%EC%A7%80%EB%8A%94"
+          },
+          {
+            "label": "한국민족문화대백과 — 모란이 피기까지는",
+            "url": "https://encykorea.aks.ac.kr/Article/E0018473"
+          },
+          {
+            "label": "한국민족문화대백과 — 영랑시집",
+            "url": "https://encykorea.aks.ac.kr/Article/E0037354"
+          },
+          {
+            "label": "한국문학번역원 — 모란이 피기까지는",
+            "url": "https://library.ltikorea.or.kr/originalworks/101053"
+          }
+        ]
+      },
+      "extras": {
+        "schema_version": "1.0",
+        "original_title": "모란이 피기까지는",
+        "translator": null,
+        "text_excerpt": "모란이 피기까지는\n나는 아즉 나의봄을 기둘리고 잇슬테요\n모란이 뚝뚝 떠러져버린날\n나는 비로소 봄을여흰 서름에 잠길테요\n五月어느날 그하로 무덥든날\n떠러져누은 꼿닙마져 시드러버리고는\n천지에 모란은 자최도 업서지고\n뻐처오르든 내보람 서운케 문허졋느니\n모란이 지고말면 그뿐 내 한해는 다 가고말아\n三百예순날 하냥 섭섭해 우옵내다\n모란이 피기까지는\n나는 아즉 기둘리고잇슬테요 찰란한슬픔의 봄을",
+        "text_note": "《영랑시집》(시문학사, 1935) 53~54쪽 영인본(한국어 위키문헌 전사)의 옛 철자와 행갈이를 그대로 옮겼다. 53쪽 위의 쪽 번호로 보이는 숫자는 뺐다.",
+        "source_edition": "영랑시집 (시문학사, 1935), 53~54쪽 — 한국어 위키문헌 전사",
+        "accent_color": "#C9798B",
+        "background_color": "#1F161A",
         "genre_label": "문학"
       }
     }

@@ -278,7 +278,8 @@ final class ArtworkShareTextTests: XCTestCase {
         XCTAssertTrue(text.contains("가나가와 앞바다의 큰 파도"), text)
         XCTAssertTrue(text.contains("가쓰시카 호쿠사이 (Katsushika Hokusai) · 1830–32년경"), text)
         XCTAssertTrue(text.contains("목판화, 종이에 먹과 채색 (Woodblock print; ink and color on paper)"), text)
-        XCTAssertTrue(text.contains("NO. 17 — 30"), text)
+        // 전체 점수는 번들 데이터에 따라 달라집니다(시즌 2 이어붙이기 후 60). `numberLine` 규칙으로 대조합니다.
+        XCTAssertTrue(text.contains(ArtworkShareText.numberLine(number: index + 1, total: bundled.artworks.count)), text)
         XCTAssertTrue(text.contains("The Metropolitan Museum of Art · CC0 1.0 (Public Domain)"), text)
         XCTAssertTrue(text.hasSuffix("하루 한 점"), text)
     }

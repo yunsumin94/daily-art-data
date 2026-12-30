@@ -22,6 +22,11 @@
 //     첫·마지막 `day` 와 정확히 일치해야 합니다. 잘못된 데이터는 자동 정렬로 고치지 않고 거부하며,
 //     그때 앱은 마지막 정상 캐시 데이터를 유지합니다(RemoteFetcher invalid → 캐시 보존).
 //
+//  캐시 세대 갱신(2026-12-30):
+//   · `.unchanged`(candidate == 기준선)여도 캐시의 `generated_at` 이 candidate 보다 과거면 캐시를 다시 저장합니다
+//     (새 번들로 재설치했는데 App Group 캐시가 옛 세대인 경우 위젯이 옛 캐시를 읽는 것 방지).
+//     저장에 성공했을 때만 detail `cache_refreshed` — 앱은 이를 받아 위젯 타임라인을 새로 그립니다.
+//
 
 import Foundation
 
@@ -270,6 +275,17 @@ enum DatasetValidator {
         return .accept
     }
 
+    /// `.unchanged`(candidate == 기준선)여도 **캐시 세대가 새 데이터보다 과거**면 캐시를 다시 저장해야 합니다. (2026-12-30)
+    /// 예: 새 번들(60점 · generated_at 2026-12-30)로 재설치했는데 App Group 캐시가 옛 30점(2026-12-25)인 경우.
+    /// 기준선은 `max(캐시, 번들)` 이라 candidate == 번들 → `.unchanged` 가 되고, 그대로 두면 위젯은
+    /// 캐시(옛 30점)를 계속 읽습니다. 캐시가 없거나 손상돼 시각을 못 읽어도 저장합니다.
+    /// 같거나 더 새 세대면 다시 쓰지 않습니다(롤백은 `freshness` 가 먼저 거부).
+    static func shouldRefreshCache(candidate rawCandidate: String, cached cacheDate: Date?) -> Bool {
+        guard let candidate = generatedAtDate(rawCandidate) else { return false }
+        guard let cacheDate else { return true }
+        return cacheDate < candidate
+    }
+
     private static let iso8601Basic: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
@@ -304,6 +320,17 @@ enum RemoteFetchFailure: Error {
 enum RemoteFetcher {
     static var remoteURL: URL? { URL(string: ArtworkStore.remoteURLString) }
     static let timeout: TimeInterval = 8
+
+    /// `.unchanged` 였지만 옛 캐시를 새 세대로 교체·저장한 경우의 `detail`. (2026-12-30)
+    static let cacheRefreshedDetail = "cache_refreshed"
+
+    /// `.unchanged` 일 때 캐시가 옛 세대면 다시 저장합니다.
+    /// **저장에 성공했을 때만** `cacheRefreshedDetail` 을 돌려주고, 저장하지 않았거나 실패하면 nil 입니다
+    /// (캐시가 옛 세대로 남으므로 다음 실행에서 다시 시도).
+    static func refreshStaleCache(candidate rawCandidate: String, cached cacheDate: Date?, save: () -> Bool) -> String? {
+        guard DatasetValidator.shouldRefreshCache(candidate: rawCandidate, cached: cacheDate) else { return nil }
+        return save() ? cacheRefreshedDetail : nil
+    }
 
     /// 원격 JSON + 서명 1회 시도. 실패해도 캐시·번들 데이터는 그대로 남습니다.
     static func fetchAndCache(url: URL? = RemoteFetcher.remoteURL) async -> RemoteFetchResult {
@@ -365,7 +392,12 @@ enum RemoteFetcher {
             case .rollback:
                 return RemoteFetchResult(status: .invalid, dataset: nil, detail: "rollback")
             case .unchanged:
-                return RemoteFetchResult(status: .ok, dataset: dataset, detail: "unchanged")
+                // `.unchanged` = candidate == max(캐시, 번들). 번들이 캐시보다 새 세대면(재설치 뒤 옛 캐시)
+                // 같은 데이터라도 캐시를 다시 저장해 위젯이 새 데이터를 읽게 합니다. (2026-12-30)
+                let refreshed = refreshStaleCache(candidate: dataset.generatedAt, cached: baseline.cache) {
+                    ArtworkStore.saveCache(dataset)
+                }
+                return RemoteFetchResult(status: .ok, dataset: dataset, detail: refreshed ?? "unchanged")
             case .accept:
                 ArtworkStore.saveCache(dataset)
                 return RemoteFetchResult(status: .ok, dataset: dataset, detail: nil)
