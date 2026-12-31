@@ -1,6 +1,6 @@
 # 하루 한 점 — 개인정보 처리방침
 
-최종 갱신: 2026-12-27
+최종 갱신: 2026-12-31
 
 「하루 한 점」(Daily Masterpiece, 이하 "앱")은 이용자의 개인정보를 수집하지 않습니다.
 이 문서는 앱이 무엇을 하지 않고, 무엇이 기기 안에만 남는지를 설명합니다.
@@ -38,7 +38,7 @@
 앱은 작품을 보여 주기 위해 다음 주소에 접속합니다.
 
 - 작품 데이터: `https://raw.githubusercontent.com/yunsumin94/daily-art-data/main/daily-art.json` 와 그 서명 파일 `daily-art.json.sig` (공개 데이터셋과, 받은 데이터가 위·변조되지 않았는지 확인하는 Ed25519 서명)
-- 작품 이미지: 각 작품의 소장처(The Met, Art Institute of Chicago, Wikimedia 등) 이미지 주소, 또는 공개 GitHub 저장소(`yunsumin94/daily-art-data`)의 이미지 파일(`raw.githubusercontent.com`). 일부 작품 이미지는 공개 GitHub 저장소에서 제공됩니다
+- 작품 이미지: 각 작품의 소장처(The Met, Cleveland Museum of Art, Art Institute of Chicago, Wikimedia 등) 이미지 주소, 또는 공개 GitHub 저장소(`yunsumin94/daily-art-data`)의 이미지 파일(`raw.githubusercontent.com`). 일부 작품 이미지는 공개 GitHub 저장소에서 제공됩니다
 - 작품 출처 링크: 이용자가 직접 눌렀을 때 Safari 로 열리며, 외부 사이트에 연결됩니다
 
 이 요청에는 인터넷 연결에 필요한 일반적인 정보(IP 주소, 접속 시각, 기기·앱의 User-Agent)가 해당 서버에 전달될 수 있습니다. 앱은 이 정보를 저장하거나 별도로 수집하지 않으며, 각 서버의 처리 방식은 해당 기관(또는 GitHub)의 정책을 따릅니다.
