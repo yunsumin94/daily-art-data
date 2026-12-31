@@ -81,39 +81,41 @@ struct DailyArtProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (DailyArtWidgetEntry) -> Void) {
-        completion(makeEntry(for: Date(), dataset: ArtworkStore.loadDataset()))
+        completion(makeEntry(for: Date(), dataset: ArtworkStore.loadDataset(), drawnDay: ArtworkStore.drawnDay()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<DailyArtWidgetEntry>) -> Void) {
         let now = Date()
         let dataset = ArtworkStore.loadDataset()
-        let calendar = KST.calendar
-        var entries: [DailyArtWidgetEntry] = []
+        let drawnDay = ArtworkStore.drawnDay()
 
         // 오늘 + 다음 이틀. 자정 갱신이 지연돼도 카드가 하루 늦게 바뀌지 않습니다.
-        for offset in 0..<3 {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: now) else { continue }
-            let entryDate = offset == 0 ? now : calendar.startOfDay(for: day)
-            entries.append(makeEntry(for: entryDate, dataset: dataset))
+        // (날짜 계산은 `WidgetTimeline` 순수 함수 — 고정 KST 시각 테스트가 같은 경로를 검증합니다)
+        let entries = WidgetTimeline.slots(now: now, dataset: dataset).map {
+            makeEntry(for: $0, dataset: dataset, drawnDay: drawnDay)
         }
 
         let refresh = KST.nextMidnight(after: now)
         completion(Timeline(entries: entries, policy: .after(refresh)))
     }
 
-    private func makeEntry(for date: Date, dataset: Dataset) -> DailyArtWidgetEntry {
-        let drawnDay = ArtworkStore.drawnDay()
-        guard let resolved = ArtworkStore.resolveEntry(in: dataset, now: date) else {
+    private func makeEntry(for date: Date, dataset: Dataset, drawnDay: String?) -> DailyArtWidgetEntry {
+        makeEntry(for: WidgetTimeline.slot(for: date, dataset: dataset), dataset: dataset, drawnDay: drawnDay)
+    }
+
+    private func makeEntry(for slot: WidgetTimeline.Slot, dataset: Dataset, drawnDay: String?) -> DailyArtWidgetEntry {
+        let date = slot.date
+        guard let resolved = slot.resolved else {
             return DailyArtWidgetEntry(
                 date: date,
-                dayKey: KST.dayKey(from: date),
+                dayKey: slot.dayKey,
                 genre: .painting,
                 artworkNumber: 0,
                 total: 0,
                 pending: true
             )
         }
-        let pending = !resolved.exact
+        let pending = slot.pending
         let opened = WidgetPreviewStore.isOpened(
             drawnDay: drawnDay,
             dayKey: resolved.shownDay,

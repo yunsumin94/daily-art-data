@@ -436,6 +436,25 @@ git push origin main
   키는 기기에 남지만 그릴 작품이 없어 표시되지 않습니다.
 - 앱 업데이트 없이 데이터만으로 시즌이 바뀝니다.
 
+### 데이터 만료일과 다음 시즌 갱신 점검 (2026-12-31)
+
+- 현재 데이터는 **`2027-01-31`(시즌 2 마지막 날, NO. 60)까지 60점**입니다. `2027-02-01 00:00 KST`부터는
+  `resolveEntry` 가 `.after` 가 되어 앱·위젯은 `오늘 작품 준비 중` + 마지막 작품(1/31, NO. 60)을 보여 주고,
+  07:30 알림은 0건이 됩니다(크래시·오류 화면이 아니라 데이터가 끝난 상태입니다).
+- **CI 는 현재 날짜로 실패하는 가드를 두지 않습니다** — `validate_project.py` 는 고정 기준일
+  `DATA_COVERAGE_END = "2027-01-31"` 과 데이터 `range.end` 가 같은지만 봅니다(2026-12-31 GPT 검토 반영).
+  `SeasonOpeningTests` 도 `Date()` 없이 고정 KST 시각으로 개막·마지막 날·만료를 검증합니다.
+- **다음 시즌(시즌 3) 갱신 점검 절차** — 늦어도 `2027-01-31` 전(권장: 1월 넷째 주까지):
+  1. 시즌 3 30점 라인업·권리 확인표(§1~§2)·스토리·`source.verified_at` 작성
+  2. 기존 60점을 보존한 채 뒤에 30점을 이어 붙이기(교체 금지 · `NO. 61~90` · `day` 하루씩 연속 ·
+     `2027-02-01` 부터 → `range.end` 확장 · `generated_at` 상향)
+  3. 번들 사본 동기화(`cp daily-art.json ios/Shared/daily-art.json`) → `sign` → `verify` →
+     fixture 복사(`cp daily-art.json.sig ios/DailyMasterpieceTests/Fixtures/`) → `validate_project.py`
+  4. `validate_project.py` 의 `DATA_COVERAGE_END` 와 이 문서·`POLICIES_AND_SECURITY.md` §3.5·`README.md` §6 의
+     만료일을 새 마지막 날로 갱신(정적 검증이 데이터 `range.end` 와 고정 기준일의 일치를 확인)
+  5. `SeasonOpeningTests` 의 고정 기준일(`2027-01-31`)·마지막 날 경계를 새 시즌 경계로 갱신
+  6. PR → CI → 머지 → `main` CI·Pages·원격 raw 확인 → 새 시즌 1일차 앱·위젯·알림 실기 확인
+
 ---
 
 ## 4. 배포 전 체크리스트

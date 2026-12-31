@@ -21,8 +21,21 @@ private enum AnchorID {
 /// 푸터 문구 (2026-12-23 데일리 디벨롭 제안 2) — 시즌 번호를 문구에 박지 않습니다.
 /// 시즌 2 30점을 이어 붙이면 1/31 은 데이터의 마지막 항목(`index == total - 1`)이라
 /// 시즌 번호를 박은 문구는 그날 오기됩니다. `season` 필드 없이 데이터 끝을 '이번 시즌'으로만 표시합니다.
+///
+/// 2026-12-31 제안 1 ⓐ — 화면 아래 한 줄을 순수 함수(`note`)로 꺼내 고정 KST 시각 경계 테스트
+/// (`SeasonOpeningTests`)가 같은 문구를 검증합니다. `footerNote` 가 이 함수를 그대로 씁니다.
 enum FooterCopy {
     static let lastDay = "이번 시즌의 마지막 작품이에요 · 지난 전시실에서 다시 만나요"
+    static let nextDay = "내일 00:00, 새 작품이 도착해요"
+    static let pending = "새 작품이 도착하면 다시 열어 주세요"
+
+    /// 지금 화면의 푸터 한 줄 — `resolved` 가 정한 상태만 봅니다.
+    static func note(isPast: Bool, isPending: Bool, index: Int, total: Int, shownDay: String) -> String {
+        if isPast { return "지난 전시 · \(KST.shortDateLabel(shownDay))" }
+        if isPending { return pending }
+        if index == total - 1 { return lastDay }
+        return nextDay
+    }
 }
 
 struct ContentView: View {
@@ -642,12 +655,13 @@ private struct MuseumPage: View {
     // MARK: 푸터
 
     private var footerNote: String {
-        if isPast { return "지난 전시 · \(KST.shortDateLabel(resolved.shownDay))" }
-        if isPending { return "새 작품이 도착하면 다시 열어 주세요" }
-        if resolved.index == resolved.total - 1 {
-            return FooterCopy.lastDay
-        }
-        return "내일 00:00, 새 작품이 도착해요"
+        FooterCopy.note(
+            isPast: isPast,
+            isPending: isPending,
+            index: resolved.index,
+            total: resolved.total,
+            shownDay: resolved.shownDay
+        )
     }
 
     private var footer: some View {

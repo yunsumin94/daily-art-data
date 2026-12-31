@@ -10,6 +10,16 @@
 
 ## [Unreleased] — 다음
 
+### 추가 — 시즌 2 개막 경계 '리허설' 테스트·주입 시계·데이터 만료일 고정 기준일 (2026-12-31, 제안 1 ⓐ)
+
+2026-12-31 데일리 디벨롭 승인(`[둘 다 진행]` — 제안 1 ⓐ 수정안 / 제안 2 ⓐ) 중 제안 1 반영. **`daily-art.json`·`daily-art.json.sig`·`ios/Shared/daily-art.json*`·`.github/workflows/` 변경 없음(재서명 없음)** · 프로덕션 기본 동작 불변.
+
+- **`ios/Shared/WidgetTimeline.swift` 신규** — 위젯 타임라인(오늘+다음 이틀 엔트리 시각·그날의 작품 선택·다음 갱신 시각)을 `now: Date` 를 주입받는 순수 함수로 꺼냈습니다. `DailyArtProvider.getTimeline` 이 이 함수를 쓰므로 테스트 경로와 위젯 실제 경로가 같습니다(기본값은 지금까지처럼 `Date()`)
+- **주입 가능한 시계(clock) 최소 범위** — `NotificationScheduler.reschedule(for:now:)` 에 `now: Date = Date()` 기본값 파라미터, `FooterCopy.note(isPast:isPending:index:total:shownDay:)` 순수 함수(`ContentView.footerNote` 가 사용), `DailyArtModel.init(clock:)`(기본 `{ Date() }` — `todayKey`·`resolved`·지난 전시실 목록·`neighbors`·`markDrawn` 예약에 사용). `NotificationScheduler.plan`·`resolveEntry`·`pastEntries` 는 이미 `now` 를 받고 있어 그대로 씁니다
+- **`ios/DailyMasterpieceTests/SeasonOpeningTests.swift` 신규 17건** — 실제 60점 번들(`ios/Shared/daily-art.json`) + 고정 KST 시각(`Date()` 미사용)으로 검증: 데이터 범위(2026-12-03~2027-01-31, 60점) · 12/31 08:30(NO. 29·알림 31건 `dailyart-2027-01-01`~`01-31`·예산 `limit` 5/0/60) · 1/1 00:00(NO. 30 문학·발췌 프리뷰 `.literature`·푸터 "내일 00:00, 새 작품이 도착해요"·1/1 08:00 알림 30건) · 1/2 00:00(개막 NO. 31 `cleveland-1997.148`·`dateTail(31, "2027-01-02")` = `NO. 31 · 1월 2일`·알림 30건·지난 전시실 30점·더 보기 0) · 1/2 08:00(알림 29건) · 1/3(지난 전시실 31점 + `이전 1점 더 보기`) · 1/31 07:29/07:30/08:00(NO. 60·시즌 마지막 푸터·알림 0건) · 2/1 00:00(`.after` 준비 중 + 1/31 작품·알림 0건·지난 전시실 60점·위젯 준비 중 3슬롯) · 위젯 타임라인 3슬롯(12/31→NO.29/30/31, 1/2→NO.31/32/33, 갱신 00:01 KST) · 1/1 문학 열린 프리뷰 → 1/2 회화 열린 프리뷰 전이
+- **`ios/tools/validate_project.py`** — `DATA_COVERAGE_END = "2027-01-31"` 고정 기준일 검증(현재 날짜로 실패하는 가드 없음 — `range.end` 와 문서화된 만료일 일치만 확인, 실행 시 만료일 한 줄 출력)
+- **문서** — `ios/docs/CURATION_GUIDE.md` §3.4 에 「데이터 만료일과 다음 시즌 갱신 점검」(2027-02-01 만료 뒤 `.after` 동작·시즌 3 갱신 6단계) · `ios/docs/POLICIES_AND_SECURITY.md` §3.5 만료일 행 · `ios/README.md` §6 시즌 3 갱신 체크리스트·파일 목록(Swift 22·테스트 13)·검증 절 · `ios/docs/ARCHITECTURE.md` 파일 수
+
 ### 추가 — 시즌 2 60점 주입·재서명 + 「절정」·모란 표기 정리 + 재설치 옛 캐시 함정 방지 (2026-12-30)
 
 2026-12-30 데일리 디벨롭 승인(`[둘 다 진행]` — 제안 1 ⓐ 60점 주입 + 문학 표기 정리 / 제안 2 ⓐ `.unchanged` 옛 캐시 보정 1줄 + 테스트) 반영.
