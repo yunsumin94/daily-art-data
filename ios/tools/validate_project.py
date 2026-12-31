@@ -1602,7 +1602,7 @@ def check_pages() -> None:
             "위젯 프리뷰 크기(긴 변 900px)": "긴 변 900px",
             "위젯 프리뷰 크기(300KB)": "300KB",
             "위젯 프리뷰 백업 제외": "백업에서 제외",
-            "방침 갱신일 2026-12-27": "2026-12-27",
+            "방침 갱신일 2026-12-31": "2026-12-31",
         }.items():
             if needle not in source:
                 errors.append(f"{label} 위젯 프리뷰 저장 안내 누락 — {needle_label}: {needle!r}")
@@ -1622,6 +1622,103 @@ def check_pages() -> None:
                 errors.append(f"CURATION_GUIDE.md 누락 — {label}: {needle!r}")
         if '"range": { "start": "2027-01-02"' in guide_source:
             errors.append("CURATION_GUIDE.md 에 옛 시즌 2 단독 range 예시가 남아 있습니다 (이어붙이기 2026-12-03~2027-01-31)")
+
+
+def check_screenshots_and_store_copy() -> None:
+    """2026-12-31 제안 2 ⓐ — 스크린샷 합성 도구 + 스토어 카피·Cleveland 출처·낡은 문서 정합성.
+
+    · `ios/tools/compose_screenshots.py` — APP_STORE.md §7.5 규격(1320×2868·1242×2688, 배경 #EDE8DE,
+      헤드라인 밴드 430·여백 60, AppleMyungjo 88, 화면 폭 1188 x=66 y=470)과 `--verify`·`--self-test` 옵션.
+      (Pillow 는 정적 검증 CI 에 없으므로 파일 존재·문법(struct compile)만 확인한다 — 실제 합성·검증은
+      `python3 ios/tools/compose_screenshots.py --self-test` 로 돌립니다.)
+    · 스토어 카피(APP_STORE.md)에서 `매일 00:00` 시각 보장 문구가 사라지고 `매일 새로운 작품` 표현이 남아야 합니다.
+    · 시즌 2 최대 소장처 Cleveland Museum of Art 가 InfoSheetView·APP_STORE·privacy 페이지·PRIVACY.md 에 있어야 합니다.
+    · 낡은 문서 문장(ARCHITECTURE "시즌 1 = 30점", APP_STORE "2027-01-01 이후", README §6 GitHub Pages·URL 200 체크)이
+      되살아나면 실패합니다.
+    """
+    tool = ROOT / "tools" / "compose_screenshots.py"
+    if not tool.exists():
+        errors.append("tools/compose_screenshots.py 가 없습니다 (App Store 스크린샷 합성기)")
+    else:
+        source = tool.read_text(encoding="utf-8")
+        try:
+            compile(source, str(tool), "exec")
+        except SyntaxError as exc:
+            errors.append(f"compose_screenshots.py 문법 오류: {exc}")
+        for label, needle in {
+            "6.9형 캔버스 1320×2868": "\"canvas_w\": 1320",
+            "6.9형 높이 2868": "\"canvas_h\": 2868",
+            "6.5형 캔버스 1242×2688": "\"canvas_w\": 1242",
+            "6.5형 높이 2688": "\"canvas_h\": 2688",
+            "배경 #EDE8DE": "(0xED, 0xE8, 0xDE)",
+            "헤드라인 밴드 430": "\"band\": 430",
+            "좌우 여백 60": "\"margin\": 60",
+            "헤드라인 88 px": "\"font_size\": 88",
+            "자간 +2": "\"tracking\": 2",
+            "화면 폭 1188": "\"screen_w\": 1188",
+            "화면 x=66": "\"screen_x\": 66",
+            "화면 y=470": "\"screen_y\": 470",
+            "AppleMyungjo 후보": "AppleMyungjo.ttc",
+            "대체 글꼴": "NotoSerifCJK",
+            "RGB 저장": 'Image.new("RGB"',
+            "--verify 점검": '"--verify"',
+            "--self-test": '"--self-test"',
+            "자동 점검 알파 금지": 'mode != "RGB"',
+        }.items():
+            if needle not in source:
+                errors.append(f"compose_screenshots.py 누락 — {label}: {needle!r}")
+
+    app_store = ROOT / "APP_STORE.md"
+    if app_store.exists():
+        store_source = app_store.read_text(encoding="utf-8")
+        for banned in ("매일 00:00, 새 작품", "■ 매일 00:00", "· 매일 00:00"):
+            if banned in store_source:
+                errors.append(f"APP_STORE.md 에 시각 보장 문구가 남아 있습니다: {banned!r} (2026-12-31 제안 2)")
+        for label, needle in {
+            "설명 매일 새로운 작품": "■ 매일 새로운 작품을 만나보세요",
+            "What's New 매일 새로운 작품": "· 매일 새로운 작품 한 점",
+            "Cleveland 출처 예시(설명)": "The Met, Cleveland Museum of Art, Art Institute of Chicago",
+            "Cleveland 출처 예시(심사 메모)": "The Met, Cleveland Museum of Art, Wikimedia Commons",
+            "스크린샷 합성 도구 안내": "compose_screenshots.py",
+            "시즌 데이터 만료 안내": "2027-01-31(시즌 2 마지막 날, NO. 60)",
+        }.items():
+            if needle not in store_source:
+                errors.append(f"APP_STORE.md 누락 — {label}: {needle!r}")
+        if "2027-01-01 이후로 이어지는지" in store_source:
+            errors.append("APP_STORE.md 에 낡은 문장('2027-01-01 이후로 이어지는지')이 남아 있습니다")
+
+    info_sheet = APP_DIR / "InfoSheetView.swift"
+    if info_sheet.exists():
+        if "Cleveland Museum of Art" not in info_sheet.read_text(encoding="utf-8"):
+            errors.append("InfoSheetView.swift 출처 표기 예시에 Cleveland Museum of Art 가 없습니다")
+
+    for label, path in (
+        ("docs/privacy.html", ROOT.parent / "docs" / "privacy.html"),
+        ("ios/PRIVACY.md", ROOT / "PRIVACY.md"),
+    ):
+        if path.exists():
+            if "Cleveland Museum of Art" not in path.read_text(encoding="utf-8"):
+                errors.append(f"{label} 소장처 예시에 Cleveland Museum of Art 가 없습니다")
+
+    architecture = ROOT / "docs" / "ARCHITECTURE.md"
+    if architecture.exists():
+        source = architecture.read_text(encoding="utf-8")
+        for banned in ("시즌 1 = 30점", "시즌 1 의 30점"):
+            if banned in source:
+                errors.append(f"ARCHITECTURE.md 에 낡은 문장이 남아 있습니다: {banned!r}")
+        if "60점 = 시즌 1 30 + 시즌 2 30" not in source:
+            errors.append("ARCHITECTURE.md 에 현행 60점 데이터 범위 설명이 없습니다")
+
+    readme = ROOT / "README.md"
+    if readme.exists():
+        source = readme.read_text(encoding="utf-8")
+        for label, needle in {
+            "GitHub Pages 체크": "- [x] **GitHub Pages 켜기**",
+            "필수 URL 200 체크": "- [x] **필수 URL 200 확인**",
+            "스크린샷 합성 도구 목록": "compose_screenshots.py",
+        }.items():
+            if needle not in source:
+                errors.append(f"ios/README.md 누락 — {label}: {needle!r}")
 
 
 # ---------------------------------------------------------------- 시즌 2 확정 라인업·공유마당 파생본·연령 등급 (2026-12-28)
@@ -2343,6 +2440,7 @@ def main() -> int:
     check_sharing_and_widget_voiceover()
     check_nonlit_share_and_past_room_paging()
     check_pages()
+    check_screenshots_and_store_copy()
     check_season2_lineup_and_gongu_assets()
     check_age_rating_review_guard()
     check_app_icon()

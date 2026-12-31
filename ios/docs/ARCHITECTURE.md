@@ -17,7 +17,7 @@
 
 ```
 daily-art-data/                     공개 저장소 (GitHub Pages + 데이터 + iOS 앱)
-├── daily-art.json                  앱이 원격으로 읽는 데이터셋 (schema 1.0, 시즌 1 = 30점)
+├── daily-art.json                  앱이 원격으로 읽는 데이터셋 (schema 1.0, 60점 = 시즌 1 30 + 시즌 2 30, 2026-12-03~2027-01-31)
 ├── daily-art.json.sig              위 파일 원문 바이트의 Ed25519 detached 서명 (base64 한 줄)
 ├── docs/                           GitHub Pages — App Store 지원·개인정보 처리방침 (앱 코드 아님)
 └── ios/
@@ -324,8 +324,8 @@ python3 tools/validate_project.py          # ios/ 안에서
 
 ## 6. 알려진 제약
 
-- 오프라인 번들(`Shared/daily-art.json`)은 시즌 1 의 30점이고, 원격 데이터와 **바이트가 같아야** 검증을 통과합니다.
-  시즌 2 를 넣으면 두 파일을 함께 갱신해야 폴백도 새 시즌을 보여 줍니다.
+- 오프라인 번들(`Shared/daily-art.json`)은 원격 데이터와 같은 **60점**(시즌 1 30 + 시즌 2 30, `2026-12-03 ~ 2027-01-31`, 288,319 B)이고, 원격 데이터와 **바이트가 같아야** 검증을 통과합니다.
+  다음 시즌을 넣으면 두 파일을 함께 갱신해야 폴백도 새 시즌을 보여 줍니다.
 - `resolveEntry` 의 `lastIndex` 계산과 화면 번호(`NO.`)는 `artworks[]` 가 **day 오름차순**이라는 전제 위에 있습니다.
   정적 검증(`validate_project.py`)과 앱의 원격 검증(`DatasetValidator.validate`)이 역순·빈 날·`range` 불일치를 오류로 거부합니다(2026-12-25).
   앱은 자동 정렬 사본을 만들지 않고 데이터를 거부하며 마지막 정상 캐시를 유지합니다.

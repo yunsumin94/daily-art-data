@@ -182,7 +182,7 @@ struct InfoSheetView: View {
             )
             InfoPoint(
                 label: "출처 표기",
-                text: "무료로 공개된 자료라도 출처 표기가 조건이면 그대로 적습니다. (The Met Open Access, Art Institute of Chicago, Wikimedia Commons, Wikisource, 한국저작권위원회 공유마당 등)"
+                text: "무료로 공개된 자료라도 출처 표기가 조건이면 그대로 적습니다. (The Met Open Access, Cleveland Museum of Art Open Access, Art Institute of Chicago, Wikimedia Commons, Wikisource, 한국저작권위원회 공유마당 등)"
             )
         }
     }

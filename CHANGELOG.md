@@ -10,6 +10,16 @@
 
 ## [Unreleased] — 다음
 
+### 추가 — App Store 스크린샷 합성 도구 + 00:00 문구·Cleveland 출처·낡은 문서 정정 (2026-12-31, 제안 2 ⓐ)
+
+2026-12-31 데일리 디벨롭 승인(`[둘 다 진행]`) 중 제안 2 ⓐ 반영. **`daily-art.json`·`daily-art.json.sig`·`ios/Shared/daily-art.json*`·`.github/workflows/` 변경 없음(재서명 없음)** · 앱 화면 동작 변경 없음(정보 시트 예시 문구만).
+
+- **`ios/tools/compose_screenshots.py` 신규** — `APP_STORE.md` §7.5 합성 규격(6.9형 1320×2868 · 배경 `#EDE8DE` · 헤드라인 밴드 430 px · 좌우 여백 60 · AppleMyungjo 88 px · 자간 +2 · 잉크 `#1C1B18` · 화면 폭 1188 · x=66 · y=470 아래 잘림 / 6.5형 1242×2688 · 400·56·82·1118·62·440)대로 캡처 6장에 위 밴드 헤드라인만 합성해 알파 없는 RGB PNG 로 저장. 헤드라인 기본값은 §7.2 6장 카피(`⏎` 줄바꿈) · `--headline N=문구` 로 교체 · `--font PATH` / 환경 변수 `DAILYART_SCREENSHOT_FONT` / macOS AppleMyungjo → Linux 한글 세리프 대체(Noto Serif CJK KR·NanumMyeongjo 등) → 기본 글꼴 graceful fallback · `--verify DIR` 로 §7.6 중 크기·RGB(알파 없음)·모서리 배경·헤드라인 밴드/여백/2줄 이하·밴드–화면 사이 배경·화면 부착 자동 점검 · `--self-test` 는 임시 폴더에서 더미 6장(6.9·6.5형) 합성 → 검증 → 밴드 글자 지움·알파 PNG 변이 검출까지 확인(저장소에 파일 미생성)
+- **`ios/APP_STORE.md`** — §3 홍보 문구·§4 설명(제목·첫 문단·위젯 문단)·§6 What's New 의 `매일 00:00` 시각 보장 문구를 `매일 새로운 작품을 만나보세요` 류로 정리(§7.4 원칙과 일치, 홍보 문구 115→107자) · §4·§8 심사 메모 소장처 예시에 **Cleveland Museum of Art** 추가 · §7.5 합성 도구 안내 · §11 시즌 데이터 확인 항목을 2027-01-31(시즌 2 마지막 날) 만료 기준으로 정정
+- **Cleveland Museum of Art 출처 추가** — `DailyMasterpieceApp/InfoSheetView.swift` 출처 표기 예시 · `ios/APP_STORE.md` §4·§8 · `docs/privacy.html` §3 · `ios/PRIVACY.md` §3 (시즌 2 30점 중 13점·43% 단일 최대 소장처, CC0) · 방침·지원 페이지 최종 갱신일 2026-12-27 → **2026-12-31**
+- **낡은 문서 정정** — `ios/docs/ARCHITECTURE.md` 데이터셋 `60점 = 시즌 1 30 + 시즌 2 30, 2026-12-03~2027-01-31` · 오프라인 번들 60점 288,319 B · `ios/README.md` §6 GitHub Pages 켜기·필수 URL 200 체크 `[x]`(12/31 라이브 200)·tools 목록에 `compose_screenshots.py` · 루트 `README.md` 60점·Cleveland
+- **`ios/tools/validate_project.py`** — `check_screenshots_and_store_copy()` 신설: 합성 도구 존재·문법·§7.5 상수·`--verify`/`--self-test` 누락, APP_STORE `매일 00:00` 시각 보장 문구 잔존, Cleveland 출처 누락, ARCHITECTURE 옛 30점 문장, README §6 체크 되돌림 가드 · `check_pages` 방침 갱신일 2026-12-31
+
 ### 추가 — 시즌 2 개막 경계 '리허설' 테스트·주입 시계·데이터 만료일 고정 기준일 (2026-12-31, 제안 1 ⓐ)
 
 2026-12-31 데일리 디벨롭 승인(`[둘 다 진행]` — 제안 1 ⓐ 수정안 / 제안 2 ⓐ) 중 제안 1 반영. **`daily-art.json`·`daily-art.json.sig`·`ios/Shared/daily-art.json*`·`.github/workflows/` 변경 없음(재서명 없음)** · 프로덕션 기본 동작 불변.
