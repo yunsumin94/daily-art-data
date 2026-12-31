@@ -22,7 +22,15 @@ final class DailyArtModel: ObservableObject {
 
     private var hasLoaded = false
 
-    var todayKey: String { KST.dayKey(from: Date()) }
+    /// 날짜(KST) 계산에 쓰는 시계 — 기본값은 실제 현재 시각이고, 테스트가 고정 KST 시각을 주입합니다.
+    /// (원격 확인 주기 같은 경과 시간 계산에는 쓰지 않습니다 — 2026-12-31 제안 1 ⓐ)
+    private let clock: () -> Date
+
+    init(clock: @escaping () -> Date = { Date() }) {
+        self.clock = clock
+    }
+
+    var todayKey: String { KST.dayKey(from: clock()) }
 
     // MARK: - 불러오기
 
@@ -75,7 +83,7 @@ final class DailyArtModel: ObservableObject {
     // MARK: - 화면용 해석
 
     func resolved(for route: AppRoute) -> ResolvedEntry? {
-        let now = Date()
+        let now = clock()
         switch route {
         case .today:
             return ArtworkStore.resolveEntry(in: dataset, now: now)
@@ -91,22 +99,22 @@ final class DailyArtModel: ObservableObject {
 
     /// 한 장 뽑기 풀 — 지난 작품 최근 30점(`pastRoomLimit`). 뽑기 풀과 기존 동작을 위해 상한을 둡니다.
     var pastItems: [PastItem] {
-        ArtworkStore.pastEntries(in: dataset, now: Date(), limit: ArtworkStore.pastRoomLimit)
+        ArtworkStore.pastEntries(in: dataset, now: clock(), limit: ArtworkStore.pastRoomLimit)
     }
 
     /// 지난 전시실 '전체' 목록 — 오늘보다 이전 작품 전부, 최신순. (상한 없음 · 2026-12-19 ㉡)
     /// 화면에서는 이 목록을 30점씩 펼쳐 보여 주고, 뽑기 풀은 `pastItems` 그대로입니다.
     var allPastItems: [PastItem] {
-        ArtworkStore.pastEntries(in: dataset, now: Date(), limit: nil)
+        ArtworkStore.pastEntries(in: dataset, now: clock(), limit: nil)
     }
 
     /// 내 서랍 — 오늘까지 즐겨찾기한 작품 전부, 최신순. (상한 없음 · 2026-12-16 ⓐ)
     var drawerItems: [PastItem] {
-        ArtworkStore.drawerEntries(in: dataset, now: Date(), favorites: favorites)
+        ArtworkStore.drawerEntries(in: dataset, now: clock(), favorites: favorites)
     }
 
     func neighbors(of day: String) -> (prev: String?, next: String?) {
-        ArtworkStore.neighbors(in: dataset, dayKey: day, now: Date())
+        ArtworkStore.neighbors(in: dataset, dayKey: day, now: clock())
     }
 
     func favoriteCount(in items: [PastItem]) -> Int {
@@ -138,6 +146,6 @@ final class DailyArtModel: ObservableObject {
         // 위젯 미니멀 프리뷰(2026-12-26) — 오늘 작품을 열었으니 이미 받아 둔 그림을 App Group 에 저장하고
         // 위젯 타임라인을 새로 그립니다. 그림이 아직 없으면 도착하는 대로 WidgetPreviewSync.cacheIfOpened 가 이어 갑니다.
         let entry = dataset.artworks.first { $0.day == day }
-        WidgetPreviewSync.markOpened(day: day, entry: entry)
+        WidgetPreviewSync.markOpened(day: day, entry: entry, now: clock())
     }
 }

@@ -311,7 +311,7 @@ python3 ios/tools/validate_project.py      # 저장소 루트에서
 python3 tools/validate_project.py          # ios/ 안에서
 ```
 
-검사 범위: Swift 21개 파일의 괄호 균형(문자열 보간 인식 렉서)·import 위치·타깃 경계·`@main` 개수,
+검사 범위: Swift 22개 파일의 괄호 균형(문자열 보간 인식 렉서)·import 위치·타깃 경계·`@main` 개수,
 데이터셋 스키마와 상한, P0 네트워크 경계(평문 `http://`·ATS 예외·토큰 패턴 0건), P2 서명(실제 Ed25519 검증,
 루트·번들 바이트 일치, 개인키 0건), `project.yml` YAML·App Group·URL Scheme, 확정 카피·팔레트 상수,
 위젯 구성 요소(1안 요소·색조 분기)·열린 상태 미니멀 프리뷰(`check_opened_widget_preview`), 화면 구성 요소,

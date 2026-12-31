@@ -99,7 +99,8 @@ enum NotificationScheduler {
     /// 오늘 이후 남은 작품의 07:30 알림을 맞춥니다.
     /// 권한이 없는 상태(미결정·거부)면 조용히 돌아갑니다 — 앱 화면에서는
     /// `NotificationPermission` 이 상태를 읽어 맥락에 맞게 안내합니다.
-    static func reschedule(for dataset: Dataset) async {
+    /// `now` 는 기본값(현재 시각)을 두고, 테스트가 고정 KST 시각을 주입할 수 있게 합니다.
+    static func reschedule(for dataset: Dataset, now: Date = Date()) async {
         let center = UNUserNotificationCenter.current()
         let settings = await center.notificationSettings()
         switch settings.authorizationStatus {
@@ -109,7 +110,6 @@ enum NotificationScheduler {
             return
         }
 
-        let now = Date()
         let pending = await center.pendingNotificationRequests()
         let ours = pending.filter { $0.identifier.hasPrefix(prefix) }
         let others = pending.count - ours.count

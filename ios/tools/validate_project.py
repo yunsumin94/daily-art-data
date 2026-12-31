@@ -41,6 +41,14 @@ TESTS_DIR = ROOT / "DailyMasterpieceTests"
 errors: list[str] = []
 warnings: list[str] = []
 
+# 데이터 커버리지 '고정 기준일' (2026-12-31 제안 1 ⓐ — GPT 검토 반영)
+#   실행 시각(datetime.date.today())으로 실패 여부를 정하는 가드(`range.end - 오늘 < 7일` 실패)는
+#   쓰지 않습니다 — 시간이 지나면 CI·주말·휴일 빌드가 저절로 깨집니다.
+#   대신 문서화된 데이터 마지막 날을 고정 기준일로 두고, 데이터 range.end 가 그 날과 같은지만 봅니다.
+#   다음 시즌을 이어 붙일 때는 이 상수와 docs/CURATION_GUIDE.md §3.4 · docs/POLICIES_AND_SECURITY.md §3.5 ·
+#   ios/README.md §6 의 만료일·갱신 절차를 함께 고칩니다.
+DATA_COVERAGE_END = "2027-01-31"
+
 
 # ---------------------------------------------------------------- Swift 렉서
 def _scan_code(source: str, start: int, stop_on_close_paren: bool = False) -> tuple[str, int]:
@@ -537,6 +545,15 @@ def check_dataset() -> None:
         errors.append(
             f"daily-art.json range.end {data_range.get('end')!r} 가 "
             f"마지막 작품 schedule.day {ordered_days[-1][1]!r} 와 다릅니다"
+        )
+
+    # 고정 기준일 검증 — 현재 날짜와 무관하게, 문서화된 데이터 만료일과 range.end 가 같은지 봅니다.
+    if data_range.get("end") != DATA_COVERAGE_END:
+        errors.append(
+            f"daily-art.json range.end {data_range.get('end')!r} 가 문서화된 데이터 만료일 "
+            f"{DATA_COVERAGE_END!r} 와 다릅니다 — 시즌을 이어 붙였으면 validate_project.py 의 "
+            "DATA_COVERAGE_END 와 CURATION_GUIDE.md §3.4 · POLICIES_AND_SECURITY.md §3.5 · README.md §6 의 "
+            "만료일·갱신 절차를 함께 고치세요"
         )
 
     if not dataset.get("range", {}).get("start") or not dataset.get("range", {}).get("end"):
@@ -1442,7 +1459,8 @@ def check_nonlit_share_and_past_room_paging() -> None:
         source = model.read_text(encoding="utf-8")
         for label, needle in {
             "뽑기 풀 30점 유지": "limit: ArtworkStore.pastRoomLimit",
-            "전체 목록(상한 없음)": "ArtworkStore.pastEntries(in: dataset, now: Date(), limit: nil)",
+            # 2026-12-31 — `now: Date()` → 주입 시계 `clock()`(기본 `{ Date() }`, 프로덕션 동작 동일)
+            "전체 목록(상한 없음)": "ArtworkStore.pastEntries(in: dataset, now: clock(), limit: nil)",
             "전체 목록 이름": "var allPastItems",
         }.items():
             if needle not in source:
@@ -2334,6 +2352,7 @@ def main() -> int:
 
     total_swift = sum(len(paths) for paths in files.values())
     print(f"Swift 파일 {total_swift}개 검사")
+    print(f"데이터 만료일(고정 기준일): {DATA_COVERAGE_END} — 다음 시즌 갱신 절차 docs/CURATION_GUIDE.md §3.4")
     for label, items in [("app", files["app"]), ("widget", files["widget"]), ("shared", files["shared"])]:
         print(f"  [{label}] " + ", ".join(path.name for path in items))
     if TESTS_DIR.exists():
