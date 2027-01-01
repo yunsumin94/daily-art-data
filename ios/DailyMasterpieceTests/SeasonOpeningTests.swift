@@ -442,4 +442,92 @@ final class SeasonOpeningTests: XCTestCase {
             "준비 중에는 작품 번호 없이 날짜만 읽습니다"
         )
     }
+
+    // MARK: - 알림 제안 카드 — 데이터 마지막 날(2027-01-31)에는 숨김 (2027-01-01 제안 2 ⓐ)
+
+    /// `ContentView.notificationPromptMode` 와 같은 규칙입니다.
+    private func promptMode(
+        _ resolved: ResolvedEntry,
+        promptRevealed: Bool = true,
+        promptDismissed: Bool = false,
+        promptConfirmed: Bool = false,
+        hasDrawn: Bool = true,
+        canAsk: Bool = false,
+        isDenied: Bool = false
+    ) -> NotificationPromptCard.Mode? {
+        NotificationPromptPolicy.mode(
+            isPast: resolved.isPast,
+            isPending: !resolved.exact && !resolved.isPast,
+            isLastDay: NotificationPromptPolicy.isLastDay(index: resolved.index, total: resolved.total),
+            promptRevealed: promptRevealed,
+            promptDismissed: promptDismissed,
+            promptConfirmed: promptConfirmed,
+            hasDrawn: hasDrawn,
+            canAsk: canAsk,
+            isDenied: isDenied
+        )
+    }
+
+    func testFinalDayHidesNotificationPromptCard() throws {
+        let today = try resolved(at: kst("2027-01-31", 7, 30))
+        XCTAssertEqual(today.index, 59)
+        XCTAssertEqual(today.total, 60)
+        XCTAssertTrue(NotificationPromptPolicy.isLastDay(index: today.index, total: today.total))
+
+        XCTAssertNil(promptMode(today, canAsk: true), "마지막 날에는 '내일 아침 7시 30분' 알림 제안 카드를 띄우지 않습니다")
+        XCTAssertNil(promptMode(today, isDenied: true), "마지막 날에는 거부 안내로 '내일 아침' 알림을 약속하지 않습니다")
+        XCTAssertNil(promptMode(today, promptConfirmed: true, canAsk: true), "마지막 날에는 예약 확인 문구도 띄우지 않습니다")
+        XCTAssertNil(promptMode(today, promptRevealed: false, canAsk: true))
+
+        // 같은 날 저녁도 마지막 날입니다.
+        let evening = try resolved(at: kst("2027-01-31", 23, 59))
+        XCTAssertEqual(evening.index, 59)
+        XCTAssertNil(promptMode(evening, canAsk: true))
+    }
+
+    func testDayBeforeFinalDayStillOffersNotificationPrompt() throws {
+        // 1/30 07:30 — 내일(1/31) 작품이 있으므로 기존처럼 제안 카드를 띄웁니다.
+        let penultimate = try resolved(at: kst("2027-01-30", 7, 30))
+        XCTAssertEqual(penultimate.index, 58)
+        XCTAssertEqual(penultimate.total, 60)
+        XCTAssertFalse(NotificationPromptPolicy.isLastDay(index: penultimate.index, total: penultimate.total))
+        XCTAssertEqual(promptMode(penultimate, canAsk: true), .ask)
+        XCTAssertEqual(promptMode(penultimate, isDenied: true), .denied)
+        XCTAssertNil(promptMode(penultimate, canAsk: false, isDenied: false), "이미 허용된 상태에서는 제안하지 않습니다")
+        XCTAssertNil(promptMode(penultimate, promptRevealed: false, canAsk: true), "카드를 뽑기 전에는 제안하지 않습니다")
+        XCTAssertNil(promptMode(penultimate, promptDismissed: true, canAsk: true), "'나중에'를 누르면 다시 띄우지 않습니다")
+        XCTAssertEqual(promptMode(penultimate, promptConfirmed: true, canAsk: true), .scheduled)
+    }
+
+    func testNewYearsDayAndSeasonOpeningStillOfferNotificationPrompt() throws {
+        // 2027-01-01 (NO. 30, 시즌 1 마지막 날이지만 데이터 마지막 날은 아님) — 내일 1/2 작품이 있어 카드를 띄웁니다.
+        let newYear = try resolved(at: kst("2027-01-01", 8, 0))
+        XCTAssertEqual(newYear.index, 29)
+        XCTAssertEqual(newYear.total, 60)
+        XCTAssertFalse(NotificationPromptPolicy.isLastDay(index: newYear.index, total: newYear.total))
+        XCTAssertEqual(promptMode(newYear, canAsk: true), .ask)
+        XCTAssertEqual(promptMode(newYear, isDenied: true), .denied)
+
+        // 1/2 개막일 (NO. 31) — 내일 1/3 작품이 있어 카드를 띄웁니다.
+        let opening = try resolved(at: kst("2027-01-02", 8, 0))
+        XCTAssertEqual(opening.index, 30)
+        XCTAssertFalse(NotificationPromptPolicy.isLastDay(index: opening.index, total: opening.total))
+        XCTAssertEqual(promptMode(opening, canAsk: true), .ask)
+
+        // 2/1 00:00 — 데이터 만료 뒤 준비 중 상태(.after)에는 카드를 띄우지 않습니다.
+        let expired = try resolved(at: kst("2027-02-01", 0, 0))
+        XCTAssertNil(promptMode(expired, canAsk: true))
+    }
+
+    func testNotificationPromptCopyMatchesCardCopy() {
+        XCTAssertEqual(NotificationPromptCopy.headline(for: .ask), "내일 아침 7시 30분, 새 작품이 도착하면 알려드릴까요?")
+        XCTAssertEqual(NotificationPromptCopy.headline(for: .denied), "알림이 꺼져 있어요.")
+        XCTAssertEqual(NotificationPromptCopy.headline(for: .scheduled), "알림을 켰어요.")
+        XCTAssertEqual(NotificationPromptCopy.detail(for: .ask), "매일 아침 한 점의 작품과 이야기를 전해 드립니다.")
+        XCTAssertEqual(NotificationPromptCopy.detail(for: .denied), "iPhone 설정에서 알림을 켜면 내일 아침 7시 30분에 새 작품을 알려드려요.")
+        XCTAssertEqual(NotificationPromptCopy.detail(for: .scheduled), "내일 아침 7시 30분, 새 작품과 이야기를 전해 드릴게요.")
+        XCTAssertEqual(NotificationPromptCopy.primaryTitle(for: .ask), "알림 받기")
+        XCTAssertEqual(NotificationPromptCopy.primaryTitle(for: .denied), "설정에서 알림 켜기")
+        XCTAssertEqual(NotificationPromptCopy.primaryTitle(for: .scheduled), "알림 받기")
+    }
 }

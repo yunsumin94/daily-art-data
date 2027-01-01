@@ -192,16 +192,21 @@ private struct MuseumPage: View {
     private var hasRoom: Bool { pastCount > 0 || drawerFavoriteCount > 0 }
 
     /// 지금 이 자리에 알림 제안을 보여 줄지 — 카드를 뽑은 뒤에만, 오늘 작품에서만.
+    /// 2027-01-01 제안 2 ⓐ — 데이터 마지막 날(내일 작품이 없는 날)에는 카드를 숨깁니다.
+    /// 판정은 `NotificationPromptPolicy` 순수 함수가 하고, 테스트(`SeasonOpeningTests`)가 같은 함수를 봅니다.
     @MainActor
     private var notificationPromptMode: NotificationPromptCard.Mode? {
-        if promptConfirmed { return .scheduled }
-        guard !isPast, !isPending, promptRevealed, !promptDismissed else { return nil }
-        guard model.hasDrawn(resolved.shownDay) else { return nil }
-        switch notifications.status {
-        case .notDetermined: return .ask
-        case .denied: return .denied
-        default: return nil
-        }
+        NotificationPromptPolicy.mode(
+            isPast: isPast,
+            isPending: isPending,
+            isLastDay: NotificationPromptPolicy.isLastDay(index: resolved.index, total: resolved.total),
+            promptRevealed: promptRevealed,
+            promptDismissed: promptDismissed,
+            promptConfirmed: promptConfirmed,
+            hasDrawn: model.hasDrawn(resolved.shownDay),
+            canAsk: notifications.status == .notDetermined,
+            isDenied: notifications.status == .denied
+        )
     }
 
     var body: some View {

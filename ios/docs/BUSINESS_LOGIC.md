@@ -214,10 +214,12 @@
 
 ### 6.2 제안 카드가 나타나는 조건
 
-`ContentView` 의 `MuseumPage.notificationPromptMode`:
+`ContentView` 의 `MuseumPage.notificationPromptMode` — 판정은 순수 함수 `NotificationPromptPolicy.mode(...)`
+(`NotificationPromptCard.swift`)가 합니다. 문구도 `NotificationPromptCopy` 순수 함수로 꺼었습니다.
 
 ```
-promptConfirmed            → .scheduled (허용 직후 잠깐)
+isLastDay (index == total - 1) → 카드 없음 (2027-01-01 제안 2 ⓐ — 데이터 마지막 날)
+promptConfirmed               → .scheduled (허용 직후 잠깐)
 그 외에는 모두 만족해야 함:
   · isPast == false        (지난 작품 화면 아님)
   · isPending == false     (오늘 작품이 실제로 있음)
@@ -226,6 +228,11 @@ promptConfirmed            → .scheduled (허용 직후 잠깐)
   · model.hasDrawn(shownDay)
   · status == .notDetermined → .ask / .denied → .denied / 그 밖 → 카드 없음
 ```
+
+**마지막 날에는 카드를 띄우지 않습니다** — 데이터 마지막 날(`index == total - 1`, 예: 2027-01-31 NO. 60)은
+다음 날 작품이 없어 `NotificationScheduler.plan` 예약이 0건이므로, “내일 아침 7시 30분” 알림을 약속하는 카드가
+거짓이 됩니다. 판정 규칙은 마지막 날 푸터(`FooterCopy.lastDay`)와 같습니다. 시즌 1 마지막 날인 2027-01-01(NO. 30)에는
+내일(1/2) 작품이 있으므로 기존처럼 카드를 띄웁니다.
 
 노출 시점: 화면 진입 시 380 ms 뒤, 그리고 “방금 카드를 뽑음” 변화가 감지되면 640 ms 뒤에 한 박자 쉬고 스르륵
 나타납니다. 이미 허용된 기기에서는 이 카드가 아예 나오지 않고, 앱 시작·복귀 때 예약만 조용히 갱신됩니다.

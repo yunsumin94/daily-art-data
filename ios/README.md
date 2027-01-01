@@ -21,7 +21,7 @@ ios/
 ├── DailyMasterpieceApp/
 │   ├── DailyMasterpieceApp.swift    @main · 딥링크(dailyart://) · 07:30 알림 예약
 │   ├── NotificationPermission.swift 알림 권한 실제 상태(authorizationStatus) · 요청 · 설정 이동
-│   ├── NotificationPromptCard.swift 첫 카드 공개 직후 알림 제안 카드 (알림 받기/나중에/설정 안내)
+│   ├── NotificationPromptCard.swift 첫 카드 공개 직후 알림 제안 카드 (알림 받기/나중에/설정 안내) + 순수 함수 `NotificationPromptPolicy`·`NotificationPromptCopy`
 │   ├── DailyArtModel.swift          화면 상태(데이터·원격 실패·내 서랍·뽑은 카드 날짜)
 │   ├── ContentView.swift            마스트헤드·오늘의 카드·액자·명판·문학 지면(원문|옮김·공유)·에디토리얼·지난 전시실·라이트박스
 │   ├── CardDrawView.swift           한 장 뽑기 카드 스택 — 오늘의 카드(페이지 안) + 지난 작품 시트
@@ -44,7 +44,7 @@ ios/
 │   ├── WidgetPreviewStoreTests.swift 위젯 열린 상태 — 열림 판정(뽑기 전·같은 날·다음 날 자정 KST)·프리뷰 저장·축소·용량·정리·봉투 폴백
 │   ├── WidgetExcerptTests.swift     위젯 문학 발췌 — 앞 1~2줄·빈 줄 건너뜀·120자 상한 + …·번들 문학 전 항목
 │   ├── FooterCopyTests.swift        마지막 날 푸터 문구 — 시즌 번호 없는 중립 문구(시즌 2 이어 붙이기 대비)
-│   ├── SeasonOpeningTests.swift     시즌 2 개막(2027-01-02) 경계 리허설 — 실제 60점 번들 + 고정 KST 시각(알림·타임라인·프리뷰·지난 전시실·푸터)
+│   ├── SeasonOpeningTests.swift     시즌 2 개막(2027-01-02) 경계 리허설 — 실제 60점 번들 + 고정 KST 시각(알림·타임라인·프리뷰·지난 전시실·푸터·마지막 날 알림 제안 카드 숨김)
 │   ├── ArtworkImageFailureTests.swift 이미지 실패 복구 — 실패 이유 두 갈래·다시 시도 `.task(id:)` 키
 │   ├── TestSupport.swift            손으로 만드는 픽스처·번들 접근·검증 단언
 │   └── Fixtures/daily-art.json.sig  루트 서명 파일의 사본(앱 공개키로 실제 검증)
