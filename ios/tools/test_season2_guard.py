@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""시즌 1 보존 가드 · 시즌 2 빌더 단위 테스트 (2026-12-29)
+"""시즌 1·2 보존 가드 · 시즌 2 빌더 단위 테스트 (2026-12-29 · 2027-01-01 시즌 2 가드 확장)
 
 실행: 저장소 루트에서
     python3 -m unittest discover -s ios/tools -p "test_*.py" -v
@@ -81,6 +81,77 @@ class Season1GuardTests(unittest.TestCase):
         extended["artworks"].append(extra)
         extended["range"]["end"] = "2027-01-02"
         self.assertEqual(season1_guard.check_season1_preserved(extended), [])
+
+
+class Season2GuardTests(unittest.TestCase):
+    """2027-01-01 제안 1 ⓐ — 무변경 가드를 시즌 2(artworks[30:60], 2027-01-02~01-31)까지 확장."""
+
+    def test_real_dataset_passes_both_seasons(self):
+        self.assertEqual(season1_guard.check_season2_preserved(DATASET), [])
+        self.assertEqual(season1_guard.check_all_seasons_preserved(DATASET), [])
+        self.assertEqual(season1_guard.mutation_selftest(DATASET), [])
+
+    def test_season2_anchor_matches_documented_value(self):
+        self.assertEqual(
+            season1_guard.normalized_sha256(DATASET["artworks"][30:60]),
+            "dd6a44265b08dffb51a55076938683749f5413efa98ed9c62cf3e38b14fd4f61",
+        )
+
+    def test_season2_single_character_mutation_fails(self):
+        # 2027-01-01 변이 시험 — NO. 31 「호랑이 가족도」 제목 1글자 변형
+        mutated = copy.deepcopy(DATASET)
+        self.assertEqual(mutated["artworks"][30]["title"], "호랑이 가족도")
+        mutated["artworks"][30]["title"] = "호랑이 가족도X"
+        problems = season1_guard.check_season2_preserved(mutated)
+        self.assertTrue(any("시즌 2" in p and "레코드 해시" in p for p in problems))
+        self.assertTrue(any("시즌 2" in p and "핵심 필드" in p for p in problems))
+        self.assertTrue(any("시즌 2" in p and "정규화 SHA-256" in p for p in problems))
+        # 시즌 1 가드는 그대로 통과합니다.
+        self.assertEqual(season1_guard.check_season1_preserved(mutated), [])
+
+    def test_season2_day_shift_swap_and_truncation_fail(self):
+        shifted = copy.deepcopy(DATASET)
+        shifted["artworks"][30]["schedule"]["day"] = "2027-01-03"
+        self.assertTrue(any("시즌 2" in p and "schedule.day" in p for p in season1_guard.check_all_seasons_preserved(shifted)))
+
+        swapped = copy.deepcopy(DATASET)
+        swapped["artworks"][30], swapped["artworks"][31] = swapped["artworks"][31], swapped["artworks"][30]
+        self.assertTrue(season1_guard.check_all_seasons_preserved(swapped))
+
+        truncated = copy.deepcopy(DATASET)
+        truncated["artworks"] = truncated["artworks"][:59]
+        self.assertTrue(any("중간에 끊겼" in p for p in season1_guard.check_season2_preserved(truncated)))
+
+        partial = copy.deepcopy(DATASET)
+        partial["artworks"] = partial["artworks"][:45]
+        self.assertTrue(any("중간에 끊겼" in p for p in season1_guard.check_all_seasons_preserved(partial)))
+
+    def test_season2_url_mutation_fails(self):
+        mutated = copy.deepcopy(DATASET)
+        url = mutated["artworks"][44]["source"]["object_url"]
+        mutated["artworks"][44]["source"]["object_url"] = url + "/"
+        problems = season1_guard.check_season2_preserved(mutated)
+        self.assertTrue(any("시즌 2 NO.45" in p and "레코드 해시" in p for p in problems))
+
+    def test_season1_only_dataset_passes_season2_check(self):
+        season1_only = copy.deepcopy(DATASET)
+        season1_only["artworks"] = season1_only["artworks"][:30]
+        season1_only["range"]["end"] = "2027-01-01"
+        self.assertEqual(season1_guard.check_season2_preserved(season1_only), [])
+        self.assertEqual(season1_guard.check_all_seasons_preserved(season1_only), [])
+        self.assertEqual(season1_guard.mutation_selftest(season1_only), [])
+
+    def test_extension_after_season2_is_allowed(self):
+        extended = copy.deepcopy(DATASET)
+        extra = copy.deepcopy(DATASET["artworks"][-1])
+        extra["schedule"]["day"] = "2027-02-01"
+        extra["artwork_id"] = "synthetic-season3-extension"
+        extended["artworks"].append(extra)
+        extended["range"]["end"] = "2027-02-01"
+        self.assertEqual(season1_guard.check_season2_preserved(extended), [])
+        self.assertEqual(season1_guard.check_all_seasons_preserved(extended), [])
+        # 시즌 2 구간(30:60)은 그대로, 61번째 한 항목만 붙은 모양이라 이 가드는 통과합니다.
+        self.assertEqual(len(extended["artworks"]), 61)
 
 
 class BuilderCheckTests(unittest.TestCase):
