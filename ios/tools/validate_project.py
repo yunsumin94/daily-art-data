@@ -565,13 +565,16 @@ def check_dataset() -> None:
         errors.append("루트 daily-art.json 과 ios/Shared/daily-art.json 이 다릅니다")
 
 
-# ---------------------------------------------------------------- 시즌 1 30점 무변경 가드 (2026-12-29, 12/29 제안 2 ⓐ)
+# ---------------------------------------------------------------- 시즌 1·2 무변경 가드 (2026-12-29 시즌 1 · 2027-01-01 시즌 2 확장)
 # 12/30 시즌 2 이어붙이기(60점)를 하기 전에 「기존 시즌 1 30점은 한 글자도 바꾸지 않는다」를 자동으로 확인합니다.
 # GPT 검토 합의(2026-12-29): 정규화 직렬화 규칙(UTF-8 · sort_keys=True · separators=(',', ':') · ensure_ascii=False)을
 # `season1_guard.py` 에 명시 고정하고, ① 시즌 1 30점 전체 정규화 SHA-256 앵커
 # (`bb0eea24790006bbf1fecb5a2ccb02ffd132271f16f992e657ccdb9e61d4d735`) ② 레코드별 정규화 해시 30개 +
 # 핵심 필드 비교 ③ range.start·NO.1~30 날짜 연속성 ④ 변이 자기 검사(제목 1글자 변형 등)를 봅니다.
 # 시즌 1 단독(30점)과 시즌 2 이어붙이기(60점) 모두에서 artworks[:30] 접두를 검사합니다.
+# 2027-01-01 제안 1 ⓐ — 같은 가드를 시즌 2 30점(`artworks[30:60]`, 2027-01-02 ~ 2027-01-31, NO.31~60,
+# 정규화 SHA-256 앵커 dd6a44265b08dffb51a55076938683749f5413efa98ed9c62cf3e38b14fd4f61)까지 확장했습니다.
+# 시즌 2 가 30점 초과 60점 미만으로 끊긴 데이터도 실패합니다. 뒤에 시즌 3 를 이어 붙여도 이 구간만 봅니다.
 def check_season1_preserved() -> None:
     dataset_path = SHARED_DIR / "daily-art.json"
     if not dataset_path.exists():
@@ -585,10 +588,10 @@ def check_season1_preserved() -> None:
     except ImportError as exc:  # pragma: no cover - 파일이 사라진 경우
         errors.append(f"season1_guard.py 를 불러오지 못했습니다: {exc}")
         return
-    for problem in season1_guard.check_season1_preserved(dataset):
-        errors.append(f"시즌 1 보존 가드 — {problem}")
+    for problem in season1_guard.check_all_seasons_preserved(dataset):
+        errors.append(f"보존 가드 — {problem}")
     for failure in season1_guard.mutation_selftest(dataset):
-        errors.append(f"시즌 1 보존 가드 {failure}")
+        errors.append(f"보존 가드 {failure}")
 
 
 # ---------------------------------------------------------------- 이미지 호스트
@@ -1978,6 +1981,75 @@ def check_age_rating_review_guard() -> None:
                 errors.append(f"{path.relative_to(ROOT)}: 연령 등급 옛 문구가 남아 있습니다 — {banned!r}")
 
 
+def check_season_tooling() -> None:
+    """2027-01-01 제안 1 ⓐ — 시즌 2 무변경 가드 확장 · 범용 빌더 `build_season.py` · 시즌 3 준비 문서.
+
+    · `ios/tools/season1_guard.py` 에 시즌 2 앵커(`SEASON2_ARTWORKS_SHA256` dd6a4426…4f61,
+      `artworks[30:60]` · 2027-01-02 ~ 2027-01-31)와 `check_season2_preserved`·`check_all_seasons_preserved` 가 있어야 합니다.
+    · `ios/tools/build_season.py` — 시즌 3 이후 `--season`·`--start`·`--end`/`--days`(28일·30일 모두)·`--out`·`--dry-run` 을
+      받는 범용 빌더가 있어야 하고, 문법 검사(compile)를 통과해야 합니다. `build_season2.py` 는 시즌 2 전용 그대로 둡니다.
+    · `ios/docs/CURATION_GUIDE.md` 에 시즌 3 길이 선택지(28일 vs 30일)·1 MiB 용량 전망·2/1 만료 전 준비 체크리스트가 있어야 합니다.
+    """
+    guard = ROOT / "tools" / "season1_guard.py"
+    if not guard.exists():
+        errors.append("tools/season1_guard.py 가 없습니다 (시즌 1·2 무변경 가드)")
+    else:
+        source = guard.read_text(encoding="utf-8")
+        try:
+            compile(source, str(guard), "exec")
+        except SyntaxError as exc:
+            errors.append(f"season1_guard.py 문법 오류: {exc}")
+        for label, needle in {
+            "시즌 2 배열 앵커": 'SEASON2_ARTWORKS_SHA256 = "dd6a44265b08dffb51a55076938683749f5413efa98ed9c62cf3e38b14fd4f61"',
+            "시즌 2 구간 시작 인덱스": "SEASON2_START_INDEX = 30",
+            "시즌 2 시작일": 'SEASON2_RANGE_START = "2027-01-02"',
+            "시즌 2 마지막 날": 'SEASON2_RANGE_END = "2027-01-31"',
+            "시즌 2 검사 함수": "def check_season2_preserved",
+            "전체 시즌 검사 함수": "def check_all_seasons_preserved",
+            "시즌 2 변이 자기 검사": "시즌 2 NO.31 title 1글자",
+        }.items():
+            if needle not in source:
+                errors.append(f"season1_guard.py 누락 — {label}: {needle!r}")
+
+    builder = ROOT / "tools" / "build_season.py"
+    if not builder.exists():
+        errors.append("tools/build_season.py 가 없습니다 (시즌 3 이후 범용 빌더)")
+    else:
+        source = builder.read_text(encoding="utf-8")
+        try:
+            compile(source, str(builder), "exec")
+        except SyntaxError as exc:
+            errors.append(f"build_season.py 문법 오류: {exc}")
+        for label, needle in {
+            "--season 인자": '"--season"',
+            "--start 인자": '"--start"',
+            "--end 인자": '"--end"',
+            "--days 인자": '"--days"',
+            "--out 인자": '"--out"',
+            "--dry-run 인자": '"--dry-run"',
+            "드라이런 고정 기준일 임시 보정": "DATA_COVERAGE_END",
+        }.items():
+            if needle not in source:
+                errors.append(f"build_season.py 누락 — {label}: {needle!r}")
+
+    guide = ROOT / "docs" / "CURATION_GUIDE.md"
+    if guide.exists():
+        source = guide.read_text(encoding="utf-8")
+        for label, needle in {
+            "시즌 3 시작일": "2027-02-01",
+            "28일 선택지": "28일",
+            "30일 선택지": "30일",
+            "28일 범위": "2027-02-28",
+            "30일 범위": "2027-03-02",
+            "용량 전망": "1 MiB",
+            "시즌 8 용량 벽": "시즌 8",
+            "2/1 만료 전 준비 체크리스트": "만료 전 준비 체크리스트",
+            "범용 빌더 안내": "build_season.py",
+        }.items():
+            if needle not in source:
+                errors.append(f"CURATION_GUIDE.md 시즌 3 준비 누락 — {label}: {needle!r}")
+
+
 def check_tree_sitter() -> None:
     """가능하면 실제 Swift 문법 트리로 파싱해 ERROR 노드가 없는지 확인합니다."""
     try:
@@ -2442,6 +2514,7 @@ def main() -> int:
     check_pages()
     check_screenshots_and_store_copy()
     check_season2_lineup_and_gongu_assets()
+    check_season_tooling()
     check_age_rating_review_guard()
     check_app_icon()
     check_privacy_manifests()

@@ -10,6 +10,17 @@
 
 ## [Unreleased] — 다음
 
+### 추가 — 시즌 2 무변경 가드 확장 · 범용 `build_season.py` · 시즌 3 준비 문서 (2027-01-01, 제안 1 ⓐ)
+
+2027-01-01 데일리 디벨롭 승인(`둘 다 PR로 진행`) 중 제안 1 ⓐ 반영. **`daily-art.json`·`daily-art.json.sig`·`ios/Shared/daily-art.json*`·`.github/workflows/`·Swift 코드 변경 없음(재서명 없음)** · 라이브 데이터 60점 그대로.
+
+- **`ios/tools/season1_guard.py` — 시즌 2 무변경 가드 확장** — 시즌 1 앵커(`bb0eea24…d735`)는 그대로 두고, 시즌 2 30점(`artworks[30:60]`, 2027-01-02 ~ 2027-01-31, NO. 31~60)을 같은 정규화 규칙(`canonical_bytes`)으로 잠급니다: 배열 전체 SHA-256 앵커 **`dd6a44265b08dffb51a55076938683749f5413efa98ed9c62cf3e38b14fd4f61`** · 레코드 30개별 해시 · 핵심 필드 30개 · NO.31~60 날짜 연속. `check_season2_preserved`·`check_all_seasons_preserved` 추가, 30점 초과 60점 미만(시즌 2 중간 끊김)은 실패, 시즌 2 뒤에 다음 시즌을 이어 붙이면 `artworks[30:60]` 구간만 검사. 변이 자기 검사에 시즌 2 변이 6종 추가(NO.31 제목 1글자 · NO.45 출처 URL 1글자 · 날짜 +1일 · 순서 교환 · 59점/45점 누락). `validate_project.py` 가 매 실행마다 시즌 1·2 를 함께 검사
+- **`ios/tools/build_season.py` 신규 — 범용 시즌 빌더** — `build_season2.py` 의 시즌 2 전용 하드코딩은 그대로 두고, 시즌 3(2027-02-01~) 이후를 위한 범용 빌더 추가. `--season`·`--start`·`--end` 또는 `--days`(**28일 2/1~2/28 NO.61~88 · 30일 2/1~3/2 NO.61~90** 모두 지원, 둘 다 주면 일치 확인)·`--draft`·`--lineup`(선택)·`--out`(저장소 밖만)·`--dry-run`·`--selftest`·`--json-report`. 기존 60점을 한 글자도 바꾸지 않고 뒤에 이어 붙이며, 날짜 연속·중복 0·`range` 일치·`generated_at` 증가·스키마·40자리 커밋 SHA URL·1 MiB 상한을 검사. `--dry-run` 은 임시 사본에서 `sign → verify → fixture → validate_project.py` 를 돌리며 **임시 사본 안에서만** `DATA_COVERAGE_END` 를 후보 마지막 날로 바꿔 검증을 끝까지 확인(라이브 4파일 무변경). 시즌 3 합성 후보 28일(88점, 440,779 B)로 실제 키 드라이런 통과
+- **`ios/docs/CURATION_GUIDE.md`** — §3.4 에 「시즌 3 길이 선택지와 용량 전망」 추가 — 28일(`2027-02-01`~`2027-02-28`, NO. 61~88) vs 30일(`2027-02-01`~`2027-03-02`, NO. 61~90) 나란히 안내, 명령 예시, 1 MiB 용량 전망(90점 ≈ 425 KB 40.5% · 210점 ≈ 972 KB 92.7% · 240점 무렵 = **시즌 8**에 약 1.11 MB 초과 → 그 전에 상한 상향 또는 지난 시즌 분리 결정), **2/1 만료 전 준비 체크리스트**(9항). §0.1 에 2027-01-01 도구 메모 추가
+- **`ios/tools/validate_project.py`** — `check_season_tooling()` 신설: `season1_guard.py` 의 시즌 2 앵커·검사 함수, `build_season.py` 의 인자·문법, `CURATION_GUIDE.md` 시즌 3 길이·용량·체크리스트 누락 시 실패. `check_season1_preserved()` 가 `check_all_seasons_preserved` 를 사용
+- **단위 테스트** — `test_season2_guard.py` 에 시즌 2 가드 7건 추가 · `test_build_season.py` 신규 20건(28일·30일 창, 기간 오류, 후보·변이, 기존 시즌 변형, 40자리 SHA URL, 라인업, 1 MiB 상한, CLI·드라이런 통합) — 총 **41건 OK**
+- **문서** — `ios/README.md` tools 목록·검증 절·§6 시즌 3 체크리스트를 28일/30일 선택지와 시즌 1·2 가드로 갱신
+
 ### 추가 — App Store 스크린샷 합성 도구 + 00:00 문구·Cleveland 출처·낡은 문서 정정 (2026-12-31, 제안 2 ⓐ)
 
 2026-12-31 데일리 디벨롭 승인(`[둘 다 진행]`) 중 제안 2 ⓐ 반영. **`daily-art.json`·`daily-art.json.sig`·`ios/Shared/daily-art.json*`·`.github/workflows/` 변경 없음(재서명 없음)** · 앱 화면 동작 변경 없음(정보 시트 예시 문구만).

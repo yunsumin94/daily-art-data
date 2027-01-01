@@ -68,6 +68,12 @@
 - `ios/tools/build_season2.py` — 시즌 1 30점 + 시즌 2 30점 작업 사본(`drafts/season2_artworks_20261229.json`, `--season2` 로 교체)을 합쳐 60점 후보를 만들고, 날짜 연속(NO.1~60, 2026-12-03 ~ 2027-01-31) · `artwork_id` 중복 0 · 확정 라인업 30칸 순서 · 공유마당 5점 40자리 커밋 SHA URL · `generated_at` 증가 · 스키마·1 MiB 상한을 검사합니다. `--dry-run` 은 저장소 **임시 사본**에서 `sign → verify → fixture 복사·비교 → validate_project.py` 를 돌리고 라이브 4파일(`daily-art.json`·`ios/Shared/daily-art.json`·`daily-art.json.sig`·테스트 픽스처) 무변경을 SHA-256 으로 확인합니다(라이브에 쓰지 않음 · `--out` 도 저장소 밖만 허용).
 - 단위 테스트: `python3 -m unittest discover -s ios/tools -p "test_*.py"` (14건) · `build_season2.py --selftest` (변이 9종)
 
+**2027-01-01 추가 — 시즌 2 무변경 가드 확장 · 범용 `build_season.py` · 시즌 3 준비**
+
+- `ios/tools/season1_guard.py` — 무변경 가드를 **시즌 2 30점(`artworks[30:60]`, 2027-01-02 ~ 2027-01-31, NO. 31~60)** 까지 확장했습니다. 시즌 1 앵커(`bb0eea24…d735`)는 그대로 두고, 시즌 2 배열 전체 정규화 SHA-256 앵커(`dd6a4426…4f61`) · 레코드 30개별 해시 · 핵심 필드 · NO.31~60 날짜 연속 · 변이 자기 검사(NO.31 제목 1글자·날짜 +1일·순서 교환·중간/끝 누락)를 추가했습니다. `validate_project.py` 가 매 실행마다 시즌 1·2 를 함께 검사하며, 30점을 넘기고 60점에 못 미치는 데이터도 실패합니다. 시즌 3 를 이어 붙여도 `artworks[30:60]` 구간만 봅니다.
+- `ios/tools/build_season.py` — `build_season2.py` 는 시즌 2 전용 그대로 두고, 시즌 3(2027-02-01~) 이후를 위한 범용 빌더를 추가했습니다. `--season`·`--start`·`--end` 또는 `--days`(28일·30일 모두)·`--draft`·`--out`·`--lineup`(선택)·`--dry-run` 을 인자로 받습니다. 기존 60점을 한 글자도 바꾸지 않고 뒤에 새 시즌을 이어 붙이고, 날짜 연속·중복 0·`range` 일치·`generated_at` 상향·스키마·40자리 커밋 SHA URL·1 MiB 상한을 검사합니다. `--dry-run` 은 저장소 임시 사본에서 `sign → verify → fixture → validate_project.py` 를 돌리며, 임시 사본 안에서만 `DATA_COVERAGE_END` 를 후보 마지막 날로 바꿔 정적 검증을 끝까지 확인합니다(라이브 파일 무변경).
+- 단위 테스트: `test_season2_guard.py`(시즌 2 가드 추가) + `test_build_season.py`(범용 빌더·28일/30일 창·드라이런) — `python3 -m unittest discover -s ios/tools -p "test_*.py"` · `python3 ios/tools/build_season.py --selftest`
+
 ---
 
 ## 1. 작품 선정 & 저작권 검증
@@ -445,15 +451,48 @@ git push origin main
   `DATA_COVERAGE_END = "2027-01-31"` 과 데이터 `range.end` 가 같은지만 봅니다(2026-12-31 GPT 검토 반영).
   `SeasonOpeningTests` 도 `Date()` 없이 고정 KST 시각으로 개막·마지막 날·만료를 검증합니다.
 - **다음 시즌(시즌 3) 갱신 점검 절차** — 늦어도 `2027-01-31` 전(권장: 1월 넷째 주까지):
-  1. 시즌 3 30점 라인업·권리 확인표(§1~§2)·스토리·`source.verified_at` 작성
-  2. 기존 60점을 보존한 채 뒤에 30점을 이어 붙이기(교체 금지 · `NO. 61~90` · `day` 하루씩 연속 ·
-     `2027-02-01` 부터 → `range.end` 확장 · `generated_at` 상향)
+  1. 시즌 3 라인업·권리 확인표(§1~§2)·스토리·`source.verified_at` 작성 — 길이는 아래 「시즌 3 길이 선택지」에서 먼저 정합니다(28일 또는 30일).
+  2. 기존 60점을 보존한 채 뒤에 새 시즌을 이어 붙이기(교체 금지 · `NO. 61~88` 또는 `NO. 61~90` · `day` 하루씩 연속 ·
+     `2027-02-01` 부터 → `range.end` 확장 · `generated_at` 상향). `python3 ios/tools/build_season.py --season 3 --draft <작업 사본> --start 2027-02-01 --days 28`(또는 `--days 30` / `--end 2027-02-28` / `--end 2027-03-02`) 로 후보를 만들고 `--dry-run` 으로 확인합니다.
   3. 번들 사본 동기화(`cp daily-art.json ios/Shared/daily-art.json`) → `sign` → `verify` →
      fixture 복사(`cp daily-art.json.sig ios/DailyMasterpieceTests/Fixtures/`) → `validate_project.py`
   4. `validate_project.py` 의 `DATA_COVERAGE_END` 와 이 문서·`POLICIES_AND_SECURITY.md` §3.5·`README.md` §6 의
      만료일을 새 마지막 날로 갱신(정적 검증이 데이터 `range.end` 와 고정 기준일의 일치를 확인)
   5. `SeasonOpeningTests` 의 고정 기준일(`2027-01-31`)·마지막 날 경계를 새 시즌 경계로 갱신
   6. PR → CI → 머지 → `main` CI·Pages·원격 raw 확인 → 새 시즌 1일차 앱·위젯·알림 실기 확인
+
+### 시즌 3 길이 선택지와 용량 전망 (2027-01-01)
+
+시즌 3 는 **`2027-02-01`** 에 시작합니다. 2027년 2월은 28일이라 길이를 아직 고르지 않았고, 두 길이 모두 `build_season.py` 로 만들 수 있습니다.
+
+| 선택지 | 기간 | 작품 수 | `NO.` | `range.end` | 비고 |
+| --- | --- | --- | --- | --- | --- |
+| **28일** | `2027-02-01` ~ `2027-02-28` | 28점 | NO. 61~88 | `2027-02-28` | 2월 한 달에 맞춤 · 시즌 4는 3월 1일 시작 |
+| **30일** | `2027-02-01` ~ `2027-03-02` | 30점 | NO. 61~90 | `2027-03-02` | 다른 시즌과 같은 30점 · 3월 1~2일이 시즌 3에 포함 |
+
+```bash
+# 28일 (2/1~2/28, NO. 61~88)
+python3 ios/tools/build_season.py --season 3 --draft ../drafts/season3_artworks.json \
+    --start 2027-02-01 --days 28 --dry-run --key ~/.dailyart/keys/dailyart-ed25519.key
+# 30일 (2/1~3/2, NO. 61~90)
+python3 ios/tools/build_season.py --season 3 --draft ../drafts/season3_artworks.json \
+    --start 2027-02-01 --end 2027-03-02 --dry-run --key ~/.dailyart/keys/dailyart-ed25519.key
+```
+
+- `--end` 와 `--days` 는 둘 중 하나만 주면 되고, 둘 다 주면 서로 맞는지 확인합니다(어긋나면 거부).
+- **1 MiB 용량 전망** — 앱의 원격 데이터셋 상한은 `RemoteFetchPolicy.maxDatasetBytes` **1 MiB**(1,048,576 B)입니다. 지금 60점이 288,319 B(점당 약 4,805 B), 시즌 2 30점 증가분이 136,779 B입니다. 같은 속도면 90점(30일 시즌 3)이 약 425 KB(40.5%), 210점이 약 972 KB(92.7%), **240점 무렵(시즌 8)에 약 1.11 MB 로 1 MiB 를 넘습니다**. `maxArtworks` 400 은 아직 여유가 있지만 용량 벽은 먼저 옵니다. 시즌 8 전에 **상한 상향(앱 업데이트 필요)** 또는 **지난 시즌 분리** 중 하나를 정해야 합니다. 시즌 3 은 지금 상한 안에서 여유가 충분합니다.
+
+**2/1 만료 전 준비 체크리스트 (만료 전 준비 체크리스트)** — 늦어도 `2027-01-31` 전에 끝냅니다(권장: 1월 셋째~넷째 주).
+
+- [ ] **길이 결정** — 28일(`2027-02-28`까지, NO. 61~88) 또는 30일(`2027-03-02`까지, NO. 61~90). 정한 뒤 라인업 표·문서의 날짜를 그 길이로 통일
+- [ ] **라인업·권리 확인표** — 장르·시대·소장처 분산, 작품별 작품 권리·이미지 권리 확인(§1~§2)
+- [ ] **이미지** — 허용 호스트, 2,048 px·12 MiB 이하, 공유마당·자체 호스팅은 40자리 커밋 SHA URL(브랜치 경로 금지)
+- [ ] **스토리·사실 대조** — 필수 표기 5요소, 미확인 일화 0건, `reviewed: true`, `teaser_hint` 에 작품명·작가명 없음
+- [ ] **후보 빌드·드라이런** — `build_season.py --season 3 --start 2027-02-01 --days 28|30 --dry-run` 통과(라이브 무변경, 임시 사본에서만 `DATA_COVERAGE_END` 보정)
+- [ ] **주입·재서명** — 후보를 `daily-art.json`·`ios/Shared/daily-art.json` 에 같은 바이트로 쓰고 `generated_at` 상향 → `sign` → `verify` → fixture 복사 → `validate_project.py` 통과
+- [ ] **문서·상수 갱신** — `DATA_COVERAGE_END`·이 문서 만료일·`POLICIES_AND_SECURITY.md` §3.5·`ios/README.md` §6·`SeasonOpeningTests` 고정 기준일
+- [ ] **PR → CI → 머지 → 실기** — 머지 뒤 `main` CI·Pages·원격 raw 확인, `2027-02-01 00:00` 이후 앱·위젯 `NO. 61`·알림 실기 확인
+- [ ] **예약 리마인드** — workspace 예약 알림으로 1월 중순 착수·1월 말 마감 점검을 미리 등록해 둡니다
 
 ---
 
