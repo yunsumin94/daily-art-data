@@ -10,6 +10,15 @@
 
 ## [Unreleased] — 다음
 
+### 수정 — 데이터 마지막 날 알림 제안 카드 숨김 + 순수 함수·단위 테스트 (2027-01-01, 제안 2 ⓐ)
+
+2027-01-01 데일리 디벨롭 승인(`둘 다 PR로 진행`) 중 제안 2 ⓐ 반영. **`daily-art.json`·`daily-art.json.sig`·`ios/Shared/daily-art.json*`·`.github/workflows/` 변경 없음(재서명 없음)** · 일반 날 동작 불변.
+
+- **`ios/DailyMasterpieceApp/NotificationPromptCard.swift`** — 알림 제안 카드 문구를 순수 함수 `NotificationPromptCopy`(`headline(for:)`·`detail(for:)`·`primaryTitle(for:)`)로 꺼내고, 카드가 그 함수를 그대로 사용합니다(문구 불변). 판정은 순수 함수 **`NotificationPromptPolicy.mode(...)`** 로 분리 — 데이터 마지막 날(`NotificationPromptPolicy.isLastDay(index:total:)`, `index == total - 1` — 마지막 날 푸터 `FooterCopy.lastDay` 와 같은 판정)에는 카드를 띄우지 않습니다. 마지막 날은 내일 작품이 없어 `NotificationScheduler.plan` 예약이 0건이므로 '내일 아침 7시 30분' 알림을 약속하는 카드가 거짓이 되던 문제를 막습니다(예: 2027-01-31 NO. 60). 2027-01-01 NO. 30 은 내일 1/2 작품이 있어 기존처럼 표시됩니다.
+- **`ios/DailyMasterpieceApp/ContentView.swift`** — `MuseumPage.notificationPromptMode` 가 `NotificationPromptPolicy.mode(...)` 를 부르도록 단순화(인라인 조건·switch 제거, 동작 동일 + 마지막 날 가드).
+- **`ios/DailyMasterpieceTests/SeasonOpeningTests.swift`** — 단언 4개 테스트 추가(고정 KST 시각, 실제 60점 번들): 1/31 07:30·23:59(`index 59 == total - 1`) → `.ask`·`.denied`·`.scheduled` 모두 nil(카드 숨김) · 1/30 07:30(`index 58`) → `.ask`/`.denied` 및 기존 가드(허용 상태·카드 뽑기 전·나중에·예약 확인) 유지 · 1/1 08:00(NO. 30)·1/2 08:00(NO. 31) → `.ask` 유지, 2/1 00:00(`.after`) → nil · `NotificationPromptCopy` 문구 9건 일치
+- **문서** — `ios/docs/BUSINESS_LOGIC.md` §6.2 제안 카드 조건에 마지막 날 규칙·순수 함수 반영 · `ios/README.md` 파일 설명
+
 ### 추가 — 시즌 2 무변경 가드 확장 · 범용 `build_season.py` · 시즌 3 준비 문서 (2027-01-01, 제안 1 ⓐ)
 
 2027-01-01 데일리 디벨롭 승인(`둘 다 PR로 진행`) 중 제안 1 ⓐ 반영. **`daily-art.json`·`daily-art.json.sig`·`ios/Shared/daily-art.json*`·`.github/workflows/`·Swift 코드 변경 없음(재서명 없음)** · 라이브 데이터 60점 그대로.
